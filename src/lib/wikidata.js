@@ -31,6 +31,8 @@ export async function discoverWD(type = 'movie', f = {}, limit = 140) {
   if (f.lang) lines.push(`?film wdt:P364 ?lng . ?lng rdfs:label "${esc(f.lang)}"@en .`);
   if (f.genre) lines.push(`?film wdt:P136 ?gen . ?gen rdfs:label "${esc(f.genre)}"@en .`);
   if (f.genre2) lines.push(`?film wdt:P136 ?gen2 . ?gen2 rdfs:label "${esc(f.genre2)}"@en .`);
+  // animación como género o como tipo de obra (Wikidata usa las dos cosas)
+  if (f.animated) lines.push('{ ?film wdt:P136 ?ag } UNION { ?film wdt:P31 ?ag } VALUES ?ag { wd:Q202866 wd:Q20650540 wd:Q28968258 wd:Q17517379 }');
   // técnica de animación (P2079: método de fabricación)
   if (f.tech) lines.push(`?film wdt:P2079 ?tec . ?tec rdfs:label "${esc(f.tech)}"@en .`);
   // productora o distribuidora (A24, Neon, Mubi… figuran sobre todo como distribuidoras)

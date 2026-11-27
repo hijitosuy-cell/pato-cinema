@@ -84,7 +84,9 @@ function TvSet({ channels }) {
     const onEnded = () => setProg((x) => x + 1);
     const onErr = () => { setStatic(true); skipRef.current += 1; if (skipRef.current <= 3) { shift.current.ms += Math.max(1, a.it.dur - a.offset + 1) * 1000; setTimeout(() => setProg((x) => x + 1), 900); return; } skipRef.current = 0; setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => tune(ci + 1), 2000); };
     v.addEventListener('loadedmetadata', onMeta); v.addEventListener('playing', onPlaying); v.addEventListener('ended', onEnded); v.addEventListener('error', onErr);
-    return () => { v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); };
+    // si en 12 s no arrancó (servidor lento), se pasa al siguiente programa como si fuera un error
+    const stall = setTimeout(() => { if (v.readyState < 2) onErr(); }, 12000);
+    return () => { clearTimeout(stall); v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); };
   }, [ci, prog]);
   // sonido del reproductor de YouTube (silencio, volumen) por la API de mensajes
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');

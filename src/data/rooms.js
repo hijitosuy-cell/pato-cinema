@@ -380,7 +380,7 @@ for (const n of MORE_STUDIOS) if (!STUDIOS.some((d) => d.name === n)) STUDIOS.pu
 // ——— Animación: por década, técnica, género, series y cortos ———
 const AD = [1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 export const ANIM = [
-  ...AD.map((d) => ({ key: `d${d}`, g: 'Por década', name: `Años ${String(d).slice(2)}`, title: `Animación de los años ${String(d).slice(2)}`, icon: 'CalendarDays', f: { genre: 'animated film', from: d, to: d + 9 } })),
+  ...AD.map((d) => ({ key: `d${d}`, g: 'Por década', name: `Años ${String(d).slice(2)}`, title: `Animación de los años ${String(d).slice(2)}`, icon: 'CalendarDays', f: { animated: true, from: d, to: d + 9 } })),
   { key: 'tradicional', g: 'Por técnica', name: 'Dibujada a mano', icon: 'PenLine', f: { tech: 'traditional animation' } },
   { key: 'computadora', g: 'Por técnica', name: 'Por computadora (3D)', icon: 'Laptop', f: { tech: 'computer animation' } },
   { key: 'plastilina', g: 'Por técnica', name: 'Plastilina', icon: 'Shell', f: { tech: 'clay animation' } },

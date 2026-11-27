@@ -15,7 +15,7 @@ const ES = 'language:(spa OR spanish OR Spanish)';
 
 // es: 'audio' = hablado en español · 'mute' = sin diálogos (mudo o solo música) · 'sub' = con subtítulos
 const NEW = [
-  { key: 'dibujos-es', name: 'Dibujos animados en español', es: 'audio', kids: true, q: `collection:(classic_cartoons OR animationandcartoons OR cartoons) AND ${ES}`, min: 2, max: 45 },
+  { key: 'dibujos-es', name: 'Dibujos animados en español', es: 'audio', kids: true, q: `(subject:(dibujos OR caricaturas OR "dibujos animados" OR cartoon OR cartoons OR animación OR animacion OR infantil) OR collection:(classic_cartoons OR animationandcartoons)) AND ${ES}`, min: 2, max: 60 },
   { key: 'western-es', name: 'Western en español', es: 'audio', q: `subject:(western OR vaqueros OR oeste) AND ${ES}`, min: 50, max: 160 },
   { key: 'terror-es', name: 'Terror y misterio en español', es: 'audio', q: `subject:(terror OR horror OR misterio OR mystery OR suspenso) AND ${ES}`, min: 50, max: 160 },
   { key: 'aventura-es', name: 'Aventuras en español', es: 'audio', q: `subject:(aventura OR aventuras OR adventure OR accion OR action) AND ${ES}`, min: 50, max: 160 },
@@ -58,7 +58,7 @@ const F = 'public/seed/tv/channels.json';
 const cur = JSON.parse(fs.readFileSync(F, 'utf8'));
 const keep = cur.filter((c) => !c.items.some((x) => x.yt)); // fuera YouTube (trae publicidad)
 let dropped = 0;
-for (const c of keep) {
+for (const c of process.env.SKIPCHECK ? [] : keep) {
   const ok = [];
   for (const it of c.items) {
     if (!it.iaId) { ok.push(it); continue; }
