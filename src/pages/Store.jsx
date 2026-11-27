@@ -53,7 +53,7 @@ function TopBar({ room, mode, view, setView }) {
       </div>
       {menu && (
         <div className="menu-sheet glass strong" onClick={() => setMenu(false)}>
-          {[['#/', 'Store', 'Entrada del videoclub'], ['#/explorar', 'LayoutGrid', 'Explorar catálogo'], ['#/buscar', 'Search', 'Buscar'], ['#/pato', 'Sparkles', 'Pato elige por ti'], ['#/ruleta', 'Dice5', 'Ruleta'], ['#/club/alquileres', 'Ticket', 'Mis alquileres'], ['#/club', 'User', 'Mi club'], ['#/libre', 'Film', 'Cinemateca libre'], ['#/ajustes', 'Settings', 'Ajustes']].map(([h, i, l]) => (
+          {[['#/', 'Store', 'Entrada del videoclub'], ['#/buscar', 'Search', 'Buscar'], ['#/pato', 'Sparkles', 'Pato elige por ti'], ['#/ruleta', 'Dice5', 'Ruleta'], ['#/club/alquileres', 'Ticket', 'Mis alquileres'], ['#/club', 'User', 'Mi club'], ['#/libre', 'Film', 'Cinemateca libre'], ['#/ajustes', 'Settings', 'Ajustes']].map(([h, i, l]) => (
             <a key={h} href={h} className="menu-item"><Ico name={i} size={20} /><span>{l}</span></a>
           ))}
         </div>

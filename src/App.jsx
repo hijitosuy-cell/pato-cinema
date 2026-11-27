@@ -22,8 +22,7 @@ const Tv = lazy(() => import('./pages/Tv.jsx'));
 const NAV = [
   ['#/', 'Videoclub', 'Store', (p) => !p[0] || p[0] === 'sala'],
   ['#/tv', 'Pato TV', 'Tv', (p) => p[0] === 'tv'],
-  ['#/explorar', 'Explorar', 'LayoutGrid', (p) => p[0] === 'explorar' || p[0] === 'salas' || p[0] === 'libre'],
-  ['#/buscar', 'Buscar', 'Search', (p) => p[0] === 'buscar'],
+  ['#/buscar', 'Buscar', 'Search', (p) => p[0] === 'buscar' || p[0] === 'explorar' || p[0] === 'salas' || p[0] === 'libre'],
   ['#/pato', 'Pato elige', 'Sparkles', (p) => p[0] === 'pato' || p[0] === 'ruleta'],
   ['#/club', 'Mi club', 'User', (p) => p[0] === 'club'],
   ['#/ajustes', 'Ajustes', 'Settings', (p) => p[0] === 'ajustes'],
@@ -65,7 +64,7 @@ export default function App() {
   let view;
   switch (page) {
     case '': view = <Store mode="lobby" />; break;
-    case 'explorar': view = <Home />; break;
+    case 'explorar': view = <Search q="" key="bx" />; break;
     case 'salas': view = <Rooms cat={parts[1]} />; break;
     case 'sala': view = parts.length <= 2 ? <Store mode="category" cat={parts[1]} key={'c' + parts[1]} /> : <Store mode="single" kind={parts[1]} roomKey={parts.slice(2).join('/')} key={parts.join('/')} />; break;
     case 'obra': view = <Work id={parts[1]} />; break;
