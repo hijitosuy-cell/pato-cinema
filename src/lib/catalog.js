@@ -22,7 +22,7 @@ export async function loadRoom(kind, key, type = 'movie') {
       r = [...(r || []), ...extra];
     }
   }
-  return dedupeWorks((r || []).filter((x) => (x.poster ? !/\.svg(\?|$)/i.test(x.poster) : kind === 'award')).map((x) => (x.poster?.includes('Special:FilePath') ? { ...x, poster: directCommons(x.poster) } : x)));
+  return dedupeWorks((r || []).filter((x) => (x.poster ? !/\.svg(\?|$)/i.test(x.poster) : kind === 'award' || kind === 'anim')).map((x) => (x.poster?.includes('Special:FilePath') ? { ...x, poster: directCommons(x.poster) } : x)));
 }
 async function loadRoomRaw(kind, key, type = 'movie') {
   const room = findRoom(kind, key);
@@ -30,6 +30,8 @@ async function loadRoomRaw(kind, key, type = 'movie') {
   if (kind === 'free' && key === 'youtube') { const [a, b] = await Promise.all([ytAll(), watchAll()]); const seen = new Set(); return [...a, ...b].filter((x) => !x.short && !seen.has(x.id) && seen.add(x.id)).sort((x, y) => (y.links || 0) - (x.links || 0)); }
   if (kind === 'free' && key === 'cortos-autor') return (await watchAll()).filter((x) => x.short);
   if (kind === 'free' && key === 'ia') return aiAll();
+  if (kind === 'anim') { const a = findRoom('anim', key).def; if (a.alias) return loadRoomRaw(...a.alias); return (await seed(kind, key)) || WD.discoverWD('movie', a.f || {}, 240); }
+  if (kind === 'free' && key === 'docs') return IA.iaList({ collection: 'feature_films OR documentaries OR opensource_movies OR prelinger OR ephemera', q: 'subject:(documental OR documentary OR documentales OR documentaire)', rows: 480 });
   if (kind === 'free' && key === 'mudo-comedia') return IA.iaList({ collection: 'feature_films OR silent_films OR comedy_films', q: 'title:(keaton OR "harold lloyd" OR chaplin OR "laurel and hardy" OR "laurel & hardy") OR subject:("buster keaton" OR "harold lloyd" OR "charlie chaplin" OR "laurel and hardy")', rows: 300 });
   if (kind === 'free' && key === 'espanol') {
     // cine libre hablado en español (dominio público o licencia libre) + lo que se ve en español desde otras fuentes
@@ -470,6 +472,11 @@ export function betterPoster(it) {
 /** Obras que se ven dentro de la app desde otras fuentes legales: canales oficiales de YouTube,
  *  Wikimedia Commons, Vimeo, NFB, Dailymotion y Library of Congress (seed/youtube.json + seed/watch.json) */
 let _yt, _wa;
+let _play;
+/** Ids de todo lo que se puede ver dentro de la app (YouTube oficial, Commons, NFB, Vimeo, IA…) */
+export function playableIds() {
+  return (_play ||= Promise.all([ytAll(), watchAll(), aiAll()]).then((ls) => { const s = new Set(); ls.flat().forEach((x) => { s.add(x.id); if (x.wdId) s.add('wd-' + x.wdId); }); return s; }).catch(() => new Set()));
+}
 export function ytAll() { return (_yt ||= fetch('seed/youtube.json').then((r) => (r.ok ? r.json() : [])).catch(() => [])); }
 export function aiAll() { return (_ai ||= fetch('seed/ai.json').then((r) => (r.ok ? r.json() : [])).catch(() => [])); }
 let _ai;

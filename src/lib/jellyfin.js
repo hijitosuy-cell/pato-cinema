@@ -11,10 +11,24 @@ async function jf(path, params = {}) {
   return r.json();
 }
 
+/** Completa la dirección: «192.168.1.5:8096» → «http://192.168.1.5:8096» (y sin barra ni /web al final) */
+export function jfNormUrl(url) {
+  let u = String(url || '').trim().replace(/\s+/g, '');
+  if (!/^https?:\/\//i.test(u)) u = 'http://' + u;
+  if (!/:\d+/.test(u.replace(/^https?:\/\//, '')) && /^http:\/\/(\d+\.){3}\d+\/?$|^http:\/\/localhost\/?$/i.test(u)) u = u.replace(/\/?$/, ':8096');
+  return u.replace(/\/(web\/?(index\.html)?(#.*)?)?$/i, '').replace(/\/+$/, '');
+}
 export async function jfTest(url, key) {
-  const r = await fetch(`${url.replace(/\/+$/, '')}/System/Info?api_key=${encodeURIComponent(key)}`);
-  if (!r.ok) throw new Error('No se pudo conectar (' + r.status + ')');
-  return (await r.json()).ServerName;
+  const base = jfNormUrl(url);
+  if (!key) throw new Error('Falta la clave de API de Jellyfin.');
+  if (location.protocol === 'https:' && base.startsWith('http:') && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(base))
+    throw new Error('Desde el enlace web (https) el navegador no deja conectar con un servidor «http». Usa la app de escritorio de Pato Cinema en esa PC, o activa HTTPS en Jellyfin.');
+  let r;
+  try { r = await fetch(`${base}/System/Info?api_key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(8000) }); }
+  catch { throw new Error(`No encuentro Jellyfin en ${base}. Revisa que el servidor esté encendido, que la dirección y el puerto (normalmente 8096) sean correctos y que estés en la misma red.`); }
+  if (r.status === 401 || r.status === 403) throw new Error('Jellyfin respondió, pero la clave de API no es válida. Crea una nueva en Panel de control → Claves de API.');
+  if (!r.ok) throw new Error('Jellyfin respondió con un error (' + r.status + ').');
+  return { name: (await r.json()).ServerName, url: base };
 }
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();

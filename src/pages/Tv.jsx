@@ -52,7 +52,8 @@ function TvSet({ channels }) {
   const vref = useRef(); const swipe = useRef(null); const screenRef = useRef(); const noiseRef = useRef(); const osdT = useRef(); const digT = useRef();
 
   const showOsd = () => { setOsd(true); clearTimeout(osdT.current); osdT.current = setTimeout(() => setOsd(false), 3500); };
-  const tune = useCallback((k) => { const n = (k + channels.length) % channels.length; setCi(n); try { sessionStorage.setItem('patotv:ch', String(n)); } catch {} }, [channels.length]);
+  const autoMuted = useRef(false);
+  const tune = useCallback((k) => { const n = (k + channels.length) % channels.length; if (autoMuted.current) { autoMuted.current = false; setMuted(false); setNeedTap(false); } setCi(n); try { sessionStorage.setItem('patotv:ch', String(n)); } catch {} }, [channels.length]);
   const tuneNum = (num) => { const j = channels.findIndex((c) => c.n === num); if (j >= 0) tune(j); else toast(`El canal ${num} no existe`, 'Tv'); };
   const press = (d) => {
     const s = (digits + d).slice(-2); setDigits(s); showOsd(); clearTimeout(digT.current);
@@ -62,9 +63,11 @@ function TvSet({ channels }) {
   // Sintonizar: estática, buscar lo que se está emitiendo y saltar al minuto exacto
   const [prog, setProg] = useState(0); // avanza al siguiente programa
   const [yt, setYt] = useState(null);  // programa de un canal oficial de YouTube
-  const ytRef = useRef();
+  const ytRef = useRef(); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 });
+  const now2 = () => Date.now() + (shift.current.ci === ci ? shift.current.ms : 0);
   useEffect(() => {
-    const a = onAir(ch); setAir(a); setStatic(true); showOsd(); setSub(null);
+    if (shift.current.ci !== ci) shift.current = { ci, ms: 0 };
+    const a = onAir(ch, now2()); setAir(a); setStatic(true); showOsd(); setSub(null);
     const v = vref.current; if (!v || !a) return;
     if (a.it.yt) {
       // YouTube: se incrusta en la pantalla y arranca en el minuto que se está «emitiendo»
@@ -76,10 +79,10 @@ function TvSet({ channels }) {
     }
     setYt(null);
     v.src = a.it.url; v.load();
-    const onMeta = () => { const cur = onAir(ch); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.play().then(() => setNeedTap(false)).catch(() => { v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); }); };
-    const onPlaying = () => setStatic(false);
+    const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.play().then(() => setNeedTap(false)).catch(() => { autoMuted.current = true; v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); }); };
+    const onPlaying = () => { setStatic(false); skipRef.current = 0; };
     const onEnded = () => setProg((x) => x + 1);
-    const onErr = () => { setStatic(true); setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => tune(ci + 1), 2500); };
+    const onErr = () => { setStatic(true); skipRef.current += 1; if (skipRef.current <= 3) { shift.current.ms += Math.max(1, a.it.dur - a.offset + 1) * 1000; setTimeout(() => setProg((x) => x + 1), 900); return; } skipRef.current = 0; setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => tune(ci + 1), 2000); };
     v.addEventListener('loadedmetadata', onMeta); v.addEventListener('playing', onPlaying); v.addEventListener('ended', onEnded); v.addEventListener('error', onErr);
     return () => { v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); };
   }, [ci, prog]);
@@ -87,7 +90,7 @@ function TvSet({ channels }) {
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   useEffect(() => { if (!yt) return; const t = setTimeout(() => { ytCmd(muted ? 'mute' : 'unMute'); ytCmd('setVolume', [Math.round(vol * 100)]); }, 1500); return () => clearTimeout(t); }, [yt, muted, vol]);
   useEffect(() => { const v = vref.current; if (v) { v.muted = muted; v.volume = vol; } }, [muted, vol]);
-  useEffect(() => { const t = setInterval(() => { setAir(onAir(ch)); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ci]);
+  useEffect(() => { const t = setInterval(() => { setAir(onAir(ch, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ci]);
 
   // Subtítulos en español: los del Archive en español, o los ingleses traducidos por Chrome en el propio equipo
   useEffect(() => {

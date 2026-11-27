@@ -111,7 +111,7 @@ function JellyfinPanel() {
   const [url, setUrl] = useState(cur.url || ''); const [key, setKey] = useState(cur.key || ''); const [busy, setBusy] = useState(false);
   const test = async () => {
     setBusy(true);
-    try { const name = await jfTest(url.trim(), key.trim()); setSetting('jellyfin', { url: url.trim(), key: key.trim(), name }); toast(`Conectado a ${name}`, 'CheckCircle2'); }
+    try { const r = await jfTest(url.trim(), key.trim()); setUrl(r.url); setSetting('jellyfin', { url: r.url, key: key.trim(), name: r.name }); toast(`Conectado a ${r.name}`, 'CheckCircle2'); }
     catch (e) { toast(e.message, 'AlertTriangle'); }
     setBusy(false);
   };

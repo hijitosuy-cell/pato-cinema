@@ -1,8 +1,8 @@
 import { Ico } from '../components/icons.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
-import { search, loadRoom, roomSeries } from '../lib/catalog.js';
+import { search, loadRoom, roomSeries, seedPeek } from '../lib/catalog.js';
 import { Icon, Tape, PersonCard, Loader, useAsync, Lazy, Poster } from '../components/ui.jsx';
-import { CATEGORIES, DIRECTORS, ACTORS, STUDIOS, WOMEN_DIRECTORS, HOLIDAYS, MOODS_ROOMS, FORMATS, AWARDS, findRoom } from '../data/rooms.js';
+import { CATEGORIES, DIRECTORS, ACTORS, STUDIOS, WOMEN_DIRECTORS, HOLIDAYS, MOODS_ROOMS, FORMATS, AWARDS, ANIM, findRoom } from '../data/rooms.js';
 import { back } from '../lib/router.js';
 import { cached } from '../lib/cache.js';
 import { Shelf } from './Store.jsx';
@@ -87,11 +87,7 @@ function SearchMain({ q }) {
       </form>
 
       {!q && (
-        <nav className="nfx-quick" aria-label="Accesos rápidos">
-          {[['Series', 'Tv', bx('series')], ['Anime', 'Sparkles', bx('series', 'anime')], ['Películas', 'Film', bx('genre')], ['Cortos', 'Scissors', bx('genre', 'short')], ['En español', 'Languages', bx('free', 'espanol')], ['Productoras', 'Building2', bx('studio')], ['Directores', 'Clapperboard', bx('director')], ['Actores', 'Star', bx('actor')], ['Fiestas', 'Gift', bx('holiday')], ['Estado de ánimo', 'Smile', bx('mood')], ['Duración y temporadas', 'Timer', bx('format')], ['Hecho con IA', 'Wand2', bx('free', 'ia')]].map(([l, i, h]) => (
-            <a key={l} className="nfx-q" href={h}><Ico name={i} size={16} />{l}</a>
-          ))}
-        </nav>
+        <QuickBar />
       )}
       {!q && <Discover />}
 
@@ -113,6 +109,32 @@ function SearchMain({ q }) {
   );
 }
 
+const QUICK = [['Series', 'Tv', bx('series')], ['Animación', 'Palette', bx('anim')], ['Anime', 'Sparkles', bx('series', 'anime')], ['Documentales', 'Newspaper', bx('genre', 'documentary')], ['Películas', 'Film', bx('genre')], ['En español', 'Languages', bx('free', 'espanol')], ['Para ver ya', 'Play', bx('free', 'youtube')], ['Cortos', 'Scissors', bx('genre', 'short')],
+  ['Estado de ánimo', 'Smile', bx('mood')], ['Duración y temporadas', 'Timer', bx('format')], ['Fiestas', 'Gift', bx('holiday')], ['Premios', 'Trophy', bx('award')], ['Productoras', 'Building2', bx('studio')], ['Directores', 'Clapperboard', bx('director')], ['Actores', 'Star', bx('actor')], ['Hecho con IA', 'Wand2', bx('free', 'ia')]];
+function QuickBar() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && setOpen(false); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [open]);
+  return (
+    <>
+      <nav className="nfx-quick" aria-label="Accesos rápidos">
+        {QUICK.slice(0, 6).map(([l, i, h]) => <a key={l} className="nfx-q" href={h}><Ico name={i} size={16} />{l}</a>)}
+        <button className="nfx-q more" onClick={() => setOpen(true)}><Ico name="SlidersHorizontal" size={16} />Más filtros</button>
+      </nav>
+      {open && (
+        <div className="nfx-modal" onClick={() => setOpen(false)}>
+          <div className="nfx-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Todos los filtros">
+            <div className="nfx-sheet-h"><h2 className="h2">Explorar por</h2><button className="btn icon" onClick={() => setOpen(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></div>
+            <div className="nfx-sheet-grid">
+              {QUICK.map(([l, i, h]) => <a key={l} className="nfx-sq" href={h} onClick={() => setOpen(false)}><Ico name={i} size={20} /><span>{l}</span></a>)}
+              {CATEGORIES.filter((c) => !QUICK.some(([, , h]) => h === bx(c.key))).map((c) => <a key={c.key} className="nfx-sq" href={bx(c.key)} onClick={() => setOpen(false)}><Ico name={c.icon} size={20} /><span>{c.name}</span></a>)}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Discover() {
   const [facet, setFacet] = useState('genre');
   const logos = useAsync(studioLogos, []);
@@ -126,6 +148,10 @@ function Discover() {
       {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
       {ROWS.slice(1, 3).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       <Chips kind="format" list={FORMATS} title="Según el tiempo que tengas" sub="Por duración, cantidad de temporadas y sagas" />
+      <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Animación" sub="Por década, técnica, estilo y género: películas, series y cortos" />
+      <Lazy><Row kind="genre" k="documentary" title="Documentales" sub="Historia, naturaleza, música, ciencia y grandes personajes" /></Lazy>
+      <Lazy><Row kind="free" k="docs" title="Documentales para ver ya" sub="Completos y gratis, dentro de la app" /></Lazy>
+      <Lazy><Row kind="series" k="documentales" title="Series documentales" /></Lazy>
       <Chips kind="award" list={AWARD_PICKS.map((k) => AWARDS.find((a) => a.key === k)).filter(Boolean)} title="Premios" sub="Ganadoras por año: actuación, dirección, banda sonora, cortos, festivales…" />
       <Chips kind="holiday" list={HOLIDAYS} title="Especiales por fiestas" sub="Películas y capítulos especiales de cada fecha" />
       <Lazy><People kind="director" list={DIRECTORS} title="Grandes directores" sub="Toda la obra de cada autor" /></Lazy>
@@ -153,6 +179,17 @@ function Chips({ kind, list, title, sub }) {
       <div className="nfx-rowh"><div className="grow"><h2 className="h2">{title}</h2>{sub && <p className="muted">{sub}</p>}</div><a className="btn sm" href={bx(kind)}>Ver todo <Ico name="ChevronRight" size={16} /></a></div>
       <div className="scroller nfx-chiprow">{list.map((d) => <Tile key={d.key} kind={kind} d={d} sub={d.title && d.title !== d.name ? d.title : null} />)}</div>
     </section>
+  );
+}
+
+function CatCard({ kind, d, icon }) {
+  const peek = useAsync(() => (d.alias ? seedPeek(d.alias[0], d.alias[1], 3) : seedPeek(kind, d.key, 3)), [kind, d.key]);
+  const name = d.title || d.name;
+  return (
+    <a className="nfx-cat" href={bx(kind, d.key)} style={{ '--h': hue(name) }}>
+      <div className="nfx-cat-txt"><Ico name={d.icon || icon} size={20} /><b>{kind === 'award' || kind === 'anim' ? shortAward(d.name) : d.name}</b>{(d.blurb || (d.title && d.title !== d.name && d.title)) && <small>{d.blurb || d.title}</small>}</div>
+      <div className="nfx-cat-posters">{(peek.data || []).map((u, i) => <img key={i} src={u} alt="" loading="lazy" style={{ '--i': i }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />)}</div>
+    </a>
   );
 }
 
@@ -244,7 +281,7 @@ function People({ kind, list: all, title, sub }) {
 // ——— Catálogo de una categoría (un director, un país, una productora…): cuadrícula con filtros ———
 function Collection({ kind, k }) {
   const room = findRoom(kind, k);
-  const [type, setType] = useState('all'); const [sort, setSort] = useState(kind === 'award' ? 'new' : 'pop');
+  const [type, setType] = useState('all'); const [sort, setSort] = useState(kind === 'award' ? 'new' : kind === 'anim' && /^d\d/.test(k) ? 'old' : 'pop');
   const d = useAsync(async () => {
     const [a, tv] = await Promise.all([loadRoom(kind, k), roomSeries(kind, k).catch(() => [])]);
     const seen = new Set(); return [...a, ...tv].filter((x) => (x.poster || kind === 'award' || x.wdId || x.tmdbId) && !seen.has(x.id) && seen.add(x.id));
@@ -270,7 +307,7 @@ function Collection({ kind, k }) {
         <label className="nfx-sort"><Ico name="SlidersHorizontal" size={15} /><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar"><option value="pop">Populares</option><option value="new">Más nuevas</option><option value="old">Más antiguas</option></select><Ico name="ChevronDown" size={15} /></label>
       </div>
       {d.loading ? <div className="grid-posters">{Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '2/3' }} />)}</div>
-        : list.length && kind === 'award' && sort !== 'pop' ? byDecade(list).map(([dec, l]) => <section key={dec} className="nfx-dec"><h2 className="nfx-dech">{dec ? `Años ${dec}` : 'Sin fecha'}<small>{l.length}</small></h2><div className="grid-posters">{l.map((w) => <Tape key={w.id} item={w} />)}</div></section>)
+        : list.length && (kind === 'award' || kind === 'anim') && sort !== 'pop' ? byDecade(list).map(([dec, l]) => <section key={dec} className="nfx-dec"><h2 className="nfx-dech">{dec ? `Años ${dec}` : 'Sin fecha'}<small>{l.length}</small></h2><div className="grid-posters">{l.map((w) => <Tape key={w.id} item={w} />)}</div></section>)
         : list.length ? <div className="grid-posters">{list.map((w) => <Tape key={w.id} item={w} />)}</div>
         : <div className="empty"><div className="big"><Ico name="Search" size={48} /></div><p>Todavía no hay títulos aquí.</p></div>}
     </>
@@ -296,9 +333,10 @@ function FacetAll({ kind }) {
       </div>
       {isPeople
         ? <div className="nfx-dirgrid">{cat.list.map((d) => <a key={d.key} className="nfx-dir" href={bx(kind, d.key)}>{ph.data?.[d.name] ? <img src={ph.data[d.name]} alt="" loading="lazy" /> : <span className="nfx-dir-ph" />}<span className="nfx-dir-txt"><small>{d.name.split(' ').slice(0, -1).join(' ')}</small><b>{d.name.split(' ').pop()}</b></span></a>)}</div>
-        : kind === 'award' ? [...new Set(cat.list.map((d) => d.g))].map((g) => <section key={g} className="nfx-dec"><h2 className="nfx-dech">{g}</h2><div className="nfx-awlist">{cat.list.filter((d) => d.g === g).map((d) => <a key={d.key} className="nfx-aw" href={bx(kind, d.key)}><Ico name={d.icon || 'Award'} size={16} /><span>{shortAward(d.name)}</span></a>)}</div></section>)
+        : kind === 'award' || kind === 'anim' ? [...new Set(cat.list.map((d) => d.g))].map((g) => <section key={g} className="nfx-dec"><h2 className="nfx-dech">{g}</h2><div className="nfx-cats">{cat.list.filter((d) => d.g === g).map((d) => <CatCard key={d.key} kind={kind} d={d} icon={cat.icon} />)}</div></section>)
         : kind === 'studio' ? <div className="nfx-studiogrid">{cat.list.map((d) => <StudioCard key={d.key} d={d} logos={logos.data} />)}</div>
-        : <div className="nfx-tiles">{cat.list.map((d) => <Tile key={d.key} kind={kind} d={d} icon={cat.icon} />)}</div>}
+        : kind === 'year' || kind === 'decade' ? <div className="nfx-tiles">{cat.list.map((d) => <Tile key={d.key} kind={kind} d={d} icon={cat.icon} />)}</div>
+        : <div className="nfx-cats">{cat.list.map((d) => <CatCard key={d.key} kind={kind} d={d} icon={cat.icon} />)}</div>}
     </>
   );
 }

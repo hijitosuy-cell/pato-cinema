@@ -29,6 +29,7 @@ R.DECADES.forEach((d) => add('decade', d.key, () => discoverWD('movie', { from: 
 R.GENRES.forEach((g) => add('genre', g.key, () => discoverWD('movie', { genre: g.wd, ...(g.key === 'noir' ? { to: 1965 } : {}) })));
 R.COUNTRIES.forEach((c) => add('country', c.key, () => discoverWD('movie', { country: c.wd })));
 R.LANGUAGES.forEach((l) => add('language', l.key, () => discoverWD('movie', { lang: l.wd })));
+R.ANIM.filter((a) => a.f).forEach((a) => add('anim', a.key, () => discoverWD('movie', { ...a.f, minLinks: a.f.from ? (a.f.from < 1940 ? 2 : 6) : 0 }, 240)));
 R.AWARDS.forEach((a) => add('award', a.key, () => discoverWD(a.tv ? 'tv' : 'movie', { award: a.wd }, 150)));
 R.STUDIOS.forEach((s) => add('studio', s.key, () => discoverWD('movie', { company: s.name, minLinks: 0 })));
 R.DIRECTORS.forEach((d) => add('director', d.key, async () => { const q = await searchEntity(d.name, 'person'); return q ? (await discoverWD('movie', { director: q }, 150)).sort((a, b) => (a.year || 0) - (b.year || 0)) : []; }));

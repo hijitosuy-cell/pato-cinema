@@ -88,7 +88,12 @@ export function Poster({ item, big, className = '', style }) {
   return <img className={className + (wide ? ' wide' : '')} style={style} loading="lazy" decoding="async" alt={item.title} src={src || coverFor(item)} onError={() => { if (alt) setAlt(null); setErr(true); }} onLoad={(e) => { const im = e.currentTarget; if (im.naturalWidth / im.naturalHeight > 0.82) setWide(true); }} />;
 }
 
+const PLAY = { set: new Set(), subs: new Set() };
+import('../lib/catalog.js').then((m) => m.playableIds()).then((s) => { PLAY.set = s; PLAY.subs.forEach((f) => f()); }).catch(() => {});
+const usePlayable = (item) => useSyncExternalStore((f) => { PLAY.subs.add(f); return () => PLAY.subs.delete(f); }, () => !!(item.free || item.iaId || item.yt?.length || item.watch?.length || PLAY.set.has(item.id) || (item.wdId && PLAY.set.has('wd-' + item.wdId))));
+
 export function Tape({ item, sub, href }) {
+  const canPlay = usePlayable(item);
   const entry = useStore((s) => s.library[item.id]);
   const prog = entry?.progress && entry.progress.d ? entry.progress.t / entry.progress.d : 0;
   const mine = useStore((s) => (s.sources[item.id] || []).length > 0);
@@ -101,7 +106,7 @@ export function Tape({ item, sub, href }) {
         {item.type === 'tv' && <span className={'kind-badge' + (item.tag === 'episode' ? ' ep' : '')}>{item.tag === 'episode' ? 'CAPÍTULO' : 'SERIE'}</span>}
         {item.es && <span className="es-badge" title="Con subtítulos en español">ESP</span>}
         {(home || mine) && <span className="own-badge" title={home ? 'Descargada: se ve sin internet' : 'La cargaste tú'}><Ico name={home ? 'HardDriveDownload' : 'FolderOpen'} size={12} /> {home ? 'EN CASA' : 'TUYA'}</span>}
-        {item.free ? <span className="badge free">GRATIS</span> : entry?.watched?.length ? <span className="badge gold">✓ VISTA</span> : entry?.watchlist ? <span className="badge"><Ico name="Ticket" size={20} className="inl" /> PENDIENTE</span> : null}
+        {canPlay ? <span className="badge play" title="Se ve completa dentro de Pato Cinema"><Ico name="Play" size={11} /> VER YA</span> : entry?.watched?.length ? <span className="badge gold">✓ VISTA</span> : entry?.watchlist ? <span className="badge"><Ico name="Ticket" size={20} className="inl" /> PENDIENTE</span> : null}
         {prog > 0.01 && prog < 0.97 && <div className="progress-mini"><i style={{ width: `${prog * 100}%` }} /></div>}
       </div>
       <div className="meta">

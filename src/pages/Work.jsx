@@ -55,7 +55,7 @@ function WorkView({ w }) {
   return (
     <div className="fade-in">
       <div className="work-hero">
-        <div className="bg" style={{ backgroundImage: `url(${w.backdrop || w.posterBig || w.poster || ''})`, filter: w.backdrop ? 'none' : 'blur(30px) brightness(.5) saturate(1.3)' }} />
+        <WorkBg src={w.backdrop || w.posterBig || w.poster || ''} />
         <button className="btn icon glass work-back" onClick={() => back()} aria-label="Volver"><Icon.back /></button>
         <div className="work-grid">
           <div className="posterbox"><Poster item={w} big /></div>
@@ -501,4 +501,16 @@ function EpTrivia({ show, ep }) {
       {t.loading ? <small className="faint">Buscando…</small> : t.data?.list?.length ? t.data.list.slice(0, 3).map((s) => <div key={s.title}><b>{s.title}</b>{s.paras.slice(0, 2).map((p, i) => <p key={i}>{p}</p>)}</div>) : <small className="faint">Este capítulo no tiene curiosidades en Wikipedia.</small>}
     </div>
   );
+}
+
+// Fondo de la ficha: si la imagen es apaisada (un fotograma) se ve entera; si es un cartel vertical
+// o una foto chica, se usa desenfocada como ambiente, para que no quede una portada cortada.
+function WorkBg({ src }) {
+  const [wide, setWide] = React.useState(null);
+  React.useEffect(() => {
+    setWide(null); if (!src) return;
+    const im = new Image(); im.onload = () => setWide(im.naturalWidth / im.naturalHeight > 1.4 && im.naturalWidth >= 900); im.onerror = () => setWide(false); im.src = src;
+  }, [src]);
+  if (!src || wide === null) return <div className="bg" />;
+  return <div className={'bg' + (wide ? '' : ' soft')} style={{ backgroundImage: `url(${src})` }} />;
 }

@@ -5,6 +5,7 @@ import { Ico } from './components/icons.jsx';
 import { getState, subscribe, unlock } from './lib/store.js';
 import { evaluate } from './lib/challenges.js';
 import Home from './pages/Home.jsx';
+import InstallBar from './components/InstallBar.jsx';
 
 const Rooms = lazy(() => import('./pages/Rooms.jsx'));
 const Store = lazy(() => import('./pages/Store.jsx'));
@@ -95,6 +96,7 @@ export default function App() {
           </nav>
         </>
       )}
+      {showNav && !immersive && <InstallBar />}
       <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}><Loader /></div>}>
         <Boundary k={parts.join('/')}>{immersive ? view : <main className="main">{view}</main>}</Boundary>
       </Suspense>

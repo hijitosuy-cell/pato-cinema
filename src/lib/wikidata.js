@@ -30,6 +30,9 @@ export async function discoverWD(type = 'movie', f = {}, limit = 140) {
   if (f.country) lines.push(`?film wdt:P495 ?cty . ?cty rdfs:label "${esc(f.country)}"@en .`);
   if (f.lang) lines.push(`?film wdt:P364 ?lng . ?lng rdfs:label "${esc(f.lang)}"@en .`);
   if (f.genre) lines.push(`?film wdt:P136 ?gen . ?gen rdfs:label "${esc(f.genre)}"@en .`);
+  if (f.genre2) lines.push(`?film wdt:P136 ?gen2 . ?gen2 rdfs:label "${esc(f.genre2)}"@en .`);
+  // técnica de animación (P2079: método de fabricación)
+  if (f.tech) lines.push(`?film wdt:P2079 ?tec . ?tec rdfs:label "${esc(f.tech)}"@en .`);
   // productora o distribuidora (A24, Neon, Mubi… figuran sobre todo como distribuidoras)
   if (f.company) lines.push(`?co rdfs:label "${esc(f.company)}"@en . { ?film wdt:P272 ?co } UNION { ?film wdt:P750 ?co }`);
   if (f.award) lines.push(`?aw rdfs:label "${esc(f.award)}"@en . { ?film p:P166 ?ast . ?ast ps:P166 ?aw . } UNION { ?aw p:P1346 ?wst . ?wst ps:P1346 ?film . } UNION { ?who p:P166 ?pst . ?pst ps:P166 ?aw ; pq:P1686 ?film . } UNION { ?aw p:P1346 ?wst2 . ?wst2 pq:P1686 ?film . }`);  // también premios a personas (actor, dirección, música…) por esa obra

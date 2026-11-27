@@ -376,8 +376,41 @@ for (const n of [...WOMEN_DIRECTORS, ...MORE_DIRECTORS]) if (!DIRECTORS.some((d)
 for (const n of MORE_ACTORS) if (!ACTORS.some((d) => d.name === n)) ACTORS.push({ key: n, name: n, theme: 'star' });
 for (const n of MORE_STUDIOS) if (!STUDIOS.some((d) => d.name === n)) STUDIOS.push({ key: n, name: n, theme: 'studio' });
 
+
+// ——— Animación: por década, técnica, género, series y cortos ———
+const AD = [1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
+export const ANIM = [
+  ...AD.map((d) => ({ key: `d${d}`, g: 'Por década', name: `Años ${String(d).slice(2)}`, title: `Animación de los años ${String(d).slice(2)}`, icon: 'CalendarDays', f: { genre: 'animated film', from: d, to: d + 9 } })),
+  { key: 'tradicional', g: 'Por técnica', name: 'Dibujada a mano', icon: 'PenLine', f: { tech: 'traditional animation' } },
+  { key: 'computadora', g: 'Por técnica', name: 'Por computadora (3D)', icon: 'Laptop', f: { tech: 'computer animation' } },
+  { key: 'plastilina', g: 'Por técnica', name: 'Plastilina', icon: 'Shell', f: { tech: 'clay animation' } },
+  { key: 'stop-motion', g: 'Por técnica', name: 'Stop-motion y muñecos', icon: 'Clapperboard', f: { genre: 'puppet film' } },
+  { key: 'recortes', g: 'Por técnica', name: 'Recortes', icon: 'Scissors', f: { tech: 'cutout animation' } },
+  { key: 'rotoscopia', g: 'Por técnica', name: 'Rotoscopia', icon: 'Video', f: { tech: 'rotoscoping' } },
+  { key: 'siluetas', g: 'Por técnica', name: 'Siluetas y sombras', icon: 'Moon', f: { tech: 'silhouette animation' } },
+  { key: 'pintura', g: 'Por técnica', name: 'Pintura sobre vidrio', icon: 'Palette', f: { tech: 'paint-on-glass animation' } },
+  { key: 'mixta', g: 'Por técnica', name: 'Imagen real y animación', icon: 'Film', f: { genre: 'live-action/animated film' } },
+  { key: 'anime', g: 'Por estilo', name: 'Anime (películas)', icon: 'Sparkles', f: { genre: 'anime film' } },
+  { key: 'adultos', g: 'Por estilo', name: 'Para adultos', icon: 'Moon', f: { genre: 'adult animated film' } },
+  { key: 'documental', g: 'Por estilo', name: 'Documental animado', icon: 'Newspaper', f: { genre: 'animated documentary' } },
+  { key: 'comedia', g: 'Por género', name: 'Comedia', icon: 'Laugh', f: { genre: 'animated film', genre2: 'comedy film' } },
+  { key: 'aventura', g: 'Por género', name: 'Aventura', icon: 'Compass', f: { genre: 'animated film', genre2: 'adventure film' } },
+  { key: 'fantasia', g: 'Por género', name: 'Fantasía', icon: 'Wand2', f: { genre: 'animated film', genre2: 'fantasy film' } },
+  { key: 'scifi', g: 'Por género', name: 'Ciencia ficción', icon: 'Rocket', f: { genre: 'animated film', genre2: 'science fiction film' } },
+  { key: 'musical', g: 'Por género', name: 'Musicales', icon: 'Music', f: { genre: 'animated film', genre2: 'musical film' } },
+  { key: 'familia', g: 'Por género', name: 'Para toda la familia', icon: 'Baby', f: { genre: 'animated film', genre2: 'family film' } },
+  { key: 'drama', g: 'Por género', name: 'Drama', icon: 'Drama', f: { genre: 'animated film', genre2: 'drama film' } },
+  { key: 'terror', g: 'Por género', name: 'Terror', icon: 'Ghost', f: { genre: 'animated film', genre2: 'horror film' } },
+  { key: 'series-anime', g: 'Series y cortos', name: 'Series de anime', icon: 'Sparkles', alias: ['series', 'anime'] },
+  { key: 'series-animadas', g: 'Series y cortos', name: 'Series animadas', icon: 'Tv', alias: ['series', 'animacion'] },
+  { key: 'series-infantiles', g: 'Series y cortos', name: 'Series infantiles', icon: 'Baby', alias: ['series', 'infantiles'] },
+  { key: 'cortos', g: 'Series y cortos', name: 'Cortos animados', icon: 'Scissors', f: { genre: 'animated short film' } },
+  { key: 'cortos-gratis', g: 'Series y cortos', name: 'Dibujos clásicos gratis', icon: 'Film', alias: ['free', 'cortos'] },
+].map((a) => ({ ...a, theme: 'animation' }));
+
 export const CATEGORIES = [
   { key: 'genre', name: 'Películas', icon: 'Film', desc: 'Películas por género: terror, comedia, sci-fi, western…', list: GENRES },
+  { key: 'anim', name: 'Animación', icon: 'Palette', desc: 'Películas, series y cortos animados por década, técnica y género.', list: ANIM },
   { key: 'series', name: 'Series', icon: 'Tv', desc: 'Series por género, idioma y tipo: drama, anime, coreanas…', list: SERIES_ROOMS },
   { key: 'year', name: 'Años', icon: 'CalendarDays', desc: 'Una estantería por cada año, de 1920 a hoy.', list: YEARS },
   { key: 'decade', name: 'Décadas', icon: 'Hourglass', desc: 'Del cinematógrafo al cine de hoy, sala por década.', list: DECADES },
@@ -400,7 +433,7 @@ export function findRoom(kind, key) {
     if (kind === 'director') def = { key, name: key, theme: 'auteur' };
     else if (kind === 'actor' || kind === 'person') def = { key, name: key, theme: 'star' };
     else if (kind === 'studio') def = { key, name: key, theme: 'studio' };
-    else if (kind === 'free') def = key === 'mudo-comedia' ? { key, name: 'Genios del cine mudo', title: 'Genios del cine mudo', theme: 'era-1920' } : key === 'ia' ? { key, name: 'Cine hecho con IA', title: 'Cine hecho con IA', theme: 'scifi' } : key === 'espanol' ? { key, name: 'Libres en español', title: 'Cine libre en español', theme: 'free' } : key === 'youtube' ? { key, name: 'Cine para ver ya', title: 'Cine para ver ya', theme: 'free' } : key === 'cortos-autor' ? { key, name: 'Cortos de autor', title: 'Cortos de autor', theme: 'free' } : key === 'cortos' ? { key, name: 'Cortos libres', title: 'Cortos y dibujos clásicos', theme: 'free' } : { key, name: 'Cinemateca libre', theme: 'free' };
+    else if (kind === 'free') def = key === 'mudo-comedia' ? { key, name: 'Genios del cine mudo', title: 'Genios del cine mudo', theme: 'era-1920' } : key === 'ia' ? { key, name: 'Cine hecho con IA', title: 'Cine hecho con IA', theme: 'scifi' } : key === 'espanol' ? { key, name: 'Libres en español', title: 'Cine libre en español', theme: 'free' } : key === 'youtube' ? { key, name: 'Cine para ver ya', title: 'Cine para ver ya', theme: 'free' } : key === 'cortos-autor' ? { key, name: 'Cortos de autor', title: 'Cortos de autor', theme: 'free' } : key === 'cortos' ? { key, name: 'Cortos libres', title: 'Cortos y dibujos clásicos', theme: 'free' } : key === 'docs' ? { key, name: 'Documentales libres', title: 'Documentales para ver ya', theme: 'documentary' } : { key, name: 'Cinemateca libre', theme: 'free' };
     else if (kind === 'mine') def = { key, name: key === 'watchlist' ? 'Tus pendientes' : 'Tu colección', theme: 'personal' };
     else def = { key, name: key, theme: 'auteur' };
   }
