@@ -1,0 +1,7 @@
+node_modules
+dist
+compartir
+scripts/.cache
+.claude
+public/mascot/pato-taquillero.png
+.env

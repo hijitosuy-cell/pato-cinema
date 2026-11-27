@@ -1,0 +1,349 @@
+✓ public/seed/actor/al-pacino.json: 68 → 68/73
+✓ public/seed/actor/alain-delon.json: 84 → 84/99
+✓ public/seed/actor/anthony-hopkins.json: 96 → 96/103
+✓ public/seed/actor/audrey-hepburn.json: 31 → 31/34
+✓ public/seed/actor/bette-davis.json: 101 → 102/109
+✓ public/seed/actor/brad-pitt.json: 67 → 67/71
+✓ public/seed/actor/bruce-lee.json: 18 → 25/35
+✓ public/seed/actor/buster-keaton.json: 41 → 89/134
+✓ public/seed/actor/cary-grant.json: 81 → 82/89
+✓ public/seed/actor/cate-blanchett.json: 62 → 62/66
+✓ public/seed/actor/catherine-deneuve.json: 109 → 110/143
+✓ public/seed/actor/charlize-theron.json: 52 → 52/52
+✓ public/seed/actor/christian-bale.json: 52 → 52/52
+✓ public/seed/actor/cillian-murphy.json: 40 → 40/42
+✓ public/seed/actor/clint-eastwood.json: 75 → 75/78
+✓ public/seed/actor/daniel-day-lewis.json: 21 → 21/24
+✓ public/seed/actor/denzel-washington.json: 56 → 56/59
+✓ public/seed/actor/dustin-hoffman.json: 63 → 63/66
+✓ public/seed/actor/emma-stone.json: 29 → 29/30
+✓ public/seed/actor/florence-pugh.json: 18 → 18/18
+✓ public/seed/actor/frances-mcdormand.json: 42 → 42/43
+✓ public/seed/actor/gael-garcia-bernal.json: 45 → 46/50
+✓ public/seed/actor/harrison-ford.json: 0 → 1/71
+✓ public/seed/actor/humphrey-bogart.json: 80 → 82/86
+✓ public/seed/actor/ingrid-bergman.json: 48 → 48/55
+✓ public/seed/actor/isabelle-huppert.json: 0 → 15/139
+✓ public/seed/actor/jack-nicholson.json: 67 → 67/72
+✓ public/seed/actor/jackie-chan.json: 105 → 106/119
+✓ public/seed/actor/james-stewart.json: 86 → 87/91
+✓ public/seed/actor/javier-bardem.json: 57 → 57/60
+✓ public/seed/actor/joaquin-phoenix.json: 42 → 42/43
+✓ public/seed/actor/jodie-foster.json: 0 → 7/53
+✓ public/seed/actor/katharine-hepburn.json: 52 → 53/57
+✓ public/seed/actor/keanu-reeves.json: 72 → 72/79
+✓ public/seed/actor/leonardo-dicaprio.json: 37 → 37/39
+✓ public/seed/actor/mads-mikkelsen.json: 42 → 42/52
+✓ public/seed/actor/maggie-cheung.json: 41 → 41/52
+✓ public/seed/actor/marcello-mastroianni.json: 50 → 87/150
+✓ public/seed/actor/margot-robbie.json: 25 → 25/25
+✓ public/seed/actor/marilyn-monroe.json: 31 → 31/36
+✓ public/seed/actor/marlon-brando.json: 46 → 46/50
+✓ public/seed/actor/meryl-streep.json: 70 → 70/83
+✓ public/seed/actor/natalie-portman.json: 49 → 49/54
+✓ public/seed/actor/paul-newman.json: 62 → 62/66
+✓ public/seed/actor/penelope-cruz.json: 72 → 72/75
+✓ public/seed/actor/ricardo-darin.json: 29 → 30/54
+✓ public/seed/actor/robert-de-niro.json: 124 → 124/133
+✓ public/seed/actor/robert-pattinson.json: 39 → 39/39
+✓ public/seed/actor/ryan-gosling.json: 30 → 30/32
+✓ public/seed/actor/scarlett-johansson.json: 57 → 57/58
+✓ public/seed/actor/sigourney-weaver.json: 69 → 69/69
+✓ public/seed/actor/song-kang-ho.json: 38 → 38/38
+✓ public/seed/actor/sophia-loren.json: 84 → 86/102
+✓ public/seed/actor/tilda-swinton.json: 71 → 72/76
+✓ public/seed/actor/timothee-chalamet.json: 21 → 21/21
+✓ public/seed/actor/tom-cruise.json: 0 → 25/54
+✓ public/seed/actor/tom-hanks.json: 70 → 70/73
+✓ public/seed/actor/tony-leung-chiu-wai.json: 59 → 59/62
+✓ public/seed/actor/toshiro-mifune.json: 69 → 70/81
+✓ public/seed/actor/zendaya.json: 0 → 4/15
+✓ public/seed/award/ariel.json: 15 → 15/21
+✓ public/seed/award/bafta.json: 0 → 12/32
+✓ public/seed/award/bear.json: 0 → 18/88
+✓ public/seed/award/cesar.json: 52 → 52/52
+✓ public/seed/award/concha.json: 14 → 15/23
+✓ public/seed/award/globe.json: 28 → 28/28
+✓ public/seed/award/goya.json: 0 → 5/12
+✓ public/seed/award/lion.json: 0 → 22/67
+✓ public/seed/award/oscar-anim.json: 0 → 17/23
+✓ public/seed/award/oscar-intl.json: 0 → 34/71
+✓ public/seed/award/oscar.json: 0 → 74/98
+✓ public/seed/award/palme.json: 0 → 32/84
+✓ public/seed/country/ar.json: 74 → 75/75
+✓ public/seed/country/au.json: 0 → 54/140
+✓ public/seed/country/be.json: 140 → 140/140
+✓ public/seed/country/br.json: 68 → 68/68
+✓ public/seed/country/ca.json: 140 → 140/140
+✓ public/seed/country/cl.json: 25 → 25/26
+✓ public/seed/country/cn.json: 50 → 59/140
+✓ public/seed/country/co.json: 12 → 12/13
+✓ public/seed/country/de.json: 140 → 140/140
+✓ public/seed/country/dk.json: 138 → 138/140
+✓ public/seed/country/es.json: 140 → 140/140
+✓ public/seed/country/fr.json: 0 → 71/140
+✓ public/seed/country/gb.json: 140 → 140/140
+✓ public/seed/country/hk.json: 0 → 1/140
+✓ public/seed/country/in.json: 0 → 18/140
+✓ public/seed/country/ir.json: 0 → 17/64
+✓ public/seed/country/it.json: 140 → 140/140
+✓ public/seed/country/jp.json: 0 → 61/140
+✓ public/seed/country/kr.json: 140 → 140/140
+✓ public/seed/country/mx.json: 139 → 139/140
+✓ public/seed/country/ng.json: 14 → 14/14
+✓ public/seed/country/pl.json: 45 → 74/140
+✓ public/seed/country/ru.json: 140 → 140/140
+✓ public/seed/country/se.json: 140 → 140/140
+✓ public/seed/country/tr.json: 54 → 55/58
+✓ public/seed/country/tw.json: 0 → 1/38
+✓ public/seed/country/us.json: 0 → 46/140
+✓ public/seed/country/uy.json: 11 → 11/11
+✓ public/seed/decade/1890.json: 14 → 17/89
+✓ public/seed/decade/1900.json: 63 → 73/136
+✓ public/seed/decade/1910.json: 130 → 133/140
+✓ public/seed/decade/1920.json: 136 → 139/140
+✓ public/seed/decade/1930.json: 135 → 137/137
+✓ public/seed/decade/1940.json: 138 → 140/140
+✓ public/seed/decade/1950.json: 130 → 130/130
+✓ public/seed/decade/1960.json: 126 → 126/126
+✓ public/seed/decade/1970.json: 129 → 130/130
+✓ public/seed/decade/1980.json: 125 → 125/125
+✓ public/seed/decade/1990.json: 135 → 135/135
+✓ public/seed/decade/2000.json: 134 → 134/134
+✓ public/seed/decade/2010.json: 134 → 134/134
+✓ public/seed/decade/2020.json: 120 → 120/120
+✓ public/seed/director/abbas-kiarostami.json: 20 → 25/43
+✓ public/seed/director/agnes-varda.json: 19 → 19/41
+✓ public/seed/director/akira-kurosawa.json: 32 → 32/32
+✓ public/seed/director/alejandro-gonzalez-inarritu.json: 11 → 11/13
+✓ public/seed/director/alfonso-cuaron.json: 10 → 10/11
+✓ public/seed/director/alfred-hitchcock.json: 60 → 60/66
+✓ public/seed/director/andrei-tarkovsky.json: 11 → 11/11
+✓ public/seed/director/billy-wilder.json: 27 → 27/27
+✓ public/seed/director/bong-joon-ho.json: 9 → 9/12
+✓ public/seed/director/brian-de-palma.json: 29 → 29/31
+✓ public/seed/director/celine-sciamma.json: 5 → 5/7
+✓ public/seed/director/charlie-chaplin.json: 50 → 66/76
+✓ public/seed/director/christopher-nolan.json: 15 → 15/15
+✓ public/seed/director/david-fincher.json: 13 → 13/13
+✓ public/seed/director/david-lynch.json: 22 → 22/37
+✓ public/seed/director/denis-villeneuve.json: 13 → 13/17
+✓ public/seed/director/f-w-murnau.json: 21 → 21/22
+✓ public/seed/director/federico-fellini.json: 24 → 24/27
+✓ public/seed/director/francis-ford-coppola.json: 31 → 31/34
+✓ public/seed/director/francois-truffaut.json: 25 → 25/27
+✓ public/seed/director/fritz-lang.json: 39 → 41/50
+✓ public/seed/director/george-lucas.json: 14 → 14/16
+✓ public/seed/director/greta-gerwig.json: 5 → 5/5
+✓ public/seed/director/guillermo-del-toro.json: 13 → 13/15
+✓ public/seed/director/hayao-miyazaki.json: 21 → 21/26
+✓ public/seed/director/hirokazu-kore-eda.json: 18 → 18/19
+✓ public/seed/director/howard-hawks.json: 49 → 50/51
+✓ public/seed/director/ingmar-bergman.json: 47 → 47/61
+✓ public/seed/director/james-cameron.json: 16 → 16/18
+✓ public/seed/director/jean-luc-godard.json: 51 → 51/96
+✓ public/seed/director/jim-jarmusch.json: 16 → 16/22
+✓ public/seed/director/joel-coen.json: 21 → 21/21
+✓ public/seed/director/john-carpenter.json: 21 → 21/25
+✓ public/seed/director/john-ford.json: 130 → 132/143
+✓ public/seed/director/jordan-peele.json: 3 → 3/3
+✓ public/seed/director/krzysztof-kieslowski.json: 28 → 28/51
+✓ public/seed/director/lars-von-trier.json: 16 → 16/32
+✓ public/seed/director/luis-bunuel.json: 0 → 11/34
+✓ public/seed/director/martin-scorsese.json: 47 → 47/51
+✓ public/seed/director/michelangelo-antonioni.json: 21 → 21/28
+✓ public/seed/director/orson-welles.json: 23 → 23/35
+✓ public/seed/director/park-chan-wook.json: 17 → 17/17
+✓ public/seed/director/paul-thomas-anderson.json: 12 → 12/16
+✓ public/seed/director/pedro-almodovar.json: 26 → 26/29
+✓ public/seed/director/pier-paolo-pasolini.json: 0 → 13/25
+✓ public/seed/director/quentin-tarantino.json: 14 → 14/15
+✓ public/seed/director/ridley-scott.json: 34 → 34/38
+✓ public/seed/director/robert-zemeckis.json: 25 → 25/26
+✓ public/seed/director/sam-raimi.json: 20 → 20/20
+✓ public/seed/director/satyajit-ray.json: 35 → 35/37
+✓ public/seed/director/sergei-eisenstein.json: 8 → 8/15
+✓ public/seed/director/sergio-leone.json: 14 → 14/14
+✓ public/seed/director/sofia-coppola.json: 9 → 9/10
+✓ public/seed/director/spike-lee.json: 40 → 40/52
+✓ public/seed/director/stanley-kubrick.json: 16 → 16/16
+✓ public/seed/director/steven-spielberg.json: 40 → 40/44
+✓ public/seed/director/tim-burton.json: 23 → 23/30
+✓ public/seed/director/wes-anderson.json: 17 → 17/22
+✓ public/seed/director/wong-kar-wai.json: 15 → 15/17
+✓ public/seed/director/yasujiro-ozu.json: 32 → 32/54
+✓ public/seed/genre/action.json: 0 → 88/140
+✓ public/seed/genre/adventure.json: 140 → 140/140
+✓ public/seed/genre/animation.json: 58 → 58/58
+✓ public/seed/genre/comedy.json: 0 → 89/140
+✓ public/seed/genre/crime.json: 140 → 140/140
+✓ public/seed/genre/documentary.json: 135 → 137/140
+✓ public/seed/genre/drama.json: 0 → 83/140
+✓ public/seed/genre/family.json: 50 → 66/140
+✓ public/seed/genre/fantasy.json: 140 → 140/140
+✓ public/seed/genre/history.json: 140 → 140/140
+✓ public/seed/genre/horror.json: 140 → 140/140
+✓ public/seed/genre/musical.json: 140 → 140/140
+✓ public/seed/genre/mystery.json: 140 → 140/140
+✓ public/seed/genre/noir.json: 0 → 112/140
+✓ public/seed/genre/romance.json: 0 → 79/140
+✓ public/seed/genre/scifi.json: 140 → 140/140
+✓ public/seed/genre/thriller.json: 140 → 140/140
+✓ public/seed/genre/war.json: 100 → 124/140
+✓ public/seed/genre/western.json: 50 → 98/140
+✓ public/seed/language/ar.json: 135 → 135/140
+✓ public/seed/language/cn.json: 138 → 139/140
+✓ public/seed/language/da.json: 0 → 13/95
+✓ public/seed/language/de.json: 0 → 58/140
+✓ public/seed/language/en.json: 50 → 78/140
+✓ public/seed/language/es.json: 140 → 140/140
+✓ public/seed/language/fa.json: 73 → 75/79
+✓ public/seed/language/fr.json: 140 → 140/140
+✓ public/seed/language/hi.json: 0 → 6/140
+✓ public/seed/language/it.json: 139 → 139/140
+✓ public/seed/language/ja.json: 50 → 81/140
+✓ public/seed/language/ko.json: 0 → 10/140
+✓ public/seed/language/pl.json: 111 → 112/129
+✓ public/seed/language/pt.json: 66 → 66/67
+✓ public/seed/language/ru.json: 140 → 140/140
+✓ public/seed/language/sv.json: 99 → 103/140
+✓ public/seed/language/tr.json: 53 → 53/56
+✓ public/seed/language/zh.json: 0 → 8/62
+✓ public/seed/studio/20th-century-studios.json: 140 → 140/140
+✓ public/seed/studio/a24.json: 43 → 43/44
+✓ public/seed/studio/aardman-animations.json: 16 → 16/20
+✓ public/seed/studio/amblin-entertainment.json: 95 → 95/95
+✓ public/seed/studio/blumhouse-productions.json: 0 → 18/93
+✓ public/seed/studio/columbia-pictures.json: 0 → 85/140
+✓ public/seed/studio/dreamworks-animation.json: 66 → 66/68
+✓ public/seed/studio/el-deseo.json: 32 → 32/34
+✓ public/seed/studio/gaumont.json: 0 → 29/140
+✓ public/seed/studio/hammer-film-productions.json: 126 → 126/127
+✓ public/seed/studio/legendary-pictures.json: 0 → 17/68
+✓ public/seed/studio/lucasfilm.json: 29 → 29/33
+✓ public/seed/studio/metro-goldwyn-mayer.json: 0 → 78/140
+✓ public/seed/studio/miramax.json: 50 → 63/140
+✓ public/seed/studio/neon.json: 0 → 2/7
+✓ public/seed/studio/new-line-cinema.json: 0 → 48/140
+✓ public/seed/studio/paramount-pictures.json: 0 → 77/140
+✓ public/seed/studio/pixar.json: 53 → 53/53
+✓ public/seed/studio/shaw-brothers-studio.json: 119 → 119/140
+✓ public/seed/studio/studio-ghibli.json: 6 → 6/8
+✓ public/seed/studio/toho.json: 135 → 137/140
+✓ public/seed/studio/universal-pictures.json: 0 → 80/140
+✓ public/seed/studio/walt-disney-pictures.json: 50 → 107/140
+✓ public/seed/studio/warner-bros-pictures.json: 0 → 9/41
+✓ year/1920: 89 (11.6s)
+✓ year/1921: 82 (13.4s)
+✓ year/1922: 81 (28.8s)
+… year/1923 intento 1: Wikidata 502
+✓ year/1923: 86 (49.3s)
+✓ year/1924: 85 (14.8s)
+✓ year/1925: 82 (17.5s)
+✓ year/1926: 81 (28.2s)
+✓ year/1927: 85 (18.5s)
+✓ year/1928: 83 (15.3s)
+✓ year/1929: 78 (9.7s)
+✓ year/1930: 82 (34.3s)
+✓ year/1931: 85 (40.5s)
+✓ year/1932: 86 (26.7s)
+✓ year/1933: 81 (36.3s)
+✓ year/1934: 87 (16.6s)
+✓ year/1935: 85 (50.7s)
+✓ year/1936: 89 (59.7s)
+✓ year/1937: 86 (27.8s)
+✓ year/1938: 87 (27.9s)
+✓ year/1939: 83 (20.7s)
+✓ year/1940: 89 (50.2s)
+✓ year/1941: 88 (11.1s)
+✓ year/1942: 85 (10.3s)
+✓ year/1943: 85 (14.9s)
+✓ year/1944: 85 (12.0s)
+✓ year/1945: 78 (46.1s)
+✓ year/1946: 81 (7.2s)
+✓ year/1947: 81 (27.9s)
+✓ year/1948: 79 (24.1s)
+✓ year/1949: 77 (9.7s)
+✓ year/1950: 68 (21.7s)
+✓ year/1951: 79 (11.7s)
+✓ year/1952: 76 (11.4s)
+✓ year/1953: 77 (28.7s)
+✓ year/1954: 74 (40.8s)
+✓ year/1955: 73 (36.6s)
+✓ year/1956: 74 (19.2s)
+✓ year/1957: 74 (46.0s)
+✓ year/1958: 67 (44.7s)
+✓ year/1959: 73 (22.8s)
+✓ year/1960: 73 (31.1s)
+… year/1961 intento 1: Wikidata 502
+✓ year/1961: 66 (51.5s)
+✓ year/1962: 69 (35.9s)
+✓ year/1963: 68 (29.0s)
+✓ year/1964: 72 (14.0s)
+✓ year/1965: 66 (23.6s)
+✓ year/1966: 75 (8.7s)
+✓ year/1967: 64 (5.8s)
+✓ year/1968: 65 (21.8s)
+✓ year/1969: 66 (31.9s)
+✓ year/1970: 63 (28.7s)
+✓ year/1971: 59 (23.3s)
+✓ year/1972: 49 (13.7s)
+✓ year/1973: 44 (29.4s)
+✓ year/1974: 34 (38.0s)
+✓ year/1975: 31 (12.0s)
+✓ year/1976: 38 (6.3s)
+✓ year/1977: 33 (17.9s)
+✓ year/1978: 31 (8.4s)
+✓ year/1979: 34 (19.7s)
+✓ year/1980: 34 (26.6s)
+✓ year/1981: 39 (12.5s)
+✓ year/1982: 43 (18.1s)
+✓ year/1983: 47 (31.3s)
+✓ year/1984: 54 (19.6s)
+✓ year/1985: 59 (19.7s)
+✓ year/1986: 57 (17.9s)
+✓ year/1987: 51 (30.2s)
+✓ year/1988: 53 (29.0s)
+✓ year/1989: 50 (44.6s)
+✓ year/1990: 55 (31.0s)
+✓ year/1991: 54 (11.1s)
+✓ year/1992: 61 (10.1s)
+✓ year/1993: 63 (13.7s)
+✓ year/1994: 60 (35.8s)
+✓ year/1995: 65 (16.0s)
+✓ year/1996: 55 (29.9s)
+✓ year/1997: 66 (32.9s)
+… year/1998 intento 1: Wikidata 502
+✓ year/1998: 60 (33.6s)
+✓ year/1999: 60 (26.7s)
+… year/2000 intento 1: Wikidata 502
+✓ year/2000: 61 (72.0s)
+✓ year/2001: 66 (42.5s)
+✓ year/2002: 68 (29.7s)
+✓ year/2003: 63 (27.1s)
+✓ year/2004: 67 (20.6s)
+✓ year/2005: 59 (30.2s)
+✓ year/2006: 66 (15.8s)
+✓ year/2007: 69 (18.5s)
+… year/2008 intento 1: Wikidata 502
+✓ year/2008: 66 (81.7s)
+✓ year/2009: 57 (18.6s)
+✓ year/2010: 69 (22.9s)
+✓ year/2011: 79 (54.8s)
+✓ year/2012: 66 (31.0s)
+✓ year/2013: 74 (25.9s)
+✓ year/2014: 69 (21.0s)
+✓ year/2015: 64 (35.4s)
+✓ year/2016: 68 (17.5s)
+✓ year/2017: 71 (30.9s)
+✓ year/2018: 65 (28.9s)
+✓ year/2019: 73 (14.8s)
+✓ year/2020: 56 (29.8s)
+✓ year/2021: 73 (13.3s)
+… year/2022 intento 1: Wikidata 429
+✓ year/2022: 71 (41.5s)
+✓ year/2023: 71 (42.8s)
+✓ year/2024: 69 (38.9s)
+✓ year/2025: 68 (31.6s)
+✓ year/2026: 63 (37.8s)
+Hecho: 107 ok, 0 fallidas
