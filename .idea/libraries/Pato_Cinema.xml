@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="Pato Cinema">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/compartir/Pato Cinema.zip!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
