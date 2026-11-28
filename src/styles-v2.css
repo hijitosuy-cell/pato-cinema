@@ -1125,3 +1125,24 @@ html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(2
 .nfx-cat::after { background: linear-gradient(90deg, rgba(8,5,18,.85) 0%, rgba(8,5,18,.4) 55%, transparent 75%); }
 .nfx-cat-txt { right: 40%; top: 0; justify-content: flex-end; }
 @media (max-width: 640px) { .nfx-cat-txt { right: 42%; } .nfx-cat-txt b { font-size: 18px; } }
+
+/* Tarjetas tipo Netflix: la portada ocupa TODA la tarjeta (formato vertical) y el título va encima */
+.nfx-cat { aspect-ratio: 2 / 3 !important; min-height: 0 !important; border-radius: 8px; }
+.nfx-cat-art .bg { display: none; }
+.nfx-cat-art .cover { inset: 0; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; object-fit: cover; }
+.nfx-cat::after { background: linear-gradient(0deg, rgba(6,4,14,.96) 4%, rgba(6,4,14,.55) 32%, transparent 58%); }
+.nfx-cat-txt { right: 0; left: 0; top: auto; bottom: 0; padding: 12px; }
+.nfx-cat-txt b { font-size: 24px; }
+.nfx-cat-txt small { display: none; }
+.nfx-cats, .nfx-tiles:has(.nfx-cat) { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)) !important; gap: 12px; }
+.nfx-cardrow .nfx-cat { flex: 0 0 180px !important; }
+.nfx-tiles .nfx-cat { aspect-ratio: 2 / 3 !important; }
+@media (max-width: 640px) { .nfx-cats, .nfx-tiles:has(.nfx-cat) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; } .nfx-cardrow .nfx-cat { flex-basis: 128px !important; } .nfx-cat-txt { padding: 8px; } .nfx-cat-txt b { font-size: 16px; } }
+
+/* Horizontal como Netflix: imagen a todo el ancho de la tarjeta */
+.nfx-cat, .nfx-tiles .nfx-cat { aspect-ratio: 16 / 9 !important; }
+.nfx-cat-art .cover { object-position: center 22%; }
+.nfx-cats, .nfx-tiles:has(.nfx-cat) { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important; }
+.nfx-cardrow .nfx-cat { flex: 0 0 290px !important; }
+.nfx-cat-txt b { font-size: 26px; }
+@media (max-width: 640px) { .nfx-cats, .nfx-tiles:has(.nfx-cat) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .nfx-cardrow .nfx-cat { flex-basis: 220px !important; } .nfx-cat-txt b { font-size: 17px; } }
