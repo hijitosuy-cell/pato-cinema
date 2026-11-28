@@ -13,6 +13,8 @@ startCloud();
 
 createRoot(document.getElementById('root')).render(<App />);
 startFit();
+// Si se publicó una versión nueva mientras la app estaba abierta, recargar en vez de mostrar un error
+addEventListener('vite:preloadError', (e) => { e.preventDefault?.(); try { if (sessionStorage.getItem('pc:reloaded') !== location.hash) { sessionStorage.setItem('pc:reloaded', location.hash); location.reload(); } } catch { location.reload(); } });
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

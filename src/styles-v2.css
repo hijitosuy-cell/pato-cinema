@@ -1146,3 +1146,14 @@ html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(2
 .nfx-cardrow .nfx-cat { flex: 0 0 290px !important; }
 .nfx-cat-txt b { font-size: 26px; }
 @media (max-width: 640px) { .nfx-cats, .nfx-tiles:has(.nfx-cat) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .nfx-cardrow .nfx-cat { flex-basis: 220px !important; } .nfx-cat-txt b { font-size: 17px; } }
+
+/* Casa de Pato: el pato parado en el piso (no flotando). La tele y el estante quedan arriba, en la pared */
+.phx-furniture { order: -1; margin: 0 0 18px; }
+.phx-stage { justify-content: flex-end; }
+@media (min-width: 861px) { .phx-stage { min-height: calc(70vh - 70px + 14px); } }
+.phx-scene { position: relative; padding-bottom: 0; }
+.phx-scene::after { content: ""; position: absolute; left: -40px; right: -40px; bottom: -14px; height: 22px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.45), transparent 70%); z-index: -1; }
+.phx-duck img { animation: none; margin-bottom: -6px; }
+@media (max-width: 860px) {
+  .phx-stage { padding-bottom: 26px; background: linear-gradient(180deg, transparent calc(100% - 34px), #2a160a calc(100% - 34px) calc(100% - 28px), #6b4424 calc(100% - 28px), #4a2c14 100%); border-radius: 0 0 14px 14px; }
+}
