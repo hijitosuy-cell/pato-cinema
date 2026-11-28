@@ -19,6 +19,13 @@ const FACETS = [
 const AWARD_PICKS = ['oscar-actor', 'oscar-actriz', 'oscar-director', 'oscar-musica', 'oscar-guion', 'oscar-corto', 'oscar-corto-anim', 'oscar-anim', 'oscar-docu', 'palme', 'lion', 'bear', 'goya', 'goya-actor', 'goya-actriz', 'globe', 'bafta', 'cesar', 'annie', 'emmy-drama'];
 // Fiesta del momento según la fecha (mes*100+día)
 const SEASON = [['ano-nuevo', 101, 110], ['san-valentin', 125, 215], ['san-patricio', 310, 318], ['pascua', 319, 425], ['halloween', 1001, 1027], ['muertos', 1028, 1103], ['navidad', 1115, 1231]];
+// Las próximas fiestas (después de la actual), en orden de calendario, más las que no tienen fecha fija
+function nextHolidays(cur, n = 4) {
+  const i = Math.max(0, SEASON.findIndex(([k]) => k === cur?.key));
+  const keys = [...SEASON.slice(i + 1), ...SEASON.slice(0, i)].map(([k]) => k);
+  for (const h of HOLIDAYS) if (!keys.includes(h.key) && h.key !== cur?.key) keys.push(h.key);
+  return keys.slice(0, n).map((k) => HOLIDAYS.find((h) => h.key === k)).filter(Boolean);
+}
 function seasonNow() { const d = new Date(), n = (d.getMonth() + 1) * 100 + d.getDate(); const s = SEASON.find(([, a, b]) => n >= a && n <= b) || SEASON.find(([, a]) => a > n) || SEASON[0]; return HOLIDAYS.find((h) => h.key === s[0]); }
 const ROWS = [
   { kind: 'award', key: 'oscar', title: 'Imprescindibles', sub: 'Ganadoras del Óscar a mejor película' },
@@ -161,6 +168,7 @@ function Discover() {
       {ROWS.slice(0, 1).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       <Chips kind="mood" list={MOODS_ROOMS} title="¿Qué tenés ganas de sentir?" sub="Elegí según tu estado de ánimo" />
       {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
+      {nextHolidays(season).map((h) => <Lazy key={h.key}><Row kind="holiday" k={h.key} title={`Especial ${h.name}`} sub={h.blurb} /></Lazy>)}
       {ROWS.slice(1, 3).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       <Chips kind="format" list={FORMATS} title="Según el tiempo que tengas" sub="Por duración, cantidad de temporadas y sagas" />
       <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Animación" sub="Por década, técnica, estilo y género: películas, series y cortos" />
