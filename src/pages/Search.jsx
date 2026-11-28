@@ -164,6 +164,7 @@ function Discover() {
       {ROWS.slice(1, 3).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       <Chips kind="format" list={FORMATS} title="Según el tiempo que tengas" sub="Por duración, cantidad de temporadas y sagas" />
       <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Animación" sub="Por década, técnica, estilo y género: películas, series y cortos" />
+      {[1930, 1940, 1950, 1960].map((d) => <Lazy key={d}><Row kind="free" k={'d' + d} title={`Gratis: clásicos de los ${String(d).slice(2)}`} sub="Completos, de dominio público, se ven aquí mismo" /></Lazy>)}
       <Lazy><Row kind="genre" k="documentary" title="Documentales" sub="Historia, naturaleza, música, ciencia y grandes personajes" /></Lazy>
       <Lazy><Row kind="series" k="documentales" title="Series documentales" /></Lazy>
       <Chips kind="award" list={AWARD_PICKS.map((k) => AWARDS.find((a) => a.key === k)).filter(Boolean)} title="Premios" sub="Ganadoras por año: actuación, dirección, banda sonora, cortos, festivales…" />
@@ -196,18 +197,22 @@ function Chips({ kind, list, title, sub }) {
   );
 }
 
+const USED = new Map();
 function CatCard({ kind, d, icon }) {
-  const peek = useAsync(() => (d.alias ? seedPeek(d.alias[0], d.alias[1], 3) : seedPeek(kind, d.key, 3)), [kind, d.key]);
+  const peek = useAsync(() => (d.alias ? seedPeek(d.alias[0], d.alias[1], 10) : seedPeek(kind, d.key, 10)), [kind, d.key]);
+  // una portada distinta por tarjeta: no repetir la que ya mostró otra categoría
+  const pic = useMemo(() => { const l = peek.data || []; if (!l.length) return null; const k = kind + d.key; if (USED.has(k)) return USED.get(k); const p = l.find((u) => ![...USED.values()].includes(u)) || l[0]; USED.set(k, p); return p; }, [peek.data]);
   const name = d.title || d.name;
   return (
     <a className="nfx-cat" href={bx(kind, d.key)} style={{ '--h': hue(name) }}>
       <div className="nfx-cat-txt"><Ico name={d.icon || icon} size={20} /><b>{kind === 'award' || kind === 'anim' ? shortAward(d.name) : d.name}</b>{(d.blurb || (d.title && d.title !== d.name && d.title)) && <small>{d.blurb || d.title}</small>}</div>
-      <div className="nfx-cat-posters">{(peek.data || []).map((u, i) => <img key={i} src={u} alt="" loading="lazy" style={{ '--i': i }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />)}</div>
+      {pic && <div className="nfx-cat-art"><img className="bg" src={pic} alt="" loading="lazy" /><img className="cover" src={pic} alt="" loading="lazy" onError={(e) => { e.currentTarget.parentNode.style.display = 'none'; }} /></div>}
     </a>
   );
 }
 
 function Tile({ kind, d, icon, sub }) {
+  if (kind !== 'decade' && kind !== 'year') return <CatCard kind={kind} d={d} icon={icon} />;
   const name = d.title || d.name;
   const style = d.colors ? { background: `linear-gradient(135deg, ${d.colors.map((c, i) => `${c} ${(i / d.colors.length) * 100}% ${((i + 1) / d.colors.length) * 100}%`).join(', ')})` } : { '--h': hue(name) };
   return (

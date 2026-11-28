@@ -1108,3 +1108,20 @@ html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(2
 .nfx-cardrow .nfx-cat { flex: 0 0 320px; }
 @media (max-width: 640px) { .nfx-cat-txt b { font-size: 20px; } .nfx-cardrow .nfx-cat { flex-basis: 230px; } .nfx-cat-posters img { width: 100% !important; top: auto; right: auto; } }
 .nfx-cat-posters img { z-index: 0 !important; } .nfx-cat-posters { z-index: 0; }
+
+/* Tarjetas: una sola portada grande por categoría (más limpio, como Netflix) */
+.nfx-cat-posters { grid-template-columns: 1fr; }
+.nfx-cat-posters img:not(:first-child) { display: none; }
+.nfx-cat-posters img:first-child { object-position: center 30%; }
+
+.nfx-tiles .nfx-cat { aspect-ratio: 16 / 10; }
+.nfx-tiles:has(.nfx-cat) { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .nfx-tiles:has(.nfx-cat) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Tarjeta: portada entera a la derecha sobre su propio fondo desenfocado (sin recortes) */
+.nfx-cat-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.nfx-cat-art .bg { position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover; filter: blur(22px) brightness(.55) saturate(1.3); }
+.nfx-cat-art .cover { position: absolute; right: 10px; top: 10px; bottom: 10px; height: calc(100% - 20px); aspect-ratio: 2 / 3; width: auto; object-fit: cover; border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,.6); }
+.nfx-cat::after { background: linear-gradient(90deg, rgba(8,5,18,.85) 0%, rgba(8,5,18,.4) 55%, transparent 75%); }
+.nfx-cat-txt { right: 40%; top: 0; justify-content: flex-end; }
+@media (max-width: 640px) { .nfx-cat-txt { right: 42%; } .nfx-cat-txt b { font-size: 18px; } }

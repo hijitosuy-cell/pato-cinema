@@ -29,6 +29,10 @@ async function loadRoomRaw(kind, key, type = 'movie') {
   const d = room.def;
   if (kind === 'free' && key === 'youtube') { const [a, b] = await Promise.all([ytAll(), watchAll()]); const seen = new Set(); return [...a, ...b].filter((x) => !x.short && !seen.has(x.id) && seen.add(x.id)).sort((x, y) => (y.links || 0) - (x.links || 0)); }
   if (kind === 'free' && key === 'cortos-autor') return (await watchAll()).filter((x) => x.short);
+  if (kind === 'free' && /^d\d{4}$/.test(key)) {
+    const from = +key.slice(1); const [l, es] = await Promise.all([IA.iaList({ collection: 'feature_films OR silent_films OR comedy_films OR Film_Noir OR sci-fi_horror OR classic_cartoons', from, to: from + 9, rows: 480 }), spanishIndex()]);
+    return l.map((x) => (es.has(x.iaId) ? { ...x, es: true } : x)).sort((a, b) => (b.es ? 1 : 0) - (a.es ? 1 : 0));
+  }
   if (kind === 'free' && key === 'ia') return aiAll();
   if (kind === 'anim') { const a = findRoom('anim', key).def; if (a.alias) return loadRoomRaw(...a.alias); return (await seed(kind, key)) || WD.discoverWD('movie', a.f || {}, 240); }
   if (kind === 'free' && key === 'docs') return IA.iaList({ collection: 'feature_films OR documentaries OR opensource_movies OR prelinger OR ephemera', q: 'subject:(documental OR documentary OR documentales OR documentaire)', rows: 480 });
