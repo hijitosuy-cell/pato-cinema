@@ -43,7 +43,10 @@ async function loadRoomRaw(kind, key, type = 'movie') {
     // «cortos»: cortometrajes y dibujos animados clásicos de dominio público
     const collection = key === 'cortos' ? 'short_films OR classic_cartoons OR animationandcartoons' : key || 'feature_films';
     const [l, es] = await Promise.all([IA.iaList({ collection, rows: 480 }), spanishIndex()]);
-    return l.map((x) => (es.has(x.iaId) ? { ...x, es: true } : x)).sort((a, b) => (b.es ? 1 : 0) - (a.es ? 1 : 0));
+    const m = l.map((x) => (es.has(x.iaId) ? { ...x, es: true } : x));
+    // solo lo que tiene subtítulos en español (salvo cortos y dibujos, que casi no tienen diálogo)
+    const withEs = m.filter((x) => x.es);
+    return key !== 'cortos' && withEs.length >= 24 ? withEs : m.sort((a, b) => (b.es ? 1 : 0) - (a.es ? 1 : 0));
   }
   if (kind === 'mine') {
     const lib = getState().library;

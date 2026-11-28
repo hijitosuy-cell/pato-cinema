@@ -1085,3 +1085,11 @@ html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(2
 .install-bar small { display: block; font-size: 12.5px; opacity: .8; line-height: 1.3; }
 .install-bar .grow { min-width: 0; }
 @media (min-width: 900px) { .install-bar { bottom: 22px; left: auto; right: 22px; transform: none; } }
+
+/* Filas de tarjetas con carátulas (ánimo, duración, fiestas, premios, animación) */
+.nfx-cardrow { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; }
+.nfx-cardrow .nfx-cat { flex: 0 0 300px; scroll-snap-align: start; }
+@media (max-width: 640px) { .nfx-cardrow .nfx-cat { flex-basis: 210px; min-height: 130px; } .nfx-cardrow .nfx-cat-txt small { display: none; } }
+/* Carátula de la ficha entera, sin recortes */
+.posterbox { aspect-ratio: auto; }
+.posterbox img { height: auto; object-fit: contain; display: block; }

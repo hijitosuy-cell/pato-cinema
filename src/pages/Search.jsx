@@ -4,6 +4,7 @@ import { search, loadRoom, roomSeries, seedPeek } from '../lib/catalog.js';
 import { Icon, Tape, PersonCard, Loader, useAsync, Lazy, Poster } from '../components/ui.jsx';
 import { CATEGORIES, DIRECTORS, ACTORS, STUDIOS, WOMEN_DIRECTORS, HOLIDAYS, MOODS_ROOMS, FORMATS, AWARDS, ANIM, findRoom } from '../data/rooms.js';
 import { back } from '../lib/router.js';
+import { useStore } from '../lib/store.js';
 import { cached } from '../lib/cache.js';
 import { Shelf } from './Store.jsx';
 import { itemWork, itemPlay } from '../lib/router.js';
@@ -135,6 +136,19 @@ function QuickBar() {
   );
 }
 
+function ContinueRow() {
+  const lib = useStore((s) => s.library);
+  const items = Object.values(lib).filter((e) => e.item && e.progress?.d && e.progress.t > 60 && e.progress.t / e.progress.d < 0.95)
+    .sort((a, b) => String(b.progress.at).localeCompare(String(a.progress.at))).slice(0, 20).map((e) => e.item);
+  if (!items.length) return null;
+  return (
+    <section className="nfx-row">
+      <div className="nfx-rowh"><div className="grow"><h2 className="h2">Seguir viendo</h2><p className="muted">Retomá donde quedaste</p></div></div>
+      <Shelf items={items} />
+    </section>
+  );
+}
+
 function Discover() {
   const [facet, setFacet] = useState('genre');
   const logos = useAsync(studioLogos, []);
@@ -143,6 +157,7 @@ function Discover() {
   return (
     <>
       <Hero />
+      <ContinueRow />
       {ROWS.slice(0, 1).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       <Chips kind="mood" list={MOODS_ROOMS} title="¿Qué tenés ganas de sentir?" sub="Elegí según tu estado de ánimo" />
       {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
@@ -150,7 +165,6 @@ function Discover() {
       <Chips kind="format" list={FORMATS} title="Según el tiempo que tengas" sub="Por duración, cantidad de temporadas y sagas" />
       <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Animación" sub="Por década, técnica, estilo y género: películas, series y cortos" />
       <Lazy><Row kind="genre" k="documentary" title="Documentales" sub="Historia, naturaleza, música, ciencia y grandes personajes" /></Lazy>
-      <Lazy><Row kind="free" k="docs" title="Documentales para ver ya" sub="Completos y gratis, dentro de la app" /></Lazy>
       <Lazy><Row kind="series" k="documentales" title="Series documentales" /></Lazy>
       <Chips kind="award" list={AWARD_PICKS.map((k) => AWARDS.find((a) => a.key === k)).filter(Boolean)} title="Premios" sub="Ganadoras por año: actuación, dirección, banda sonora, cortos, festivales…" />
       <Chips kind="holiday" list={HOLIDAYS} title="Especiales por fiestas" sub="Películas y capítulos especiales de cada fecha" />
@@ -177,7 +191,7 @@ function Chips({ kind, list, title, sub }) {
   return (
     <section className="nfx-row">
       <div className="nfx-rowh"><div className="grow"><h2 className="h2">{title}</h2>{sub && <p className="muted">{sub}</p>}</div><a className="btn sm" href={bx(kind)}>Ver todo <Ico name="ChevronRight" size={16} /></a></div>
-      <div className="scroller nfx-chiprow">{list.map((d) => <Tile key={d.key} kind={kind} d={d} sub={d.title && d.title !== d.name ? d.title : null} />)}</div>
+      <div className="scroller nfx-cardrow">{list.map((d) => <CatCard key={d.key} kind={kind} d={d} />)}</div>
     </section>
   );
 }

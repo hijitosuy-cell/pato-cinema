@@ -8,7 +8,8 @@ export function useRoute() {
   return { path, parts, query: Object.fromEntries(new URLSearchParams(qs || '')), hash };
 }
 export function go(to) { if (location.hash !== to) location.hash = to; }
-export function back(fallback = '#/') { if (history.length > 1) history.back(); else go(fallback); }
+let inApp = 0; addEventListener('hashchange', () => { inApp++; });
+export function back(fallback = '#/') { if (inApp > 0) { inApp -= 2; history.back(); } else go(fallback); }
 
 export const workPath = (id) => `#/obra/${encodeURIComponent(id)}`;
 export const personPath = (id) => `#/persona/${encodeURIComponent(id)}`;

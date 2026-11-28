@@ -193,7 +193,7 @@ export class Lobby3D {
     const duckT = new THREE.TextureLoader().load(u.image || 'mascot/pato-taquillero.webp', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
     this.disp.push(duckT);
     const duck = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(1.25, 1.88)), this.mat({ map: duckT, transparent: true, alphaTest: 0.05 }, 'basic'));
-    duck.position.set(-0.4, 1.86, 0.05); g.add(duck); this.duck = duck;
+    duck.position.set(-0.4, 1.58, 0.05); g.add(duck); this.duck = duck;
     const sign = this.marqueeSign({ ...u, title: 'Palomitas', subtitle: u.title }, 2.4); sign.position.set(0, 4.35, -0.2); g.add(sign);
     const lamp = new THREE.PointLight('#ffd9a0', 6, 4, 2); lamp.position.set(0, 2.6, 1.4); g.add(lamp);
     return [body, front, duck, sign, menu];
