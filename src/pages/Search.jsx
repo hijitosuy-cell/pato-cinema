@@ -199,7 +199,13 @@ function Chips({ kind, list, title, sub }) {
 
 const USED = new Map();
 function CatCard({ kind, d, icon }) {
-  const peek = useAsync(() => (d.alias ? seedPeek(d.alias[0], d.alias[1], 10) : seedPeek(kind, d.key, 10)), [kind, d.key]);
+  // portadas de la sala ya generada; si no tiene, se cargan las de su catálogo (cortos gratis, dramas…)
+  const peek = useAsync(async () => {
+    const [k1, k2] = d.alias || [kind, d.key];
+    const l = await seedPeek(k1, k2, 10);
+    if (l.length) return l;
+    return loadRoom(k1, k2).then((r) => r.filter((x) => x.poster).slice(0, 10).map((x) => x.poster)).catch(() => []);
+  }, [kind, d.key]);
   // una portada distinta por tarjeta: no repetir la que ya mostró otra categoría
   const pic = useMemo(() => { const l = peek.data || []; if (!l.length) return null; const k = kind + d.key; if (USED.has(k)) return USED.get(k); const p = l.find((u) => ![...USED.values()].includes(u)) || l[0]; USED.set(k, p); return p; }, [peek.data]);
   const name = d.title || d.name;
