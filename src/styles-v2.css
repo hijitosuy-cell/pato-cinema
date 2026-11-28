@@ -1093,3 +1093,18 @@ html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(2
 /* Carátula de la ficha entera, sin recortes */
 .posterbox { aspect-ratio: auto; }
 .posterbox img { height: auto; object-fit: contain; display: block; }
+
+/* Tarjetas estilo Netflix: las carátulas llenan la tarjeta y el título va encima */
+.nfx-cat { aspect-ratio: 16 / 10; min-height: 0; background: #120c22; border: 0; border-radius: 10px; }
+.nfx-cat-posters { position: absolute; inset: 0; width: auto; right: 0; display: grid; grid-template-columns: repeat(3, 1fr); opacity: 1 !important; }
+.nfx-cat-posters img { position: static; width: 100% !important; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; transform: none !important; object-fit: cover; object-position: center 20%; }
+.nfx-cat:hover .nfx-cat-posters img { transform: none !important; }
+.nfx-cat:hover { transform: scale(1.04); box-shadow: 0 18px 40px rgba(0,0,0,.6); z-index: 2; }
+.nfx-cat::after { background: linear-gradient(0deg, rgba(8,5,18,.95) 8%, rgba(8,5,18,.35) 50%, transparent 75%); }
+.nfx-cat-txt { position: absolute; left: 0; right: 0; bottom: 0; width: auto; padding: 12px 14px; gap: 2px; }
+.nfx-cat-txt svg { display: none; }
+.nfx-cat-txt b { font-size: 28px; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+.nfx-cat-txt small { -webkit-line-clamp: 1; font-size: 12px; }
+.nfx-cardrow .nfx-cat { flex: 0 0 320px; }
+@media (max-width: 640px) { .nfx-cat-txt b { font-size: 20px; } .nfx-cardrow .nfx-cat { flex-basis: 230px; } .nfx-cat-posters img { width: 100% !important; top: auto; right: auto; } }
+.nfx-cat-posters img { z-index: 0 !important; } .nfx-cat-posters { z-index: 0; }
