@@ -1625,3 +1625,66 @@ body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
 .work-hero .bg.whole { left: 0; right: 0; top: 0; bottom: auto; width: 100%; height: auto; background-size: 100% 100%; background-repeat: no-repeat; filter: none; transform: none; z-index: -2;
   -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 98%); mask-image: linear-gradient(180deg, #000 45%, transparent 98%); }
 .work-hero .bg.theater { background: radial-gradient(ellipse 50% 70% at 70% 0%, rgba(255,190,110,.28), transparent 70%), repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 18px, rgba(255,255,255,0) 18px 46px), linear-gradient(180deg, #5a0d1c, #2a0610 60%, var(--bg)); -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent); mask-image: linear-gradient(180deg, #000 50%, transparent); }
+
+/* ===== Guía de Pato TV al estilo de las teles gratis en línea ===== */
+.ptv-guide .epg { --chw: 236px; margin-top: 18px; padding: 18px 0 0; border-radius: 20px; background: linear-gradient(180deg, #11111d, #0a0a12); box-shadow: 0 30px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06); overflow: hidden; }
+.epg .ptv-gh { padding: 0 20px; display: flex; align-items: baseline; gap: 10px; }
+.epg .ptv-gh small { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.5); }
+.epg-body { display: grid; grid-template-columns: 190px 1fr; margin-top: 12px; border-top: 1px solid rgba(255,255,255,.07); }
+.epg-cats { display: flex; flex-direction: column; padding: 10px 0; border-right: 1px solid rgba(255,255,255,.07); max-height: 78vh; overflow-y: auto; scrollbar-width: none; }
+.epg-cats::-webkit-scrollbar { display: none; }
+.epg-cat { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 18px; text-align: left; font-size: 14.5px; font-weight: 700; color: rgba(255,255,255,.6); border-left: 3px solid transparent; transition: color .15s, background .15s; }
+.epg-cat small { font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.35); }
+.epg-cat:hover { color: #fff; background: rgba(255,255,255,.04); }
+.epg-cat.on { color: #fff; border-left-color: #ffd25a; background: linear-gradient(90deg, rgba(255,210,90,.12), transparent); }
+.epg .epg-scroll { margin: 0; border-radius: 0; background: none; max-height: 78vh; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
+.epg .epg-ruler { height: 40px; background: #11111d; border-bottom: 1px solid rgba(255,255,255,.08); }
+.epg .epg-corner { font-family: inherit; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.75); background: #11111d; gap: 6px; }
+.epg .epg-corner b { color: #fff; font-size: 15px; }
+.epg .epg-times span { top: 12px; font-size: 13px; color: rgba(255,255,255,.75); border-left-color: rgba(255,255,255,.15); padding-left: 8px; }
+.epg-sec { position: relative; height: 38px; display: flex; align-items: flex-end; padding-bottom: 6px; }
+.epg-sec span { position: sticky; left: 0; padding: 0 16px; font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #ffd25a; white-space: nowrap; }
+.epg .epg-row { height: 76px; border-bottom: 0; }
+.epg .epg-row.on { background: rgba(255,210,90,.05); }
+.epg .epg-ch { gap: 10px; padding: 0 10px 0 8px; background: #0e0e18; border-right: 1px solid rgba(255,255,255,.06); }
+.epg .epg-row.on .epg-ch { box-shadow: inset 3px 0 0 #ffd25a; }
+.epg .epg-ch b { font-family: inherit; text-shadow: none; color: rgba(255,255,255,.45); font-size: 13px; font-weight: 700; min-width: 22px; text-align: right; }
+.epg .epg-row.on .epg-ch b { color: #ffd25a; }
+.epg-logo { position: relative; flex: 1; height: 62px; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, hsl(var(--h, 30) 55% 38%), hsl(calc(var(--h, 30) + 50) 60% 16%)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); transition: transform .15s; }
+.epg-ch:hover .epg-logo { transform: scale(1.03); }
+.epg-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .7; }
+.epg-logo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.85), rgba(0,0,0,.05) 70%); }
+.epg-logo-t { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 6px; font-size: 12px; font-weight: 800; line-height: 1.15; color: #fff; text-shadow: 0 1px 3px #000; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.epg-logo.dark { background: #1b1b2b; }
+.epg-logo.dark::after { display: none; }
+.epg-logo.dark img { object-fit: contain; padding: 8px 14px; opacity: 1; }
+.epg .epg-prog { top: 4px; bottom: 4px; padding: 8px 12px; border-radius: 8px; background: #191927; border: 0; gap: 3px; transition: background .15s; }
+.epg .epg-prog:hover { background: #2a2a40; }
+.epg .epg-prog b { font-size: 14px; font-weight: 700; }
+.epg .epg-prog small { font-size: 12px; color: rgba(255,255,255,.55); }
+.epg .epg-prog.now { background: #262640; }
+.epg .epg-prog.now small { color: #ffd25a; }
+.epg .epg-prog.live { background: linear-gradient(90deg, rgba(229,30,50,.28), #191927 60%); }
+.epg .epg-prog.live small { color: #ff7b7b; }
+.epg .epg-prog i { height: 3px; background: #ffd25a; border-radius: 0 2px 2px 0; }
+.epg .epg-prog.ext { background: linear-gradient(90deg, rgba(255,210,90,.10), #191927 50%); }
+.epg-row.pluto { color: inherit; text-decoration: none; }
+.epg-row.pluto:hover .epg-prog { background: #2a2a40; }
+.epg .epg-now { width: 2px; background: #ffd25a; box-shadow: 0 0 10px rgba(255,210,90,.8); }
+@media (max-width: 760px) {
+  .ptv-guide .epg { --chw: 140px; padding-top: 14px; border-radius: 16px; }
+  .epg .ptv-gh { padding: 0 14px; }
+  .epg-body { display: block; }
+  .epg-cats { flex-direction: row; max-height: none; overflow-x: auto; padding: 8px 10px; gap: 6px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .epg-cat { flex: none; padding: 8px 14px; border-left: 0; border-radius: 999px; background: rgba(255,255,255,.06); font-size: 13.5px; }
+  .epg-cat.on { color: #1a0f00; background: linear-gradient(135deg, #ffd25a, #ffb627); }
+  .epg-cat.on small { color: rgba(26,15,0,.6); }
+  .epg .epg-scroll { max-height: 70vh; }
+  .epg .epg-row { height: 66px; }
+  .epg-logo { height: 54px; }
+  .epg .epg-ch b { display: none; }
+  .epg .epg-ch { padding: 0 6px; }
+  .epg .epg-prog b { font-size: 13px; }
+  .epg .epg-prog small { font-size: 11px; }
+}
+@media (max-width: 760px) { .epg .ptv-gh { font-size: 22px; flex-wrap: wrap; row-gap: 0; } .epg .ptv-gh small { font-size: 12px; } }

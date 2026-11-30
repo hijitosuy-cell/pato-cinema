@@ -27,67 +27,109 @@ function onAir(ch, now = Date.now()) {
   return null;
 }
 
-// Guía como la de las teles en línea: pestañas por tipo, línea de tiempo de 2 horas y la raya de «ahora»
-const GROUPS = [
-  ['Todos', () => true],
-  ['En español', (c) => c.es === 'audio' && !c.live],
-  ['En vivo', (c) => c.live],
+// Guía al estilo de las teles gratis en línea: categorías, imagen de cada canal, línea de tiempo y raya de «ahora»
+const CATS = [
+  ['Dibujos y series', (c) => !c.live && c.ads && c.es === 'audio'],
   ['Infantil', (c) => c.kids || c.cat === 'Infantil'],
-  ['Series', (c) => c.cat === 'Series y clásicos'],
-  ['Cine', (c) => c.cat === 'Cine' || /cine|película|western|terror|noir|oeste/i.test(c.name)],
+  ['Cine en español', (c) => !c.live && c.es === 'audio'],
+  ['Series y clásicos', (c) => c.cat === 'Series y clásicos'],
+  ['Cine', (c) => c.cat === 'Cine'],
   ['Deportes', (c) => c.cat === 'Deportes'],
   ['Noticias', (c) => c.cat === 'Noticias y canales públicos'],
-  ['Cultura', (c) => c.cat === 'Cultura y documentales' || /document|historia/i.test(c.name)],
+  ['Cultura', (c) => c.cat === 'Cultura y documentales'],
   ['Sin palabras', (c) => c.es === 'mute'],
-  ['Subtitulados', (c) => c.es === 'sub' || c.es === 'en' || !c.es],
+  ['En inglés', (c) => c.es === 'en' && !/subtitulado/i.test(c.name)],
+  ['Subtitulados', () => true],
 ];
-const SPAN = 2 * 3600 * 1000; const PX = 5.2; // px por minuto
+const catOf = (c) => CATS.find(([, f]) => f(c))[0];
+const thumb = (it) => (it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
+const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
+const shortName = (n) => n.replace(/\s*[—–-]\s*(en vivo|subtitulado|en inglés|dibujos|series)\s*$/i, '');
+const SPAN = 2 * 3600 * 1000; const PX = 6; // px por minuto
+const PLUTO = [['Nickelodeon Clásico', '6824cda00101510f9eeaa011'], ['Hey Arnold!', '66c79221b1a34600087e264d'], ['Kenan y Kel', '5fcea93ffcf94500071c4b2f'], ['Los Padrinos Mágicos', '6322099c822bbc00074857db'], ['Bob Esponja', '6254598f5083f800076d8563'], ['Las Tortugas Ninja', '63dd5d7a4e83e700088fbca8'], ['Los Pitufos', '68a3a97fd8f7693ae3f8575f'], ['Hechizada', '631fb6be21b7440007b9f606'], ['Mi Bella Genio', '68ffc086a530e036bc8f0305'], ['Daria', '62d0895ebe7a970008785244'], ['Series Retro', '5de802659167b10009e7deba'], ['Cine Clásico', '609059dc63be6e0007b4eca6']];
+function ChLogo({ c, air }) {
+  const img = c.live ? null : thumb(air?.it);
+  return (
+    <span className="epg-logo" style={{ '--h': hue(c.name) }}>
+      {img && <img src={img} alt="" loading="lazy" />}
+      <span className="epg-logo-t">{shortName(c.name)}</span>
+    </span>
+  );
+}
 function Epg({ channels, ci, now, onPick }) {
-  const [g, setG] = useState(() => { try { return localStorage.getItem('patotv:g') || 'Todos'; } catch { return 'Todos'; } });
   const start = Math.floor(now / 1800000) * 1800000; // desde la media hora en punto
-  const test = (GROUPS.find(([n]) => n === g) || GROUPS[0])[1];
-  const list = channels.map((c, k) => [c, k]).filter(([c]) => test(c));
   const W = (SPAN / 60000) * PX;
   const x = (t) => ((t - start) / 60000) * PX;
+  const groups = useMemo(() => {
+    const m = new Map(CATS.map(([n]) => [n, []]));
+    channels.forEach((c, k) => m.get(catOf(c)).push([c, k]));
+    return [...m].filter(([, l]) => l.length);
+  }, [channels]);
+  const [cat, setCat] = useState(groups[0]?.[0]);
+  const scroller = useRef(); const secs = useRef({});
+  const nav = useRef();
+  // la categoría activa siempre queda a la vista en la barra (en el celular es horizontal)
+  useEffect(() => { const n = nav.current, b = n?.querySelector('.epg-cat.on'); if (n && b && n.scrollWidth > n.clientWidth) n.scrollTo({ left: b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); }, [cat]);
+  const jump = (n) => { setCat(n); const el = secs.current[n], sc = scroller.current; if (el && sc) sc.scrollTo({ top: el.offsetTop - 40, behavior: 'smooth' }); };
+  const onScroll = () => { const sc = scroller.current; if (!sc) return; let cur = groups[0]?.[0]; for (const n of [...groups.map(([g]) => g), 'Pluto']) { const el = secs.current[n]; if (el && el.offsetTop - 60 <= sc.scrollTop) cur = n; } if (cur !== cat) setCat(cur); };
   const blocks = (c) => {
     if (c.live) return [{ t: c.items[0].title, a: start, b: start + SPAN, live: true }];
     const out = []; let t = start;
-    for (let n = 0; n < 12 && t < start + SPAN; n++) {
+    for (let n = 0; n < 14 && t < start + SPAN; n++) {
       const a = onAir(c, t + 1000); if (!a) break;
-      out.push({ t: a.it.title, a: a.startedAt.getTime(), b: a.endsAt.getTime() }); t = a.endsAt.getTime();
+      out.push({ t: a.it.title, y: a.it.year, a: a.startedAt.getTime(), b: a.endsAt.getTime() }); t = a.endsAt.getTime();
     }
     return out;
   };
-  const pick = (n) => { setG(n); try { localStorage.setItem('patotv:g', n); } catch {} };
+  const left = (bk) => { const m = Math.max(1, Math.round((bk.b - now) / 60000)); return m > 59 ? `quedan ${Math.floor(m / 60)} h ${m % 60} min` : `quedan ${m} min`; };
   return (
     <div className="epg">
-      <div className="epg-head">
-        <h2 className="ptv-gh"><Ico name="CalendarClock" size={20} /> Guía de canales</h2>
-        <div className="epg-tabs" role="tablist">{GROUPS.filter(([, f]) => channels.some(f)).map(([n, f]) => <button key={n} role="tab" aria-selected={g === n} className={'epg-tab' + (g === n ? ' on' : '')} onClick={() => pick(n)}>{n}<small>{channels.filter(f).length}</small></button>)}</div>
-      </div>
-      <div className="epg-scroll">
-        <div className="epg-grid" style={{ '--w': `${W}px` }}>
-          <div className="epg-ruler"><span className="epg-corner">{hm(new Date(now))}</span><div className="epg-times">{[0, 1, 2, 3].map((h) => <span key={h} style={{ left: h * 30 * PX }}>{hm(new Date(start + h * 1800000))}</span>)}</div></div>
-          {list.map(([c, k]) => (
-            <div key={c.key} className={'epg-row' + (k === ci ? ' on' : '')}>
-              <button className="epg-ch" onClick={() => onPick(k)}><b>{pad(c.n)}</b><span>{c.name}{c.live ? <em>● EN VIVO</em> : null}</span></button>
-              <div className="epg-line">
-                {blocks(c).map((bk, j) => {
-                  const l = Math.max(0, x(bk.a)), r = Math.min(W, x(bk.b)); if (r - l < 2) return null;
-                  const nowOn = bk.a <= now && now < bk.b;
-                  return <button key={j} className={'epg-prog' + (nowOn ? ' now' : '') + (bk.live ? ' live' : '')} style={{ left: l, width: r - l - 3 }} onClick={() => onPick(k)} title={bk.t}><b>{bk.t}</b><small>{bk.live ? 'En vivo · todo el día' : `${hm(new Date(bk.a))} – ${hm(new Date(bk.b))}`}</small>{nowOn && !bk.live ? <i style={{ width: `${((now - bk.a) / (bk.b - bk.a)) * 100}%` }} /> : null}</button>;
-                })}
-              </div>
-            </div>
-          ))}
-          <i className="epg-now" style={{ left: `calc(var(--chw) + ${x(now)}px)` }} />
+      <h2 className="ptv-gh"><Ico name="CalendarClock" size={20} /> Guía de canales <small>{channels.length} canales gratis</small></h2>
+      <div className="epg-body">
+        <nav className="epg-cats" aria-label="Categorías" ref={nav}>
+          {groups.map(([n, l]) => <button key={n} className={'epg-cat' + (cat === n ? ' on' : '')} onClick={() => jump(n)}>{n}<small>{l.length}</small></button>)}
+          <button className={'epg-cat' + (cat === 'Pluto' ? ' on' : '')} onClick={() => jump('Pluto')}>Nickelodeon y más<small>{PLUTO.length}</small></button>
+        </nav>
+        <div className="epg-scroll" ref={scroller} onScroll={onScroll}>
+          <div className="epg-grid" style={{ '--w': `${W}px` }}>
+            <div className="epg-ruler"><span className="epg-corner"><b>Hoy</b> {hm(new Date(now))}</span><div className="epg-times">{[0, 1, 2, 3].map((h) => <span key={h} style={{ left: h * 30 * PX }}>{hm(new Date(start + h * 1800000))}</span>)}</div></div>
+            {groups.map(([n, l]) => (
+              <React.Fragment key={n}>
+                <div className="epg-sec" ref={(el) => { secs.current[n] = el; }}><span>{n}</span></div>
+                {l.map(([c, k]) => (
+                  <div key={c.key} className={'epg-row' + (k === ci ? ' on' : '')}>
+                    <button className="epg-ch" onClick={() => onPick(k)} aria-label={`Canal ${c.n}: ${c.name}`}><b>{c.n}</b><ChLogo c={c} air={c.live ? null : onAir(c, now)} /></button>
+                    <div className="epg-line">
+                      {blocks(c).map((bk, j) => {
+                        const l0 = Math.max(0, x(bk.a)), r = Math.min(W, x(bk.b)); if (r - l0 < 2) return null;
+                        const nowOn = bk.a <= now && now < bk.b;
+                        return (
+                          <button key={j} className={'epg-prog' + (nowOn ? ' now' : '') + (bk.live ? ' live' : '')} style={{ left: l0, width: r - l0 - 2 }} onClick={() => onPick(k)} title={bk.t}>
+                            <b>{bk.t}</b><small>{bk.live ? '● En vivo · señal oficial' : nowOn ? `Ahora · ${left(bk)}` : `${hm(new Date(bk.a))} – ${hm(new Date(bk.b))}${bk.y ? ` · ${bk.y}` : ''}`}</small>
+                            {nowOn && !bk.live ? <i style={{ width: `${((now - bk.a) / (bk.b - bk.a)) * 100}%` }} /> : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </React.Fragment>
+            ))}
+            <div className="epg-sec" ref={(el) => { secs.current.Pluto = el; }}><span>Nickelodeon y más · gratis en Pluto TV (se abren aparte)</span></div>
+            {PLUTO.map(([name, id]) => (
+              <a key={id} className="epg-row pluto" href={`https://pluto.tv/latam/live-tv/${id}`} target="_blank" rel="noreferrer">
+                <span className="epg-ch"><b /><span className="epg-logo dark"><img src={`https://images.pluto.tv/channels/${id}/colorLogoPNG.png`} alt={name} loading="lazy" /></span></span>
+                <span className="epg-line"><span className="epg-prog ext" style={{ left: 0, width: W - 2 }}><b>{name}</b><small>En español en Pluto TV · se abre en su web o app ↗</small></span></span>
+              </a>
+            ))}
+            <i className="epg-now" style={{ left: `calc(var(--chw) + ${x(now)}px)` }} />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-const PLUTO = [['Nickelodeon Clásico', '6824cda00101510f9eeaa011'], ['Hey Arnold!', '66c79221b1a34600087e264d'], ['Kenan y Kel', '5fcea93ffcf94500071c4b2f'], ['Los Padrinos Mágicos', '6322099c822bbc00074857db'], ['Bob Esponja', '6254598f5083f800076d8563'], ['Las Tortugas Ninja', '63dd5d7a4e83e700088fbca8'], ['Los Pitufos', '68a3a97fd8f7693ae3f8575f'], ['Hechizada', '631fb6be21b7440007b9f606'], ['Mi Bella Genio', '68ffc086a530e036bc8f0305'], ['Daria', '62d0895ebe7a970008785244'], ['Series Retro', '5de802659167b10009e7deba'], ['Cine Clásico', '609059dc63be6e0007b4eca6']];
 export default function Tv() {
   const { data: channels, loading, error } = useAsync(() => fetch('seed/tv/channels.json').then((r) => { if (!r.ok) throw new Error('Sin programación'); return r.json(); }).then((l) => l.filter((c) => c.items.length && (!c.months || c.months.includes(new Date().getMonth() + 1))).map((c, i) => ({ ...c, n: i + 1 }))), []);
   if (loading) return <div className="ptv"><div className="ptv-center"><Loader text="Encendiendo la tele…" /></div></div>;
@@ -130,7 +172,7 @@ function TvSet({ channels }) {
   // Sintonizar: estática, buscar lo que se está emitiendo y saltar al minuto exacto
   const [prog, setProg] = useState(0); // avanza al siguiente programa
   const [yt, setYt] = useState(null);  // programa de un canal oficial de YouTube
-  const ytRef = useRef(); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 });
+  const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 });
   const now2 = () => Date.now() + (shift.current.ci === ci ? shift.current.ms : 0);
   useEffect(() => {
     if (shift.current.ci !== ci) shift.current = { ci, ms: 0 };
@@ -189,12 +231,24 @@ function TvSet({ channels }) {
       if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
       let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
       const st = d?.info?.playerState ?? (d?.event === 'onStateChange' ? d.info : undefined);
+      if (st !== undefined) ytState.current = st;
       if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); }
-      if (d?.info && typeof d.info.muted === 'boolean' && !d.info.muted) setNeedTap(false);
+      if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) setNeedTap(false); }
+      // video que YouTube no deja ver (borrado, bloqueado en el país…): se pasa solo al programa siguiente
+      if (d?.event === 'onError') { const a = onAir(ch, now2()); shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
     };
     window.addEventListener('message', onMsg);
-    const t = setTimeout(() => setYtOn((on) => { if (!on) setYtWait(true); return on; }), 4500);
-    return () => { window.removeEventListener('message', onMsg); clearTimeout(t); };
+    ytState.current = -1;
+    // arranque automático: si no empezó, se le vuelve a dar play (sin sonido, que los navegadores siempre permiten)
+    let tries = 0;
+    const kick = setInterval(() => {
+      const st = ytState.current; if (st === 1 || st === 3) { tries = 0; return; }
+      if (st === 0) return; tries++;
+      if (tries >= 2) { ytCmd('mute'); setNeedTap(true); }
+      ytCmd('playVideo');
+      if (tries >= 6) setYtWait(true);
+    }, 1500);
+    return () => { window.removeEventListener('message', onMsg); clearInterval(kick); };
   }, [yt]);
   const ytListen = () => { const w = ytRef.current?.contentWindow; if (!w) return; [0, 600, 1500].forEach((ms) => setTimeout(() => w.postMessage(JSON.stringify({ event: 'listening', id: 'ptv', channel: 'widget' }), '*'), ms)); };
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
@@ -369,11 +423,6 @@ function TvSet({ channels }) {
       </div>
 
       <section className="ptv-guide" aria-label="Guía de canales">
-        <div className="ptv-more">
-          <span className="ptv-more-t"><b>Nickelodeon clásico, Hey Arnold!, Kenan y Kel y más</b><small>Están gratis y en español en Pluto TV, pero Pluto no deja verlos dentro de otras apps: se abren en su web o app.</small></span>
-          <div className="ptv-pluto">{PLUTO.map(([n, id]) => <a key={id} className="btn sm" href={`https://pluto.tv/latam/live-tv/${id}`} target="_blank" rel="noreferrer"><Ico name="ExternalLink" size={14} /> {n}</a>)}</div>
-          <a className="btn sm" href="https://vix.com/es-es" target="_blank" rel="noreferrer"><Ico name="Languages" size={16} /> ViX gratis</a>
-        </div>
         <Epg channels={channels} ci={ci} now={now} onPick={(k) => { tune(k); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
       </section>
     </div>
