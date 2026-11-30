@@ -164,47 +164,87 @@ function Discover() {
   const season = useMemo(seasonNow, []);
   // directores y directoras juntos, intercalados
   const dirs = useMemo(() => { const w = DIRECTORS.filter((d) => WOMEN_DIRECTORS.includes(d.name)), m = DIRECTORS.filter((d) => !WOMEN_DIRECTORS.includes(d.name)); const out = []; for (let i = 0; i < Math.max(w.length, m.length); i++) { if (m[i]) out.push(m[i]); if (i % 2 === 0 && w[i / 2]) out.push(w[i / 2]); } return [...out, ...w.slice(Math.ceil(m.length / 2))].filter((d, i, l) => l.indexOf(d) === i); }, []);
+  const R = (k) => ROWS.find((r) => r.key === k);
+  const row = (k) => { const r = R(k); return r ? <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy> : null; };
+  const rest = ROWS.filter((r) => !['oscar', 'espanol', 'mudo-comedia', 'feature_films', 'youtube', 'populares', 'anime', 'cortos-autor', 'short'].includes(r.key) || (r.kind === 'series' && r.key === 'espanol'));
   return (
     <>
       <Hero />
+      <nav className="nfx-jump" aria-label="Secciones de Buscar">{SECTIONS.map(([id, l, ic]) => <a key={id} href={`#/buscar`} onClick={(e) => { e.preventDefault(); document.getElementById('sec-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><Ico name={ic} size={15} /> {l}</a>)}</nav>
       <ContinueRow />
-      <Lazy><TopRow k="peliculas" title="Top 10 películas" sub="Lo mejor según la crítica" /></Lazy>
-      <Lazy><NewRow /></Lazy>
-      <SagaChips />
-      <Lazy><TopRow k="series" title="Top 10 series" sub="Las preferidas del público" /></Lazy>
-      <Lazy><People kind="director" list={dirs} title="Directores y directoras" sub="Toda la obra de cada autor y autora" /></Lazy>
-      <Lazy><People kind="actor" list={ACTORS} title="Actores y actrices" sub="Todas sus películas y series" /></Lazy>
-      <section className="nfx-row">
-        <div className="nfx-rowh"><div className="grow"><h2 className="h2">Productoras</h2><p className="muted">A24, Ghibli, Pixar, Hammer, Mubi…</p></div><a className="btn sm" href={bx('studio')}>Ver todas <Ico name="ChevronRight" size={16} /></a></div>
-        <div className="scroller nfx-studios">{STUDIOS.slice(0, 30).map((d) => <StudioCard key={d.key} d={d} logos={logos.data} />)}</div>
-      </section>
-      {ROWS.slice(1, 2).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
-      <Chips kind="mood" list={MOODS_ROOMS} title="¿Qué tenés ganas de sentir?" sub="Elegí según tu estado de ánimo" />
-      {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
-      <Lazy><TopRow k="animacion" title="Top 10 animación" sub="Disney, Pixar, Ghibli y mucho más" /></Lazy>
-      <Chips kind="anim" list={TOONS} title="Dibujos animados por canal y estudio" sub="Nickelodeon, Cartoon Network, Disney, Hanna-Barbera, Pixar, Ghibli… ordenados por año" />
-      <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Animación" sub="Por década, técnica, estilo y género: películas, series y cortos" />
-      {ROWS.slice(0, 1).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
-      <Chips kind="continent" list={CONTINENTS} title="Por continente" sub="Cine y series de Latinoamérica, Europa, Asia, África…" />
-      <Chips kind="job" list={JOBS} title="Según su profesión" sub="Maestros, médicos, abogados, cocineros, futbolistas…" />
-      <Lazy><Row kind="genre" k="documentary" title="Documentales" sub="Historia, naturaleza, música, ciencia y grandes personajes" /></Lazy>
-      <Chips kind="award" list={AWARD_PICKS.map((k) => AWARDS.find((a) => a.key === k)).filter(Boolean)} title="Premios" sub="Ganadoras por año: actuación, dirección, banda sonora, cortos, festivales…" />
-      {ROWS.slice(2, 3).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
-      {[1930, 1950].map((d) => <Lazy key={d}><Row kind="free" k={'d' + d} title={`Gratis: clásicos de los ${String(d).slice(2)}`} sub="Completos, de dominio público, se ven aquí mismo" /></Lazy>)}
-      <Chips kind="format" list={FORMATS} title="Según el tiempo que tengas" sub="Por duración, cantidad de temporadas y sagas" />
-      {nextHolidays(season, 2).map((h) => <Lazy key={h.key}><Row kind="holiday" k={h.key} title={`Especial ${h.name}`} sub={h.blurb} /></Lazy>)}
-      <Chips kind="holiday" list={HOLIDAYS} title="Especiales por fiestas" sub="Películas y capítulos especiales de cada fecha" />
-      <Lazy><Row kind="series" k="documentales" title="Series documentales" /></Lazy>
-      {[1940, 1960].map((d) => <Lazy key={d}><Row kind="free" k={'d' + d} title={`Gratis: clásicos de los ${String(d).slice(2)}`} sub="Completos, de dominio público, se ven aquí mismo" /></Lazy>)}
-      <section className="nfx-explore">
-        <div className="nfx-rowh"><div className="grow"><h2 className="h2">Explorar</h2><p className="muted">Como en una filmoteca: por autor, país, productora…</p></div><a className="btn sm" href={bx(facet)}>Ver todas <Ico name="ChevronRight" size={16} /></a></div>
-        <div className="nfx-facets">{FACETS.map(([k, l]) => <button key={k} className={'nfx-facet' + (facet === k ? ' on' : '')} onClick={() => setFacet(k)}>{l}</button>)}</div>
-        <div className="nfx-tiles">
-          {(cat?.list || []).slice(0, 12).map((d) => <Tile key={d.key} kind={facet} d={d} icon={cat.icon} />)}
-        </div>
-      </section>
-      {ROWS.slice(3).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
+
+      <Sec id="top" title="Lo más visto" sub="Los Top 10 y lo último que llegó">
+        <Lazy><TopRow k="peliculas" title="Top 10 películas" sub="Lo mejor según la crítica" /></Lazy>
+        <Lazy><NewRow /></Lazy>
+        <Lazy><TopRow k="series" title="Top 10 series" sub="Las preferidas del público" /></Lazy>
+      </Sec>
+
+      <Sec id="gratis" title="Para ver ya, gratis" sub="Completas, legales y aquí mismo · en español o con subtítulos">
+        {row('espanol')}
+        {row('youtube')}
+        {row('mudo-comedia')}
+        {[1930, 1940, 1950, 1960].map((d) => <Lazy key={d}><Row kind="free" k={'d' + d} title={`Clásicos de los ${String(d).slice(2)}`} sub="De dominio público" /></Lazy>)}
+        {row('cortos-autor')}
+      </Sec>
+
+      <Sec id="series" title="Series" sub="Populares, en español y anime">
+        {rest.filter((r) => r.kind === 'series').map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
+        {row('populares')}
+        {row('anime')}
+      </Sec>
+
+      <Sec id="sagas" title="Sagas, autores y estudios" sub="En orden, como hay que verlas">
+        <SagaChips />
+        <Lazy><People kind="director" list={dirs} title="Directores y directoras" sub="Toda la obra de cada autor y autora" /></Lazy>
+        <Lazy><People kind="actor" list={ACTORS} title="Actores y actrices" sub="Todas sus películas y series" /></Lazy>
+        <section className="nfx-row">
+          <div className="nfx-rowh"><div className="grow"><h3 className="h2">Productoras</h3><p className="muted">A24, Ghibli, Pixar, Hammer, Mubi…</p></div><a className="btn sm" href={bx('studio')}>Ver todas <Ico name="ChevronRight" size={14} /></a></div>
+          <div className="scroller nfx-studios">{STUDIOS.slice(0, 30).map((d) => <StudioCard key={d.key} d={d} logos={logos.data} />)}</div>
+        </section>
+      </Sec>
+
+      <Sec id="dibujos" title="Dibujos animados" sub="Por canal, estudio, época y técnica">
+        <Lazy><TopRow k="animacion" title="Top 10 animación" sub="Disney, Pixar, Ghibli y mucho más" /></Lazy>
+        <Chips kind="anim" list={TOONS} title="Por canal y estudio" sub="Nickelodeon, Cartoon Network, Disney, Hanna-Barbera, Pixar, Ghibli… ordenados por año" />
+        <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Por época y técnica" sub="Dibujado a mano, por computadora, stop-motion, anime…" />
+      </Sec>
+
+      <Sec id="animo" title="Según tu ánimo y tu tiempo" sub="Para elegir rápido">
+        <Chips kind="mood" list={MOODS_ROOMS} title="¿Qué tenés ganas de sentir?" sub="Elegí según tu estado de ánimo" />
+        <Chips kind="format" list={FORMATS} title="Según el tiempo que tengas" sub="Por duración, cantidad de temporadas y sagas" />
+        {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
+        <Chips kind="holiday" list={HOLIDAYS} title="Especiales por fiestas" sub="Películas y capítulos especiales de cada fecha" />
+      </Sec>
+
+      <Sec id="temas" title="Por tema y lugar" sub="Documentales, continentes, profesiones y premios">
+        <Lazy><Row kind="genre" k="documentary" title="Documentales" sub="Historia, naturaleza, música, ciencia y grandes personajes" /></Lazy>
+        <Lazy><Row kind="series" k="documentales" title="Series documentales" /></Lazy>
+        <Chips kind="continent" list={CONTINENTS} title="Por continente" sub="Cine y series de Latinoamérica, Europa, Asia, África…" />
+        <Chips kind="job" list={JOBS} title="Según su profesión" sub="Maestros, médicos, abogados, cocineros, futbolistas…" />
+        <Chips kind="award" list={AWARD_PICKS.map((k) => AWARDS.find((a) => a.key === k)).filter(Boolean)} title="Premios" sub="Ganadoras por año: actuación, dirección, banda sonora, cortos, festivales…" />
+        {row('oscar')}
+      </Sec>
+
+      <Sec id="explorar" title="Explorar todo" sub="Como en una filmoteca: por autor, país, productora…">
+        <section className="nfx-explore">
+          <div className="nfx-rowh"><div className="grow" /><a className="btn sm" href={bx(facet)}>Ver todas <Ico name="ChevronRight" size={14} /></a></div>
+          <div className="nfx-facets">{FACETS.map(([k, l]) => <button key={k} className={'nfx-facet' + (facet === k ? ' on' : '')} onClick={() => setFacet(k)}>{l}</button>)}</div>
+          <div className="nfx-tiles">{(cat?.list || []).slice(0, 12).map((d) => <Tile key={d.key} kind={facet} d={d} icon={cat.icon} />)}</div>
+        </section>
+        {row('short')}
+        {rest.filter((r) => r.kind !== 'series').map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
+      </Sec>
     </>
+  );
+}
+
+const SECTIONS = [['top', 'Top', 'Trophy'], ['gratis', 'Gratis ya', 'Play'], ['series', 'Series', 'Tv'], ['sagas', 'Sagas y autores', 'Library'], ['dibujos', 'Dibujos', 'Smile'], ['animo', 'Ánimo', 'Heart'], ['temas', 'Temas', 'Globe'], ['explorar', 'Explorar', 'Compass']];
+function Sec({ id, title, sub, children }) {
+  return (
+    <div className="nfx-sec" id={'sec-' + id}>
+      <div className="nfx-sech"><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
+      {children}
+    </div>
   );
 }
 

@@ -16,7 +16,7 @@ export class Lobby3D {
     this.resize(); this.bind();
     this.clock = new THREE.Clock(); this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop);
   }
-  mat(o, kind = 'lambert') { const m = kind === 'basic' ? new THREE.MeshBasicMaterial(o) : kind === 'std' ? new THREE.MeshStandardMaterial(o) : new THREE.MeshLambertMaterial(o); this.disp.push(m); return m; }
+  mat(o, kind = 'lambert') { const m = kind === 'points' ? new THREE.PointsMaterial(o) : kind === 'basic' ? new THREE.MeshBasicMaterial(o) : kind === 'std' ? new THREE.MeshStandardMaterial(o) : new THREE.MeshLambertMaterial(o); this.disp.push(m); return m; }
   geo(g) { this.disp.push(g); return g; }
   tex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.disp.push(t); return t; }
 
@@ -140,7 +140,13 @@ export class Lobby3D {
       [0.15, 0.85].forEach((f) => { const st = new THREE.Mesh(this.geo(new THREE.BoxGeometry(0.04, 0.04, 0.08)), barM); st.position.set(-sd * (lw * f + 0.01), 1.05, 0.05); pv.add(st); });
       leaves.push(m); pivots.push({ pv, sd });
     });
-    g.userData.pivots = pivots;
+    g.userData.pivots = pivots; g.userData.glow = glow;
+    const back = new THREE.PointLight('#ffcf8a', 0, 6, 1.6); back.position.set(0, DH * 0.55, -0.6); g.add(back); g.userData.back = back;
+    // polvo flotando en el haz de luz (aparece al abrir)
+    const pg = new THREE.BufferGeometry(); const pts = new Float32Array(90 * 3);
+    for (let i = 0; i < 90; i++) { pts[i * 3] = (Math.random() - 0.5) * DW * 1.1; pts[i * 3 + 1] = Math.random() * DH; pts[i * 3 + 2] = 0.1 + Math.random() * 1.6; }
+    pg.setAttribute('position', new THREE.BufferAttribute(pts, 3)); this.geo(pg);
+    const dust = new THREE.Points(pg, this.mat({ color: '#ffe2b0', size: 0.025, transparent: true, opacity: 0, depthWrite: false }, 'points')); g.add(dust); g.userData.dust = dust;
     const sign = this.marqueeSign(u, DW + 0.9); sign.position.set(0, DH + 0.62, 0.12); g.add(sign);
     const box = new THREE.Mesh(this.geo(new THREE.BoxGeometry(DW + 0.95, (DW + 0.9) * 0.293 + 0.06, 0.2)), gold); box.position.set(0, DH + 0.62, 0.0); g.add(box);
     const lamp = new THREE.PointLight('#ffd9a0', 6, 4, 2); lamp.position.set(0, DH + 0.3, 1.0); g.add(lamp);
@@ -357,7 +363,9 @@ export class Lobby3D {
   }
   enter(b) {
     if (!b || this.entering) return; this.faceDoor(b.i); this.entering = { b, t: 0 }; this.hovered = b;
-    setTimeout(() => this.o.onDoor?.(b.u), 1150);
+    // fundido cálido al cruzar la puerta
+    const f = document.createElement('div'); f.className = 'lobby-fade'; this.c.appendChild(f); requestAnimationFrame(() => f.classList.add('on')); this._fade = f;
+    setTimeout(() => this.o.onDoor?.(b.u), 1500);
   }
   resize() {
     const w = this.c.clientWidth || innerWidth, h = this.c.clientHeight || innerHeight;
@@ -380,7 +388,22 @@ export class Lobby3D {
     this.root.rotation.y = -this.yaw;
     const back = this.camera.aspect > 1.2 ? this.R * 0.55 : this.camera.aspect > 0.8 ? this.R * 0.3 : 0;
     let pos = new THREE.Vector3(0, back ? 1.9 : 1.65, back);
-    if (this.entering) { this.entering.t = Math.min(1, this.entering.t + dt * 0.95); const e = Math.max(0, (this.entering.t - 0.25) / 0.75) ** 2; const op = Math.min(1, this.entering.t * 1.8); const oe = op < 0.5 ? 4 * op * op * op : 1 - Math.pow(-2 * op + 2, 3) / 2; (this.entering.b.g.userData.pivots || []).forEach(({ pv, sd }) => { pv.rotation.y = -sd * oe * 1.45; }); const wp = this.entering.b.g.getWorldPosition(new THREE.Vector3()); pos = pos.lerp(wp.multiplyScalar(0.8).setY(1.65), e); }
+    let fovK = 0;
+    if (this.entering) {
+      const E = this.entering, gd = E.b.g.userData; E.t = Math.min(1, E.t + dt * 0.72);
+      const cl = (v) => Math.max(0, Math.min(1, v)), sm = (v) => v * v * (3 - 2 * v);
+      // 1) el picaporte cede (un empujoncito), 2) las hojas se abren con un leve rebote, 3) la cámara cruza
+      const op = cl((E.t - 0.1) / 0.5), c1 = 1.25, c3 = c1 + 1, back = op ? 1 + c3 * (op - 1) ** 3 + c1 * (op - 1) ** 2 : 0;
+      const nudge = E.t < 0.1 ? Math.sin((E.t / 0.1) * Math.PI) * 0.05 : 0;
+      (gd.pivots || []).forEach(({ pv, sd }) => { pv.rotation.y = -sd * (back * 1.62 + nudge); });
+      if (gd.glow) gd.glow.material.color.setScalar(1 + 1.8 * sm(op));
+      if (gd.back) gd.back.intensity = 16 * sm(op);
+      if (gd.dust) { gd.dust.material.opacity = 0.85 * sm(op); gd.dust.rotation.y = t * 0.05; gd.dust.position.y = Math.sin(t * 0.8) * 0.03; }
+      const e = sm(cl((E.t - 0.32) / 0.68)); fovK = e;
+      const wp = E.b.g.getWorldPosition(new THREE.Vector3()); pos = pos.lerp(wp.multiplyScalar(0.97).setY(1.6 + Math.sin(E.t * 9) * 0.015 * e), e);
+    }
+    if (this._fov0 == null || !this.entering) this._fov0 = this.camera.fov;
+    const fv = this._fov0 - fovK * 12; if (Math.abs(this.camera.fov - fv) > 0.01) { this.camera.fov = fv; this.camera.updateProjectionMatrix(); }
     this.camera.position.copy(pos); this.camera.rotation.set(back ? -0.03 : 0.05, 0, 0, 'YXZ');
     for (const b of this.booths) { const target = b === this.hovered ? 1 : 0; b.hover += (target - b.hover) * Math.min(1, dt * 10); b.g.position.copy(b.base).addScaledVector(b.base.clone().normalize(), -b.hover * 0.25); }
     const d = this.doorInFront(); if (d !== this._door) { this._door = d; this.o.onFocus?.(d); }

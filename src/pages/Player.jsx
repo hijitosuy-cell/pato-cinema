@@ -157,7 +157,7 @@ function PlayerView({ work, ep, forId, take }) {
       const extra = srcSub && can !== 'no' ? [{ label: asr ? 'Español (traducción aproximada)' : 'Español (traducción automática)', lang: 'es', pending: true, from: srcSub.lang, vtt: srcSub.vtt }] : [];
       setTracks((tr) => {
         const n = [...tr, ...extra, ...list];
-        const want = es && !asr ? n.indexOf(es) : extra.length && !asr && can === 'available' ? n.indexOf(extra[0]) : -1;
+        const want = es ? n.indexOf(es) : extra.length && can !== 'downloadable' ? n.indexOf(extra[0]) : -1; // quien habla español los ve en español sin tocar nada
         if (want >= 0) setTimeout(() => pickTrack(want, n), 60);
         return n;
       });

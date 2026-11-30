@@ -33,7 +33,7 @@ export const vttUrl = (vtt) => URL.createObjectURL(new Blob([vtt], { type: 'text
 // ——— Traducción automática (Chrome 138+: Translator API) ———
 export async function canTranslate(from) {
   try {
-    if (!('Translator' in self)) return 'no';
+    if (!('Translator' in self)) return navigator.onLine === false ? 'no' : 'web'; // sin traductor del navegador: el de Google por internet
     const a = await Promise.race([self.Translator.availability({ sourceLanguage: from, targetLanguage: 'es' }), new Promise((r) => setTimeout(() => r('downloadable'), 4000))]);
     return a === 'unavailable' ? 'no' : a; // 'available' | 'downloadable' | 'downloading'
   } catch { return 'no'; }
@@ -41,6 +41,7 @@ export async function canTranslate(from) {
 
 // Traduce un VTT completo manteniendo los tiempos. onProgress(0..1)
 export async function translateVtt(vtt, from, onProgress) {
+  if (!('Translator' in self)) return translateVttWeb(vtt, from, onProgress);
   const tr = await self.Translator.create({ sourceLanguage: from, targetLanguage: 'es' });
   const blocks = vtt.replace(/\r/g, '').split(/\n\n+/);
   const out = [];
@@ -127,4 +128,27 @@ export function twoLines(text) {
   const mid = t.length / 2; let cut = -1;
   for (let d = 0; d < mid; d++) { if (t[Math.floor(mid + d)] === ' ') { cut = Math.floor(mid + d); break; } if (t[Math.floor(mid - d)] === ' ') { cut = Math.floor(mid - d); break; } }
   return cut > 0 ? [t.slice(0, cut), t.slice(cut + 1)] : [t];
+}
+
+// Sin traductor en el navegador (iPhone, Samsung, Firefox…): se traducen las líneas por tandas con Google,
+// una línea por subtítulo para que no se mezclen los tiempos.
+async function translateVttWeb(vtt, from, onProgress) {
+  const blocks = vtt.replace(/\r/g, '').split(/\n\n+/);
+  const cues = blocks.map((b) => { const l = b.split('\n'); const ti = l.findIndex((x) => x.includes('-->')); return ti < 0 ? null : { head: l.slice(0, ti + 1), text: l.slice(ti + 1).join(' ').replace(/<[^>]+>/g, '').trim() }; });
+  const todo = cues.filter((c) => c && c.text);
+  let i = 0;
+  while (i < todo.length) {
+    let len = 0; const part = [];
+    while (i < todo.length && len + todo[i].text.length < 1400) { part.push(todo[i]); len += todo[i].text.length + 1; i++; }
+    if (!part.length) part.push(todo[i++]);
+    let out = null;
+    try {
+      const r = await fetch(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${from || 'auto'}&tl=es&q=${encodeURIComponent(part.map((c) => c.text).join('\n'))}`);
+      if (r.ok) { const d = await r.json(); const v = Array.isArray(d?.[0]) ? d[0][0] : d?.[0]; if (typeof v === 'string') out = v.split('\n'); }
+    } catch { /* se deja en el idioma original */ }
+    if (out && out.length === part.length) part.forEach((c, k) => { c.text = out[k].trim() || c.text; });
+    else if (out) { for (const c of part) c.text = (await toSpanish(c.text, from)) || c.text; }
+    onProgress?.(i / todo.length);
+  }
+  return blocks.map((b, k) => (cues[k] ? [...cues[k].head, cues[k].text].join('\n') : b)).join('\n\n');
 }

@@ -10,6 +10,34 @@ const LIVE = [
   { key: 'vivo-26', name: 'Canal 26 (Argentina) · en vivo', es: 'audio', title: 'Canal 26 en vivo desde Buenos Aires', url: 'https://stream-gtlc.telecentro.net.ar/hls/canal26hls/main.m3u8' },
   { key: 'vivo-rtn', name: 'RTN Neuquén · en vivo', es: 'audio', title: 'Radio y Televisión del Neuquén (canal público) en vivo', url: 'https://media.neuquen.gov.ar/rtn/television/media.m3u8' },
   { key: 'vivo-cgtn', name: 'CGTN Español · en vivo', es: 'audio', title: 'CGTN en español en vivo', url: 'https://espanol-liveali.cgtn.com/hls/LSveOGBaBw41Ea7ukkVAUdKQ220802LSTexu6xAuFH8VZNBLE1ZNEa220802cd/playlist.m3u8' },
+  // canales oficiales y gratuitos de las propias cadenas o de plataformas FAST con licencia (con publicidad)
+  {"key": "vivo-clan", "cat": "Infantil", "name": "Clan (RTVE) · dibujos", "es": "audio", "title": "Clan: dibujos animados y series infantiles de RTVE", "url": "https://rtvelivestream.rtve.es/rtvesec/clan/clan_main_dvr.m3u8"},
+  {"key": "vivo-clan-int", "cat": "Infantil", "name": "Clan Internacional", "es": "audio", "title": "Clan Internacional: lo mejor de Clan para América", "url": "https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/clan_int_main_1080.m3u8"},
+  {"key": "vivo-13kids", "cat": "Infantil", "name": "13 Kids (Chile)", "es": "audio", "title": "13 Kids: dibujos y series para chicos", "url": "https://origin.dpsgo.com/ssai/event/LhHrVtyeQkKZ-Ye_xEU75g/master.m3u8"},
+  {"key": "vivo-peques", "cat": "Infantil", "name": "Peques TV (Perú)", "es": "audio", "title": "Peques TV: programación infantil", "url": "https://live-evg7.tv360.bitel.com.pe/bitel/pequestv/playlist.m3u8"},
+  {"key": "vivo-tvestar", "cat": "Series y clásicos", "name": "TVE Star · series", "es": "audio", "title": "TVE Star: series clásicas de Televisión Española", "url": "https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/star_main_dvr_1080.m3u8"},
+  {"key": "vivo-latclasicos", "cat": "Series y clásicos", "name": "Latina Clásicos (Perú)", "es": "audio", "title": "Latina Clásicos: series y programas de siempre", "url": "https://redirector.rudo.video/hls-video/plus226/latina2/latina2.smil/playlist.m3u8"},
+  {"key": "vivo-tvn3", "cat": "Series y clásicos", "name": "TVN 3 Clásicos (Chile)", "es": "audio", "title": "TVN 3: clásicos de la televisión chilena", "url": "https://mdstrm.com/live-stream-playlist/5653641561b4eba30a7e4929.m3u8"},
+  {"key": "vivo-13t", "cat": "Series y clásicos", "name": "13 Teleseries (Chile)", "es": "audio", "title": "13T: teleseries de Canal 13", "url": "https://origin.dpsgo.com/ssai/event/f4TrySe8SoiGF8Lu3EIq1g/master.m3u8"},
+  {"key": "vivo-13humor", "cat": "Series y clásicos", "name": "13 Humor (Chile)", "es": "audio", "title": "13 Humor: comedia las 24 horas", "url": "https://origin.dpsgo.com/ssai/event/cKWySXKgSK-SzlJmESkOWw/master.m3u8"},
+  {"key": "vivo-novelas", "cat": "Series y clásicos", "name": "Todo Novelas", "es": "audio", "title": "Todo Novelas: telenovelas en español", "url": "https://dtsszjrztq9ti.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-yshah5p4v45g1/ToDoNovelas_ES.m3u8"},
+  {"key": "vivo-western", "cat": "Cine", "name": "Cine Western", "es": "audio", "title": "Cine Western: películas del Oeste dobladas", "url": "https://d2nq34q0i1r3la.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-awohw8g217ho8/CineWestern_ES.m3u8"},
+  {"key": "vivo-friki", "cat": "Cine", "name": "Cine Friki", "es": "audio", "title": "Cine Friki: ciencia ficción, terror y aventuras de serie B", "url": "https://d2mr4fu91mjx9m.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-rb0tx75ojbc5u/CineFriki_ES.m3u8"},
+  {"key": "vivo-historia", "cat": "Cultura y documentales", "name": "Historia", "es": "audio", "title": "Historia: documentales en español", "url": "https://d1k3vzh2ivy22k.cloudfront.net/Historia.m3u8"},
+  {"key": "vivo-13c", "cat": "Cultura y documentales", "name": "13C Cultura (Chile)", "es": "audio", "title": "13C: cultura, viajes y documentales", "url": "https://origin.dpsgo.com/ssai/event/GI-9cp_bT8KcerLpZwkuhw/master.m3u8"},
+  {"key": "vivo-cultura24", "cat": "Cultura y documentales", "name": "Cultura 24 (Perú)", "es": "audio", "title": "Cultura 24: arte, música y tradiciones", "url": "https://www.opencaster.com/resources/hls_stream/cultura24.m3u8"},
+  {"key": "vivo-tyc", "cat": "Deportes", "name": "TyC Sports (Argentina)", "es": "audio", "title": "TyC Sports: fútbol, programas y resúmenes", "url": "https://amg26268-amg26268c14-freelivesports-emea-10267.playouts.now.amagi.tv/ts-us-e2-n2/playlist/amg26268-sportsstudio-tycsports-freelivesportsemea/playlist.m3u8"},
+  {"key": "vivo-tdp", "cat": "Deportes", "name": "Teledeporte (RTVE)", "es": "audio", "title": "Teledeporte: deportes de RTVE", "url": "https://rtvelivestream.rtve.es/rtvesec/tdp/tdp_main.m3u8"},
+  {"key": "vivo-azteca-dep", "cat": "Deportes", "name": "Azteca Deportes (México)", "es": "audio", "title": "Azteca Deportes Network", "url": "https://live-manifest.production-public.tubi.io/live/6bf131c3-d664-424c-93c9-49188a788980/playlist.m3u8"},
+  {"key": "vivo-rmtv", "cat": "Deportes", "name": "Real Madrid TV", "es": "audio", "title": "Real Madrid TV: el canal oficial del club", "url": "https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8"},
+  {"key": "vivo-bicolor", "cat": "Deportes", "name": "Bicolor+ (Perú)", "es": "audio", "title": "Bicolor+: fútbol peruano", "url": "https://live-evg10.tv360.bitel.com.pe/bitel/bicolorfree_abr/playlist.m3u8"},
+  {"key": "vivo-la1", "cat": "Noticias y canales públicos", "name": "La 1 (España)", "es": "audio", "title": "La 1 de Televisión Española", "url": "https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8"},
+  {"key": "vivo-la2", "cat": "Noticias y canales públicos", "name": "La 2 (España)", "es": "audio", "title": "La 2: cine clásico, documentales y cultura", "url": "https://rtvelivestream.rtve.es/rtvesec/la2/la2_main.m3u8"},
+  {"key": "vivo-tvperu", "cat": "Noticias y canales públicos", "name": "TV Perú", "es": "audio", "title": "TV Perú: el canal público peruano", "url": "https://cdnhd3.iblups.net/hls/2ee85c7a0aff45d4b0f05552d81cadb07.m3u8"},
+  {"key": "vivo-rpp", "cat": "Noticias y canales públicos", "name": "RPP TV (Perú)", "es": "audio", "title": "RPP TV: noticias", "url": "https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/rpptv/rpptv.smil/playlist.m3u8"},
+  {"key": "vivo-latnot", "cat": "Noticias y canales públicos", "name": "Latina Noticias (Perú)", "es": "audio", "title": "Latina Noticias las 24 horas", "url": "https://dai.google.com/linear/hls/event/oYQGDqEGTmGdHE_fz9oLlg/master.m3u8"},
+  {"key": "vivo-telesur", "cat": "Noticias y canales públicos", "name": "teleSUR", "es": "audio", "title": "teleSUR: noticias de América Latina", "url": "https://mblenmain01.telesur.ultrabase.net/mblivev3/480p/playlist.m3u8"},
+  {"key": "vivo-a24py", "cat": "Noticias y canales públicos", "name": "A24 (Paraguay)", "es": "audio", "title": "A24 Paraguay: noticias", "url": "https://a24-live.argosworkspace.com/a24/index.m3u8"},
 ];
 const F = 'public/seed/tv/channels.json';
 const ch = JSON.parse(fs.readFileSync(F, 'utf8')).filter((c) => !c.live);
@@ -17,11 +45,11 @@ const ok = [];
 for (const l of LIVE) {
   const r = await fetch(l.url, { signal: AbortSignal.timeout(15000) }).catch(() => null);
   if (!r?.ok) { console.log('✗', l.name, r?.status); continue; }
-  ok.push({ key: l.key, name: l.name, es: l.es, live: true, items: [{ live: true, title: l.title, url: l.url, dur: 86400, year: null }] });
+  ok.push({ key: l.key, name: l.name, es: l.es, live: true, cat: l.cat || 'Noticias y canales públicos', ads: Boolean(l.cat), items: [{ live: true, title: l.title, url: l.url, dur: 86400, year: null }] });
   console.log('✓', l.name);
 }
 // orden: en español, en vivo, sin palabras y subtitulados
-const rank = (c) => (c.es === 'audio' ? (c.live ? 2 : c.kids ? 0 : 1) : c.es === 'mute' ? (c.kids ? 3 : 4) : 5);
+const rank = (c) => (c.es === 'audio' ? (c.live ? 2 : c.kids ? 0 : 1) : c.es === 'mute' ? (c.kids ? 3 : 4) : c.es === 'en' ? 5 : 6);
 const out = [...ch, ...ok].sort((a, b) => rank(a) - rank(b)).map((c, i) => ({ ...c, n: i + 1 }));
 fs.writeFileSync(F, JSON.stringify(out));
 console.log(`Total: ${out.length} canales (${ok.length} en vivo)`);

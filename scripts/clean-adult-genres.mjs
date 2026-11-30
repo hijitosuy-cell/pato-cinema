@@ -9,7 +9,7 @@ globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) 
 const { sparql, qid } = await import('../src/lib/wikidata.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // cine erótico, pornográfico, softcore, sexploitation, pinku eiga, hentai, comedia sexual, «nudie», cine para adultos
-const ADULT = 'wd:Q859369 wd:Q185529 wd:Q1144437 wd:Q1146335 wd:Q1270568 wd:Q172067 wd:Q1636329 wd:Q2296539 wd:Q7024986 wd:Q2003287 wd:Q16950433 wd:Q1062637 wd:Q1199254';
+const ADULT = 'wd:Q185529 wd:Q599558 wd:Q2292320 wd:Q2000136 wd:Q1194365 wd:Q2439025 wd:Q109733294 wd:Q2991560 wd:Q116456830 wd:Q172067';
 const files = []; const ids = new Set();
 for (const d of fs.readdirSync('public/seed').filter((x) => fs.statSync(`public/seed/${x}`).isDirectory() && !['tv', 'subs'].includes(x))) for (const f of fs.readdirSync(`public/seed/${d}`)) {
   const p = `public/seed/${d}/${f}`; try { const l = JSON.parse(fs.readFileSync(p, 'utf8')); if (!Array.isArray(l)) continue; files.push(p); l.forEach((x) => x.wdId && ids.add(x.wdId)); } catch {}
@@ -26,4 +26,4 @@ for (const p of files) {
   const l = JSON.parse(fs.readFileSync(p, 'utf8')); const k = l.filter((x) => !(x.wdId && bad.has(x.wdId)));
   if (k.length < l.length) { removed += l.length - k.length; l.filter((x) => !k.includes(x)).forEach((x) => names.add(x.title)); fs.writeFileSync(p, JSON.stringify(k)); }
 }
-console.log('Quitadas de las salas:', removed, '·', [...names].slice(0, 40).join(' | '));
+console.log('Quitadas de las salas:', removed, '·', [...names].join(' | '));

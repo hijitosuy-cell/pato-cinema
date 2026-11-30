@@ -140,6 +140,7 @@ export async function getWork(id) {
   }
   if (src === 'ia') {
     const iaId = rest.join('-');
+    await IA.blockReady; if (IA.isBlocked(iaId)) throw new Error('Esta obra no está disponible');
     const [f] = await Promise.all([IA.iaFiles(iaId), IA.postersReady]);
     const real = IA.iaPoster(iaId) || await iaPosterLive(iaId).catch(() => null);
     const thumb = `https://archive.org/download/${iaId}/__ia_thumb.jpg`;

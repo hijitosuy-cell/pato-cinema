@@ -7,6 +7,10 @@ const ADV = 'https://archive.org/advancedsearch.php';
 let POSTERS = {};
 export const postersReady = fetch('seed/ia-posters.json').then((r) => (r.ok ? r.json() : {})).then((m) => { POSTERS = m || {}; }).catch(() => {});
 export const iaPoster = (id) => POSTERS[id] || null;
+// Obras revisadas una por una y quitadas (contenido sexual, desnudos o explotación): scripts/review-free.mjs
+let BLOCK = new Set();
+export const blockReady = fetch('seed/blocked.json').then((r) => (r.ok ? r.json() : [])).then((l) => { BLOCK = new Set(l); }).catch(() => {});
+export const isBlocked = (id) => BLOCK.has(String(id || '').replace(/^ia-/, ''));
 
 export const IA_COLLECTIONS = [
   { key: 'feature_films', name: 'Largometrajes clásicos' },
@@ -54,14 +58,14 @@ export async function iaList({ collection = 'feature_films', q = '', from, to, s
   const params = new URLSearchParams({ q: query, rows: String(rows), page: String(page), output: 'json' });
   ['identifier', 'title', 'year', 'description', 'downloads', 'licenseurl', 'language', 'subject'].forEach((f) => params.append('fl[]', f));
   params.append('sort[]', sort);
-  await postersReady;
-  return cached('ia6:' + params, 24 * 3, async () => (await getJSON(`${ADV}?${params}`)).response.docs.filter(pd)).then((docs) => docs.map(normIA).filter(legit));
+  await Promise.all([postersReady, blockReady]);
+  return cached('ia7:' + params, 24 * 3, async () => (await getJSON(`${ADV}?${params}`)).response.docs.filter(pd)).then((docs) => docs.map(normIA).filter(legit));
 }
 // Fuera lo adulto y lo que parece una copia ripeada (DVD, Blu-ray, YouTube…): solo dominio público de verdad
 const RIP = /(dvd.?rip|tv.?rip|web.?rip|blu.?ray|bdrip|rarbg|\b(1080|720|540|480)p\b|y-?2-?mate|yt-?1s|laserdisc|\biso\b|lat-mx|x264|audio latino|doblaje)/i;
 // dominio público: de 1965 o antes, o con licencia libre declarada
 const pd = (d) => /creativecommons|publicdomain/i.test(String(d.licenseurl || '')) || ((+String(d.year || '').slice(0, 4)) > 0 && +String(d.year).slice(0, 4) <= 1965);
-const legit = (d) => !isAdult([d.title, d.overview, d.tags, d.iaId].join(' ')) && !RIP.test(d.title || '') && !RIP.test(d.iaId || '');
+const legit = (d) => !BLOCK.has(d.iaId) && !isAdult([d.title, d.overview, d.tags, d.iaId].join(' ')) && !RIP.test(d.title || '') && !RIP.test(d.iaId || '');
 
 /** Busca la copia libre de ESA obra (no una parecida): mismo título, mismo año y que sea de dominio
  *  público o con licencia libre. Así «Seven» (1995) no abre cualquier vídeo que se llame «Seven». */
@@ -75,6 +79,7 @@ export async function iaFind(title, year) {
   const params = new URLSearchParams({ q, rows: '20', output: 'json' });
   ['identifier', 'title', 'year', 'downloads', 'licenseurl'].forEach((f) => params.append('fl[]', f));
   params.append('sort[]', 'downloads desc');
+  await blockReady;
   const docs = await cached('iaf2:' + params, 24 * 7, async () => (await getJSON(`${ADV}?${params}`)).response.docs);
   const want = normT(title);
   return docs.filter((d) => {

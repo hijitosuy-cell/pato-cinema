@@ -1470,3 +1470,70 @@ body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
 .plot-txt.open { display: block; }
 .plot-txt + .link { margin-bottom: 14px; display: inline-block; }
 .ptv-ads { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #fbbf24; }
+
+/* Pato TV · YouTube: si el celular no deja arrancar solo, se toca el ▶ del propio reproductor */
+.crt-screen.ytwait .crt-yt { pointer-events: auto; }
+.crt-screen.ytwait .crt-lines, .crt-screen.ytwait .crt-glare, .crt-screen.ytwait .crt-info, .crt-screen.ytwait .crt-osd, .crt-screen.ytwait .crt-noise { display: none; }
+@media (pointer: coarse) { .crt-screen.is-yt .crt-yt { pointer-events: auto; } .crt-screen.is-yt .crt-info { display: none; } }
+.crt-ythint { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(0,0,0,.72); display: inline-flex; gap: 6px; align-items: center; pointer-events: none; white-space: nowrap; }
+.crt-tap.top { top: 10px; transform: translateX(-50%); padding: 7px 13px; font-size: 13px; }
+/* Mando: en celular se abre desde la barra, como hoja abajo, sin quedar suelto al final */
+.rm-close { display: none; }
+@media (max-width: 1020px) {
+  .ptv-side { display: flex; flex-direction: column; }
+  .remote { display: none; }
+  .remote.open { display: flex; position: fixed; z-index: 90; left: 50%; bottom: calc(14px + var(--safe-b, 0px)); transform: translateX(-50%); width: min(360px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 30px; animation: rmUp .22s ease-out; }
+  .rm-back { position: fixed; inset: 0; z-index: 89; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
+  .remote.open .rm-close { display: grid; place-items: center; position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border-radius: 50%; color: #fff; background: rgba(255,255,255,.1); }
+  .remote.open .rm-pad { grid-template-columns: repeat(3, 1fr); }
+}
+@keyframes rmUp { from { transform: translate(-50%, 40px); opacity: 0; } }
+
+.ptv-pluto { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Guía de canales en grilla (como las teles en línea) */
+.epg { --chw: 190px; margin-top: 18px; }
+.epg-head { display: flex; flex-direction: column; gap: 10px; }
+.epg-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.epg-tabs::-webkit-scrollbar { display: none; }
+.epg-tab { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; color: rgba(255,255,255,.8); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); }
+.epg-tab small { font-size: 11px; opacity: .6; }
+.epg-tab.on { color: #1a0f00; background: linear-gradient(135deg, #ffd25a, var(--beak2)); border-color: transparent; }
+.epg-scroll { margin-top: 12px; overflow-x: auto; border-radius: 16px; background: rgba(0,0,0,.35); scrollbar-width: thin; max-height: 70vh; overflow-y: auto; }
+.epg-grid { position: relative; width: calc(var(--chw) + var(--w)); }
+.epg-ruler { position: sticky; top: 0; z-index: 3; display: flex; height: 34px; background: #17110d; border-bottom: 1px solid rgba(255,255,255,.12); }
+.epg-corner { position: sticky; left: 0; z-index: 2; width: var(--chw); flex: none; display: flex; align-items: center; padding-left: 14px; font-family: 'VT323', monospace; font-size: 22px; color: #7dff8a; background: #17110d; }
+.epg-times { position: relative; flex: 1; }
+.epg-times span { position: absolute; top: 9px; font-size: 12.5px; font-weight: 700; color: rgba(255,255,255,.7); padding-left: 6px; border-left: 1px solid rgba(255,255,255,.2); }
+.epg-row { display: flex; height: 64px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.epg-row.on { background: rgba(255,182,39,.08); }
+.epg-ch { position: sticky; left: 0; z-index: 2; width: var(--chw); flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px; text-align: left; color: #fff; background: #1d1611; border-right: 1px solid rgba(255,255,255,.1); }
+.epg-row.on .epg-ch { box-shadow: inset 3px 0 0 var(--beak); }
+.epg-ch b { font-family: 'VT323', monospace; font-size: 26px; color: #7dff8a; text-shadow: 0 0 6px #2bff4a; min-width: 28px; }
+.epg-ch span { font-size: 13px; font-weight: 700; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.epg-ch em { display: block; font-style: normal; font-size: 10px; color: #ff6a6a; letter-spacing: .5px; }
+.epg-line { position: relative; flex: none; width: var(--w); }
+.epg-prog { position: absolute; top: 6px; bottom: 6px; padding: 6px 10px; border-radius: 10px; text-align: left; color: #fff; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.epg-prog:hover { background: rgba(255,255,255,.14); }
+.epg-prog b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.epg-prog small { font-size: 11px; color: rgba(255,255,255,.6); white-space: nowrap; }
+.epg-prog.now { background: rgba(255,182,39,.16); border-color: rgba(255,182,39,.45); }
+.epg-prog.live { background: linear-gradient(90deg, rgba(229,9,20,.22), rgba(255,255,255,.05)); border-color: rgba(229,9,20,.35); }
+.epg-prog i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--beak); }
+.epg-now { position: absolute; top: 0; bottom: 0; width: 2px; background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; z-index: 1; pointer-events: none; }
+@media (max-width: 640px) { .epg { --chw: 112px; } .epg-ch b { font-size: 20px; min-width: 20px; } .epg-ch span { font-size: 11.5px; } .epg-row { height: 58px; } }
+
+/* Buscar ordenado en secciones con índice */
+.nfx-jump { position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px clamp(14px, 3vw, 40px); margin: 0 calc(-1 * clamp(14px, 3vw, 40px)); background: linear-gradient(rgba(11,8,16,.96), rgba(11,8,16,.85)); backdrop-filter: blur(10px); }
+.nfx-jump::-webkit-scrollbar { display: none; }
+.nfx-jump a { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; font-size: 13.5px; font-weight: 700; color: rgba(255,255,255,.85); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); text-decoration: none; }
+.nfx-jump a:hover { background: rgba(255,182,39,.18); color: #fff; }
+.nfx-sec { scroll-margin-top: 60px; margin-top: 34px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.08); }
+.nfx-sech { margin-bottom: 6px; }
+.nfx-sech h2 { margin: 0; font-family: var(--display); font-size: clamp(24px, 3.2vw, 34px); letter-spacing: .5px; background: linear-gradient(90deg, #fff, #ffd25a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nfx-sech p { margin: 2px 0 0; color: rgba(255,255,255,.6); font-size: 14px; }
+.nfx-sec .nfx-row:first-of-type { margin-top: 8px; }
+
+/* Entrar a una sala: la luz cálida de adentro llena la pantalla */
+.lobby-fade { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 55%, rgba(255,214,150,.95), rgba(120,40,10,.85) 45%, #070305 80%); transition: opacity .9s ease-in .55s; }
+.lobby-fade.on { opacity: 1; }
