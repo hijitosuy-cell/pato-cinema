@@ -92,7 +92,7 @@ function TvSet({ channels }) {
       const stallL = setTimeout(() => { if (v.readyState < 2) { toast('Esta señal en vivo tarda en cargar. Cambiando…', 'Tv'); tune(ci + 1); } }, 20000);
       return () => { clearTimeout(stallL); v.removeEventListener('playing', onPlayingL); hls?.destroy(); v.removeAttribute('src'); v.load(); };
     }
-    v.src = a.it.url; v.load();
+    v.src = `${a.it.url}#t=${Math.floor(a.offset)}`; v.load();
     const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.play().then(() => setNeedTap(false)).catch(() => { autoMuted.current = true; v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); }); };
     const onPlaying = () => { setStatic(false); skipRef.current = 0; };
     const onEnded = () => setProg((x) => x + 1);
@@ -102,6 +102,20 @@ function TvSet({ channels }) {
     const stall = setTimeout(() => { if (v.readyState < 2) onErr(); }, 12000);
     return () => { clearTimeout(stall); v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); };
   }, [ci, prog]);
+  // Precarga de los canales vecinos (anterior y siguiente): al cambiar, la imagen aparece casi al instante
+  const pre = useRef([]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      pre.current.forEach((v) => { v.removeAttribute('src'); v.load(); }); pre.current = [];
+      for (const k of [ci + 1, ci - 1]) {
+        const c2 = channels[(k + channels.length) % channels.length]; const a2 = onAir(c2, Date.now() + 4000);
+        if (!a2 || a2.it.live || a2.it.yt || !a2.it.url) continue;
+        const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = `${a2.it.url}#t=${Math.floor(a2.offset)}`; v.load(); pre.current.push(v);
+      }
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [ci]);
+  useEffect(() => () => pre.current.forEach((v) => { v.removeAttribute('src'); v.load(); }), []);
   // sonido del reproductor de YouTube (silencio, volumen) por la API de mensajes
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   useEffect(() => { if (!yt) return; const t = setTimeout(() => { ytCmd(muted ? 'mute' : 'unMute'); ytCmd('setVolume', [Math.round(vol * 100)]); }, 1500); return () => clearTimeout(t); }, [yt, muted, vol]);
@@ -277,7 +291,7 @@ function TvSet({ channels }) {
           <a className="btn sm" href="https://vix.com/es-es" target="_blank" rel="noreferrer"><Ico name="Languages" size={16} /> ViX gratis</a>
         </div>
         <h2 className="ptv-gh"><Ico name="CalendarClock" size={20} /> Guía de programación</h2>
-        {[['En español', (c) => c.es === 'audio' && !c.live], ['En vivo · señales oficiales', (c) => c.live], ['Sin palabras: cine mudo, dibujos y archivo', (c) => c.es === 'mute'], ['Subtitulados al español', (c) => c.es === 'sub' || !c.es]].map(([h, test]) => channels.some(test) && (
+        {[['En español', (c) => c.es === 'audio' && !c.live], ['En vivo · señales oficiales', (c) => c.live], ['Sin palabras: cine mudo, dibujos y archivo', (c) => c.es === 'mute'], ['Dibujos animados clásicos (en inglés, muy visuales)', (c) => c.es === 'en'], ['Subtitulados al español', (c) => c.es === 'sub' || !c.es]].map(([h, test]) => channels.some(test) && (
           <div key={h} className="ptv-gblock">
             <h3 className="tvg-h">{h}</h3>
             <div className="ptv-gcols" aria-hidden="true"><span>Canal</span><span>Ahora</span><span>Luego</span><span>Después</span></div>

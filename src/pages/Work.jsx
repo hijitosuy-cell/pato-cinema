@@ -49,7 +49,7 @@ function WorkView({ w }) {
   const director = directors[0];
 
   const facts = [
-    ['Año', w.year], ['Duración', fmtRuntime(w.runtime)], ['Clasificación', w.certification], ['Estado', w.status && w.type === 'tv' ? w.status : null],
+    ['Año', w.year], ['Duración', fmtRuntime(w.runtime)], ['Clasificación', w.certification], ['Estado', w.status && w.type === 'tv' ? ({ Running: 'En emisión', Ended: 'Finalizada', 'To Be Determined': 'Sin confirmar', 'In Development': 'En desarrollo', 'Returning Series': 'Renovada', Canceled: 'Cancelada' }[w.status] || w.status) : null],
     ['Temporadas', w.numSeasons || x.seasons], ['Episodios', w.numEpisodes || x.episodes], ['Idioma original', langName(w.lang) || (w.languages || x.languages || [])[0]],
     ['Países', (w.countries?.length ? w.countries : x.countries || []).slice(0, 3).join(', ')], ['Presupuesto', fmtMoney(w.budget || x.budget)], ['Recaudación', fmtMoney(w.boxOffice || x.boxOffice)],
     ['Saga', w.collection], ['Título original', w.originalTitle !== w.title ? w.originalTitle : null],
@@ -69,7 +69,7 @@ function WorkView({ w }) {
               <span className="chip">{w.type === 'tv' ? 'Serie' : 'Película'}</span>
               {w.free && <span className="chip" style={{ background: 'rgba(52,211,153,.2)' }}><Ico name="Film" size={20} className="inl" /> Dominio público</span>}
               {awards.length > 0 && <span className="chip" style={{ background: 'rgba(255,182,39,.18)' }}><Ico name="Trophy" size={20} className="inl" /> {awards.length} premio{awards.length > 1 ? 's' : ''}</span>}
-              {(w.genres || x.genres || []).filter((g) => G2.some((z) => z.name.toLowerCase() === g.toLowerCase()) || g.length <= 14).slice(0, 3).map((g) => { const gg = G2.find((z) => z.name.toLowerCase() === g.toLowerCase()); return gg ? <a key={g} className="chip" href={roomPath('genre', gg.key)}>{g}</a> : <span key={g} className="chip">{g}</span>; })}
+              {(w.genres || x.genres || []).filter((g) => G2.some((z) => z.name.toLowerCase() === g.toLowerCase()) || g.length <= 14).slice(0, 3).map((g) => { const gg = G2.find((z) => z.name.toLowerCase() === g.toLowerCase()); return gg ? <a key={g} className="chip" href={roomPath('genre', gg.key)}>{g}</a> : <EsChip key={g} text={g} />; })}
             </div>
             <h1 className="h1" style={{ fontSize: 'clamp(40px, 5.5vw, 74px)' }}>{w.title}</h1>
             {w.tagline && <div className="muted" style={{ fontStyle: 'italic', fontSize: 17, marginTop: 4 }}>“{w.tagline}”</div>}
@@ -477,6 +477,11 @@ function EpOpinion({ item }) {
 }
 
 // Texto en español: si viene en inglés, Chrome lo traduce en el propio equipo
+// género que vino en inglés (p. ej. «buddy film»): se muestra traducido
+function EsChip({ text }) {
+  const es = useAsync(() => (/[a-z]/i.test(text) && !/[áéíóúñ]/i.test(text) ? toSpanish(text) : Promise.resolve(null)), [text]);
+  return <span className="chip">{es.data || text}</span>;
+}
 function EsText({ text }) {
   const es = useAsync(() => toSpanish(text), [text]);
   return <p>{es.data || text}</p>;

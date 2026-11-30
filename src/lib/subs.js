@@ -84,9 +84,40 @@ export async function seedSpanish(iaId) {
 export const iaIdFromUrl = (u) => (String(u || '').match(/archive\.org\/download\/([^/]+)\//) || [])[1] || null;
 
 // Traduce un texto corto al español en el propio navegador (Chrome); si no se puede, lo deja igual
+// Traducción al español: primero el traductor del propio navegador (Chrome, sin enviar nada);
+// si no hay (iPhone, Samsung, Firefox…), el servicio público de Google Translate. Se guarda para no repetir.
+const TR_KEY = 'pc:tr:';
+function trCacheGet(t) { try { return localStorage.getItem(TR_KEY + hashTxt(t)); } catch { return null; } }
+function trCacheSet(t, v) { try { localStorage.setItem(TR_KEY + hashTxt(t), v); } catch { /* lleno */ } }
+function hashTxt(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + s.length; }
+async function gtx(text, from) {
+  // en trozos de ~1500 letras, cortando en puntos
+  const parts = []; let cur = '';
+  for (const s of String(text).split(/(?<=[.!?…])\s+/)) { if ((cur + ' ' + s).length > 1500 && cur) { parts.push(cur); cur = s; } else cur = cur ? cur + ' ' + s : s; }
+  if (cur) parts.push(cur);
+  const out = [];
+  for (const p of parts) {
+    let t = null;
+    try { // servicio de Google que acepta pedidos desde el navegador
+      const r = await fetch(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${from || 'auto'}&tl=es&q=${encodeURIComponent(p)}`);
+      if (r.ok) { const d = await r.json(); const v = Array.isArray(d?.[0]) ? d[0][0] : d?.[0]; if (typeof v === 'string') t = v; }
+    } catch { /* se prueba el siguiente */ }
+    if (!t) { // respaldo: MyMemory
+      try { const r = await fetch(`https://api.mymemory.translated.net/get?langpair=${from && from !== 'auto' ? from : 'en'}|es&q=${encodeURIComponent(p.slice(0, 480))}`); const d = await r.json(); t = d?.responseData?.translatedText || null; } catch { /* nada */ }
+    }
+    if (!t) return null;
+    out.push(t);
+  }
+  return out.join(' ');
+}
 export async function toSpanish(text, from = 'en') {
-  if (!text || (await canTranslate(from)) !== 'available') return null;
-  try { const t = await self.Translator.create({ sourceLanguage: from, targetLanguage: 'es' }); const out = await t.translate(text); t.destroy?.(); return out; } catch { return null; }
+  if (!text) return null;
+  const hit = trCacheGet(text); if (hit) return hit;
+  let out = null;
+  if ((await canTranslate(from)) === 'available') { try { const t = await self.Translator.create({ sourceLanguage: from, targetLanguage: 'es' }); out = await t.translate(text); t.destroy?.(); } catch { out = null; } }
+  if (!out) out = await gtx(text, from === 'en' ? 'auto' : from).catch(() => null);
+  if (out) trCacheSet(text, out);
+  return out;
 }
 
 // Un subtítulo como en el cine: como mucho dos líneas, cortadas por el medio

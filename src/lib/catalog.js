@@ -34,6 +34,7 @@ async function loadRoomRaw(kind, key, type = 'movie') {
     return l.map((x) => (es.has(x.iaId) ? { ...x, es: true } : x)).sort((a, b) => (b.es ? 1 : 0) - (a.es ? 1 : 0));
   }
   if (kind === 'free' && key === 'ia') return aiAll();
+  if (kind === 'saga') return (await seed('saga', String(key).toLowerCase())) || [];
   if (kind === 'anim') { const a = findRoom('anim', key).def; if (a.alias) return loadRoomRaw(...a.alias); return (await seed(kind, key)) || WD.discoverWD('movie', a.f || {}, 240); }
   if (kind === 'free' && key === 'docs') return IA.iaList({ collection: 'feature_films OR documentaries OR opensource_movies OR prelinger OR ephemera', q: 'subject:(documental OR documentary OR documentales OR documentaire)', rows: 480 });
   if (kind === 'free' && key === 'mudo-comedia') return IA.iaList({ collection: 'feature_films OR silent_films OR comedy_films', q: 'title:(keaton OR "harold lloyd" OR chaplin OR "laurel and hardy" OR "laurel & hardy") OR subject:("buster keaton" OR "harold lloyd" OR "charlie chaplin" OR "laurel and hardy")', rows: 300 });

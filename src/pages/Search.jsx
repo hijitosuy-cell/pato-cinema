@@ -2,9 +2,10 @@ import { Ico } from '../components/icons.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { search, loadRoom, roomSeries, seedPeek, sagaMap, groupSagas, playableIds } from '../lib/catalog.js';
 import { Icon, Tape, PersonCard, Loader, useAsync, Lazy, Poster } from '../components/ui.jsx';
+import { loadSagas } from '../data/rooms.js';
 import { CATEGORIES, DIRECTORS, ACTORS, STUDIOS, WOMEN_DIRECTORS, HOLIDAYS, MOODS_ROOMS, FORMATS, AWARDS, ANIM, CONTINENTS, JOBS, TOONS, findRoom } from '../data/rooms.js';
 import { back } from '../lib/router.js';
-import { useStore } from '../lib/store.js';
+import { useStore, setSetting } from '../lib/store.js';
 import { cached } from '../lib/cache.js';
 import { Shelf } from './Store.jsx';
 import { itemWork, itemPlay } from '../lib/router.js';
@@ -74,6 +75,7 @@ export default function Search({ q, k, v }) {
   return <SearchMain q={q} />;
 }
 function SearchMain({ q }) {
+  const onlyPlay = useStore((s) => !!s.settings.onlyPlay);
   const [text, setText] = useState(q);
   const [type, setType] = useState('all');
   useEffect(() => setText(q), [q]);
@@ -94,10 +96,9 @@ function SearchMain({ q }) {
         {text && <button type="button" className="btn icon" onClick={() => setText('')} aria-label="Borrar"><Icon.close /></button>}
       </form>
 
-      {!q && (
-        <QuickBar />
-      )}
-      {!q && <Discover />}
+      {!q && <PlayToggle />}
+      {!q && !onlyPlay && <QuickBar />}
+      {!q && (onlyPlay ? <PlayDiscover /> : <Discover />)}
 
       {q && (
         <>
@@ -169,7 +170,14 @@ function Discover() {
       <ContinueRow />
       <Lazy><TopRow k="peliculas" title="Top 10 películas" sub="Lo mejor según la crítica" /></Lazy>
       <Lazy><NewRow /></Lazy>
+      <SagaChips />
       <Lazy><TopRow k="series" title="Top 10 series" sub="Las preferidas del público" /></Lazy>
+      <Lazy><People kind="director" list={dirs} title="Directores y directoras" sub="Toda la obra de cada autor y autora" /></Lazy>
+      <Lazy><People kind="actor" list={ACTORS} title="Actores y actrices" sub="Todas sus películas y series" /></Lazy>
+      <section className="nfx-row">
+        <div className="nfx-rowh"><div className="grow"><h2 className="h2">Productoras</h2><p className="muted">A24, Ghibli, Pixar, Hammer, Mubi…</p></div><a className="btn sm" href={bx('studio')}>Ver todas <Ico name="ChevronRight" size={16} /></a></div>
+        <div className="scroller nfx-studios">{STUDIOS.slice(0, 30).map((d) => <StudioCard key={d.key} d={d} logos={logos.data} />)}</div>
+      </section>
       {ROWS.slice(1, 2).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       <Chips kind="mood" list={MOODS_ROOMS} title="¿Qué tenés ganas de sentir?" sub="Elegí según tu estado de ánimo" />
       {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
@@ -186,12 +194,6 @@ function Discover() {
       <Chips kind="format" list={FORMATS} title="Según el tiempo que tengas" sub="Por duración, cantidad de temporadas y sagas" />
       {nextHolidays(season, 2).map((h) => <Lazy key={h.key}><Row kind="holiday" k={h.key} title={`Especial ${h.name}`} sub={h.blurb} /></Lazy>)}
       <Chips kind="holiday" list={HOLIDAYS} title="Especiales por fiestas" sub="Películas y capítulos especiales de cada fecha" />
-      <Lazy><People kind="director" list={dirs} title="Directores y directoras" sub="Toda la obra de cada autor y autora" /></Lazy>
-      <Lazy><People kind="actor" list={ACTORS} title="Actores y actrices" sub="Todas sus películas y series" /></Lazy>
-      <section className="nfx-row">
-        <div className="nfx-rowh"><div className="grow"><h2 className="h2">Productoras</h2><p className="muted">A24, Ghibli, Pixar, Hammer, Mubi…</p></div><a className="btn sm" href={bx('studio')}>Ver todas <Ico name="ChevronRight" size={16} /></a></div>
-        <div className="scroller nfx-studios">{STUDIOS.slice(0, 30).map((d) => <StudioCard key={d.key} d={d} logos={logos.data} />)}</div>
-      </section>
       <Lazy><Row kind="series" k="documentales" title="Series documentales" /></Lazy>
       {[1940, 1960].map((d) => <Lazy key={d}><Row kind="free" k={'d' + d} title={`Gratis: clásicos de los ${String(d).slice(2)}`} sub="Completos, de dominio público, se ven aquí mismo" /></Lazy>)}
       <section className="nfx-explore">
@@ -374,7 +376,8 @@ function People({ kind, list: all, title, sub }) {
 // ——— Catálogo de una categoría (un director, un país, una productora…): cuadrícula con filtros ———
 function Collection({ kind, k }) {
   const room = findRoom(kind, k);
-  const [type, setType] = useState('all'); const [sort, setSort] = useState(kind === 'top' ? 'rank' : kind === 'award' ? 'new' : kind === 'anim' && /^d\d/.test(k) ? 'old' : 'pop');
+  const onlyPlay = useStore((s) => !!s.settings.onlyPlay);
+  const [type, setType] = useState(onlyPlay ? 'play' : 'all'); const [sort, setSort] = useState(kind === 'saga' ? 'saga' : kind === 'top' ? 'rank' : kind === 'award' ? 'new' : kind === 'anim' && /^d\d/.test(k) ? 'old' : 'pop');
   const d = useAsync(async () => {
     const [a, tv] = await Promise.all([loadRoom(kind, k), roomSeries(kind, k).catch(() => [])]);
     const seen = new Set(); return [...a, ...tv].filter((x) => (x.poster || kind === 'award' || x.wdId || x.tmdbId) && !seen.has(x.id) && seen.add(x.id));
@@ -390,8 +393,8 @@ function Collection({ kind, k }) {
   const nSeen = all.filter(isSeen).length;
   const movies = all.filter((x) => x.type !== 'tv'), series = all.filter((x) => x.type === 'tv');
   let list = type === 'movie' ? movies : type === 'tv' ? series : type === 'play' ? all.filter(canPlay) : type === 'es' ? all.filter((x) => x.es) : type === 'seen' ? all.filter(isSeen) : type === 'unseen' ? all.filter((x) => !isSeen(x)) : all;
-  list = [...list].sort(sort === 'rank' ? (a, b) => (a.rank || 999) - (b.rank || 999) : sort === 'new' ? (a, b) => (b.year || 0) - (a.year || 0) : sort === 'old' ? (a, b) => (a.year || 9999) - (b.year || 9999) : (a, b) => (b.votes || b.links || b.downloads || 0) - (a.votes || a.links || a.downloads || 0));
-  if (sort !== 'rank') list = groupSagas(list, sm.data);
+  list = sort === 'saga' ? list : [...list].sort(sort === 'rank' ? (a, b) => (a.rank || 999) - (b.rank || 999) : sort === 'new' ? (a, b) => (b.year || 0) - (a.year || 0) : sort === 'old' ? (a, b) => (a.year || 9999) - (b.year || 9999) : (a, b) => (b.votes || b.links || b.downloads || 0) - (a.votes || a.links || a.downloads || 0));
+  if (sort !== 'rank' && sort !== 'saga') list = groupSagas(list, sm.data);
   const isPerson = kind === 'director' || kind === 'actor';
   const ph = useAsync(() => (isPerson ? photos([room.def.name]) : Promise.resolve({})), [k]);
   const cat = CATEGORIES.find((c) => c.key === kind);
@@ -406,11 +409,11 @@ function Collection({ kind, k }) {
       </div>
       <div className="nfx-filters">
         <div className="nfx-tabs">{[['all', 'Todo'], ['movie', 'Películas'], ['tv', 'Series'], ['play', `▶ Se ven acá (${nPlay})`], ['es', `En español (${nEs})`], ['seen', `Vistas (${nSeen})`], ['unseen', 'Sin ver']].filter(([t]) => t === 'all' || (t === 'play' ? nPlay > 0 : t === 'es' ? nEs > 0 : (t === 'movie' ? movies.length && series.length : t === 'tv' ? series.length && movies.length : t === 'seen' ? nSeen > 0 : nSeen > 0))).map(([t, l]) => <button key={t} className={'nfx-tab' + (type === t ? ' on' : '')} onClick={() => setType(t)}>{l}</button>)}</div>
-        <label className="nfx-sort"><Ico name="SlidersHorizontal" size={15} /><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">{kind === 'top' && <option value="rank">Ranking</option>}<option value="pop">Populares</option><option value="new">Más nuevas</option><option value="old">Más antiguas</option></select><Ico name="ChevronDown" size={15} /></label>
+        <label className="nfx-sort"><Ico name="SlidersHorizontal" size={15} /><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">{kind === 'top' && <option value="rank">Ranking</option>}{kind === 'saga' && <option value="saga">Orden de la saga</option>}<option value="pop">Populares</option><option value="new">Más nuevas</option><option value="old">Más antiguas</option></select><Ico name="ChevronDown" size={15} /></label>
       </div>
       {d.loading ? <div className="grid-posters">{Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '2/3' }} />)}</div>
         : list.length && (kind === 'award' || kind === 'anim') && sort !== 'pop' ? byDecade(list).map(([dec, l]) => <section key={dec} className="nfx-dec"><h2 className="nfx-dech">{dec ? `Años ${dec}` : 'Sin fecha'}<small>{l.length}</small></h2><div className="grid-posters">{l.map((w) => <Tape key={w.id} item={w} />)}</div></section>)
-        : list.length && kind === 'top' ? <div className="grid-posters nfx-ranked">{list.map((w) => <div key={w.id} className="nfx-rk"><span className="nfx-rkn">{w.rank}</span><Tape item={w} />{w.score ? <span className="nfx-rks">{w.metacritic != null ? `Metacritic ${w.metacritic}` : ''}{w.metacritic != null && w.rotten != null ? ' · ' : ''}{w.rotten != null ? `RT ${w.rotten}%` : ''}{w.rating ? `Nota ${w.rating}/10` : ''}</span> : null}</div>)}</div>
+        : list.length && (kind === 'top' || (kind === 'saga' && sort === 'saga')) ? <div className="grid-posters nfx-ranked">{list.map((w, i) => <div key={w.id} className="nfx-rk"><span className="nfx-rkn">{kind === 'saga' ? i + 1 : w.rank}</span><Tape item={w} />{w.score ? <span className="nfx-rks">{w.metacritic != null ? `Metacritic ${w.metacritic}` : ''}{w.metacritic != null && w.rotten != null ? ' · ' : ''}{w.rotten != null ? `RT ${w.rotten}%` : ''}{w.rating ? `Nota ${w.rating}/10` : ''}</span> : null}</div>)}</div>
         : list.length ? <div className="grid-posters">{list.map((w) => <Tape key={w.id} item={w} />)}</div>
         : <div className="empty"><div className="big"><Ico name="Search" size={48} /></div><p>Todavía no hay títulos aquí.</p></div>}
     </>
@@ -444,3 +447,37 @@ function FacetAll({ kind }) {
   );
 }
 
+
+// Interruptor: ver solo lo que se reproduce completo dentro de la app
+function PlayToggle() {
+  const on = useStore((s) => !!s.settings.onlyPlay);
+  return (
+    <button className={'play-toggle' + (on ? ' on' : '')} onClick={() => setSetting('onlyPlay', !on)} aria-pressed={on}>
+      <span className="pt-sw"><i /></span>
+      <span className="pt-txt"><b>▶ Solo lo que se ve acá</b><small>{on ? 'Mostrando solo películas, series y cortos completos dentro de la app' : 'Activalo para ver solo lo que se reproduce en la app'}</small></span>
+    </button>
+  );
+}
+// Buscar cuando está activado: solo filas que se ven completas en la app
+function PlayDiscover() {
+  return (
+    <>
+      <Lazy><Row kind="free" k="youtube" title="Para ver ya" sub="Canales oficiales, NFB, Vimeo y archivos de cine: completas y en buena calidad" /></Lazy>
+      <Lazy><Row kind="free" k="espanol" title="En español" sub="Habladas en español o con subtítulos en español" /></Lazy>
+      <Lazy><Row kind="free" k="cortos-autor" title="Cortos de autor" sub="Animación y cortometrajes premiados" /></Lazy>
+      <Lazy><Row kind="free" k="mudo-comedia" title="Genios del cine mudo" sub="Chaplin, Keaton, Lloyd, Laurel y Hardy: se entienden sin idioma" /></Lazy>
+      <Lazy><Row kind="free" k="cortos" title="Dibujos animados clásicos" sub="Cortos de dominio público" /></Lazy>
+      {[1930, 1940, 1950, 1960].map((d) => <Lazy key={d}><Row kind="free" k={'d' + d} title={`Clásicos de los ${String(d).slice(2)}`} sub="Completos, de dominio público" /></Lazy>)}
+      <Lazy><Row kind="free" k="feature_films" title="Más clásicos con subtítulos" sub="Con subtítulos en español" /></Lazy>
+      <Lazy><Row kind="free" k="ia" title="Hecho con IA" sub="Cortos premiados en festivales de IA" /></Lazy>
+      <section className="nfx-row"><p className="muted" style={{ fontSize: 13 }}>¿Tenés tus propias películas? En Ajustes podés abrir tus archivos o tu Jellyfin y también se ven acá.</p></section>
+    </>
+  );
+}
+
+// Sagas: cada una con sus películas en orden
+function SagaChips() {
+  const l = useAsync(loadSagas, []);
+  if (!l.data?.length) return null;
+  return <Chips kind="saga" list={l.data.slice(0, 24)} title="Sagas" sub="Todas las películas de cada saga, en orden: 1, 2, 3…" />;
+}

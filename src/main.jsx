@@ -10,10 +10,11 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__pa
 import { startCloud } from './lib/cloud.js';
 import { startFit } from './lib/fit.js';
 import { startArrows } from './lib/arrows.js';
+import { loadSagas } from './data/rooms.js';
 startCloud();
 
 createRoot(document.getElementById('root')).render(<App />);
-startFit(); startArrows();
+startFit(); startArrows(); loadSagas();
 // Si se publicó una versión nueva mientras la app estaba abierta, recargar en vez de mostrar un error
 addEventListener('vite:preloadError', (e) => { e.preventDefault?.(); try { if (sessionStorage.getItem('pc:reloaded') !== location.hash) { sessionStorage.setItem('pc:reloaded', location.hash); location.reload(); } } catch { location.reload(); } });
 

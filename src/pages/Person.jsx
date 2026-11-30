@@ -1,3 +1,4 @@
+import { toSpanish } from '../lib/subs.js';
 import { Ico } from '../components/icons.jsx';
 import React, { useMemo, useState } from 'react';
 import { getPerson } from '../lib/catalog.js';
@@ -10,6 +11,9 @@ export default function Person({ id }) {
   const { data: p, loading, error } = useAsync(() => getPerson(id), [id]);
   const [role, setRole] = useState('all'); const [sort, setSort] = useState('year');
   const [bioOpen, setBioOpen] = useState(false);
+  // biografía en inglés: se traduce al español
+  const looksEn = (t) => (String(t || '').match(/\b(the|and|was|is|his|her|who|with|film|born)\b/gi) || []).length > 6;
+  const bioEs = useAsync(() => (p?.bio && looksEn(p.bio) ? toSpanish(p.bio.slice(0, 4000)) : Promise.resolve(null)), [p?.bio]);
   const lib = useStore((s) => s.library);
   const roles = useMemo(() => {
     if (!p) return [];
@@ -53,7 +57,7 @@ export default function Person({ id }) {
             <div className="stat glass"><div className="n">{seen}</div><div className="l">vistas por ti</div></div>
             <div className="stat glass"><div className="n">{p.works.length ? Math.round((seen / p.works.length) * 100) : 0}%</div><div className="l">completado</div><div className="bar"><i style={{ width: `${p.works.length ? (seen / p.works.length) * 100 : 0}%` }} /></div></div>
           </div>
-          {p.bio && <div className="glass panel"><p style={{ margin: 0, whiteSpace: 'pre-line', ...(bioOpen ? {} : { display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>{p.bio}</p>{p.bio.length > 500 && <button className="link" onClick={() => setBioOpen(!bioOpen)} style={{ marginTop: 8 }}>{bioOpen ? 'Menos' : 'Leer biografía completa'}</button>}</div>}
+          {p.bio && <div className="glass panel"><p style={{ margin: 0, whiteSpace: 'pre-line', ...(bioOpen ? {} : { display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>{bioEs.data || p.bio}</p>{p.bio.length > 500 && <button className="link" onClick={() => setBioOpen(!bioOpen)} style={{ marginTop: 8 }}>{bioOpen ? 'Menos' : 'Leer biografía completa'}</button>}</div>}
           {p.awards?.length > 0 && <div className="glass panel" style={{ marginTop: 14 }}><div className="faint" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1.2, marginBottom: 8 }}><Ico name="Trophy" size={20} className="inl" /> PREMIOS</div><div className="row" style={{ gap: 6 }}>{p.awards.slice(0, 24).map((a) => <span key={a} className="chip" style={{ fontSize: 12 }}>{a}</span>)}</div></div>}
         </div>
       </div>

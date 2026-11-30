@@ -35,7 +35,7 @@ export async function tvmDetails(id) {
   const s = await cached('tvmd:' + id, 24 * 3, () => getJSON(`${API}/shows/${id}?embed[]=cast&embed[]=seasons&embed[]=crew`), { persist: false });
   const base = normShow(s);
   const cast = (s._embedded?.cast || []).slice(0, 30).map((c) => ({ id: 'n-' + encodeURIComponent(c.person.name), name: c.person.name, photo: c.person.image?.medium || null, role: c.character?.name }));
-  const creators = (s._embedded?.crew || []).filter((c) => /creator|developer|showrunner/i.test(c.type)).map((c) => ({ id: 'n-' + encodeURIComponent(c.person.name), name: c.person.name, photo: c.person.image?.medium || null, role: c.type }));
+  const creators = (s._embedded?.crew || []).filter((c) => /creator|developer|showrunner/i.test(c.type)).map((c) => ({ id: 'n-' + encodeURIComponent(c.person.name), name: c.person.name, photo: c.person.image?.medium || null, role: { Creator: 'Creación', Developer: 'Desarrollo', Showrunner: 'Showrunner', 'Co-Creator': 'Cocreación' }[c.type] || c.type }));
   const seasons = (s._embedded?.seasons || []).filter((x) => x.number > 0).map((x) => ({ n: x.number, name: `Temporada ${x.number}`, episodes: x.episodeOrder, poster: x.image?.medium || null, year: x.premiereDate?.slice(0, 4), id: x.id }));
   return {
     ...base, backdrop: null, cast, directors: [], creators, seasons, numSeasons: seasons.length, runtime: s.averageRuntime || s.runtime || null,

@@ -496,6 +496,16 @@ export const TOONS = [
   { key: 'c-nelvana', name: 'Nelvana', q: ['Q428457'], blurb: 'Franklin, Babar, Beyblade…' },
 ].map((t) => ({ ...t, g: 'Canales y estudios', icon: 'Tv', theme: 'animation' }));
 
+// ——— Sagas (se cargan al abrir la app desde seed/saga/index.json) ———
+export const SAGAS = [];
+let _sagasP;
+export function loadSagas() {
+  return (_sagasP ||= fetch('seed/saga/index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []).then((l) => {
+    if (!SAGAS.length) SAGAS.push(...l.map((x) => ({ key: x.key, name: x.name, icon: 'Film', theme: 'auteur', posters: x.posters, blurb: `${x.n} películas${x.from ? ` · ${x.from}${x.to && x.to !== x.from ? `–${x.to}` : ''}` : ''}, en orden` })));
+    return SAGAS;
+  }));
+}
+
 export const CATEGORIES = [
   { key: 'genre', name: 'Películas', icon: 'Film', desc: 'Películas por género: terror, comedia, sci-fi, western…', list: GENRES },
   { key: 'anim', name: 'Animación', icon: 'Palette', desc: 'Películas, series y cortos animados por canal, década, técnica y género.', list: [...TOONS, ...ANIM] },
@@ -511,6 +521,7 @@ export const CATEGORIES = [
   { key: 'mood', name: 'Estados de ánimo', icon: 'Smile', desc: '¿Qué te apetece sentir? Reír, llorar, pasar miedo…', list: MOODS_ROOMS },
   { key: 'format', name: 'Duración y sagas', icon: 'Timer', desc: 'Por duración de la película, de los capítulos, temporadas y sagas.', list: FORMATS },
   { key: 'holiday', name: 'Fiestas', icon: 'Gift', desc: 'Navidad, Halloween, San Valentín… con películas y capítulos especiales.', list: HOLIDAYS },
+  { key: 'saga', name: 'Sagas', icon: 'Film', desc: 'Harry Potter, Toy Story, Rápido y furioso… cada saga con sus películas en orden.', list: SAGAS },
   { key: 'top', name: 'Ranking', icon: 'Trophy', desc: 'Las 100 mejores películas, series y animación por puntuación.', list: TOPS },
   { key: 'continent', name: 'Continentes', icon: 'Earth', desc: 'Cine y series de Latinoamérica, Europa, Asia, África…', list: CONTINENTS },
   { key: 'job', name: 'Profesiones', icon: 'Briefcase', desc: 'Maestros, médicos, abogados, cocineros… cine según el oficio.', list: JOBS },
