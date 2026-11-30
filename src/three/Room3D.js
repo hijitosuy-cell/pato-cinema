@@ -134,7 +134,7 @@ export class Room3D {
     // en pantallas angostas la cámara se aleja y sube un poco para que entren el cartel y el mostrador
     const tall = w / h < 1.25; this.base = new THREE.Vector3(0, tall ? 2.05 : 1.75, (this.kind === 'counter' ? 5.2 : 5.6) + (tall ? 1.3 : 0)); this.look.y = this.kind === 'counter' ? (tall ? 2.05 : 1.6) : 1.5;
     // Mi Casa en el celular: la sala ocupa solo la franja de arriba (abajo van los botones)
-    if (this.kind === 'home' && w / h < 0.8) { this.base.set(0.2, 2.6, 8.6); this.look.set(0.2, -0.4, 0); } }
+    if (this.kind === 'home' && w / h < 0.8) { this.base.set(0.95, 2.7, 9.8); this.look.set(0.95, -0.2, 0); } }
   loop() {
     this.raf = requestAnimationFrame(this.loop); if (document.hidden) return;
     const t = this.clock.getElapsedTime();

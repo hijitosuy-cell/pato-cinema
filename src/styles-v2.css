@@ -1597,3 +1597,6 @@ body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
 @media (max-width: 860px) { .phx-stage { min-height: 300px; } .phx-3d::after { background: linear-gradient(180deg, rgba(10,6,12,0) 25%, rgba(10,6,12,.7) 42%, rgba(10,6,12,.9)); } }
 .phx .phx-stage { background: none !important; }
 .phx .phx-duck { visibility: hidden; }
+/* Mi Casa: el globo a la derecha, sin tapar la cara de Pato (que queda a la izquierda) */
+@media (max-width: 860px) { .phx .phx-bubble { position: absolute; right: 12px; left: auto; top: 6px; width: 50%; max-width: 230px; font-size: 13px; } .phx .phx-scene { position: relative; min-height: 230px; } }
+@media (min-width: 861px) { .phx .phx-bubble { max-width: 320px; } }
