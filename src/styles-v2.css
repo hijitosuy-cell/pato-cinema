@@ -1537,3 +1537,63 @@ body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
 /* Entrar a una sala: la luz cálida de adentro llena la pantalla */
 .lobby-fade { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 55%, rgba(255,214,150,.95), rgba(120,40,10,.85) 45%, #070305 80%); transition: opacity .9s ease-in .55s; }
 .lobby-fade.on { opacity: 1; }
+
+/* ===== Pato elige: mostrador de cine de verdad ===== */
+.pe-bg { background: radial-gradient(ellipse 60% 45% at 50% 18%, rgba(255,190,110,.35), transparent 70%), radial-gradient(ellipse 90% 70% at 50% 30%, #7d1526, #2a0610 60%, #0d0306); }
+.pe-bg .glow { background: radial-gradient(circle at 50% 50%, rgba(255,214,140,.35), transparent 60%); animation: peglow 6s ease-in-out infinite alternate; }
+@keyframes peglow { to { opacity: .6; transform: translateX(-50%) scale(1.08); } }
+.pe-stage { position: relative; }
+.pe-stage::before { content: ""; position: absolute; left: 50%; top: 40px; width: min(520px, 100%); height: 300px; transform: translateX(-50%); background: conic-gradient(from 180deg at 50% 0%, transparent 155deg, rgba(255,226,170,.22) 172deg, rgba(255,226,170,.32) 180deg, rgba(255,226,170,.22) 188deg, transparent 205deg); filter: blur(6px); pointer-events: none; }
+.pe-marquee { background: linear-gradient(#2a0b12, #14050a); box-shadow: 0 0 0 3px #b8892d, 0 0 30px rgba(255,190,80,.45), inset 0 0 18px rgba(255,170,60,.25); }
+.pe-marquee::before { animation: bulbs 1.2s steps(2) infinite; }
+@keyframes bulbs { 50% { border-color: #fff3c4; filter: drop-shadow(0 0 8px #ffd25a); } }
+.pe-duck { width: clamp(120px, 14vw, 200px); }
+.pe-bubble { background: #fffaf0; color: #2a1206; box-shadow: 0 10px 30px rgba(0,0,0,.4), 0 0 0 3px rgba(255,210,90,.5); font-weight: 600; }
+/* mostrador: tapa de madera, vitrina iluminada con golosinas, baldes de pochoclo y vaso */
+.pe-counter { height: auto !important; min-height: 96px; padding: 14px 16px 12px !important; gap: 12px !important; align-items: flex-end !important; justify-content: flex-start !important; border-radius: 4px 4px 14px 14px !important; background: linear-gradient(180deg, #7a1424, #4c0b16 60%, #2c050c) !important; box-shadow: 0 24px 40px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.12) !important; border-top: none !important; }
+.pe-counter::before { content: ""; position: absolute; left: -10px !important; right: -10px !important; top: -14px !important; height: 16px !important; border-radius: 8px 8px 3px 3px !important; background: linear-gradient(180deg, #d9a35a, #8a5a26) !important; box-shadow: 0 4px 8px rgba(0,0,0,.4) !important; }
+.pe-counter::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; border-radius: 0 0 14px 14px; background: repeating-linear-gradient(90deg, #ffd25a 0 6px, transparent 6px 18px); opacity: .5; }
+.pe-glass { flex: 1; min-width: 0; height: 70px; padding: 6px 8px; border-radius: 6px; display: flex; flex-direction: column; justify-content: space-around; background: linear-gradient(115deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 35%, rgba(255,255,255,.1) 60%, rgba(255,255,255,.02)), linear-gradient(180deg, #ffe9b8, #f2c97a); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), inset 0 0 18px rgba(255,200,100,.6), 0 0 20px rgba(255,200,100,.25); }
+.pe-shelf { display: flex; justify-content: space-around; gap: 4px; border-bottom: 2px solid rgba(120,70,20,.35); padding-bottom: 2px; }
+.pe-shelf i { width: 12px; height: 18px; border-radius: 3px; background: linear-gradient(90deg, rgba(255,255,255,.5), transparent 40%), var(--c); box-shadow: 0 2px 2px rgba(0,0,0,.25); }
+.pe-shelf.b i { width: 16px; height: 12px; border-radius: 50%; }
+.pe-bucket { position: relative; flex: none; width: 46px; height: 58px; margin-top: -40px; clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%); background: repeating-linear-gradient(90deg, #fff 0 9px, #e3122d 9px 18px); box-shadow: inset 0 -6px 10px rgba(0,0,0,.25); }
+.pe-bucket i { position: absolute; left: -6px; right: -6px; top: -22px; height: 30px; background: radial-gradient(circle at 20% 70%, #fff6d8 0 7px, transparent 8px), radial-gradient(circle at 45% 45%, #fff2c2 0 9px, transparent 10px), radial-gradient(circle at 72% 65%, #ffefb8 0 8px, transparent 9px), radial-gradient(circle at 88% 85%, #fff6d8 0 6px, transparent 7px), radial-gradient(circle at 35% 90%, #ffe9a8 0 7px, transparent 8px), radial-gradient(circle at 60% 20%, #fffbe8 0 6px, transparent 7px); }
+.pe-bucket { overflow: visible; clip-path: none; border-radius: 2px 2px 8px 8px; transform: perspective(60px) rotateX(-6deg); }
+.pe-bucket.sm { width: 36px; height: 46px; }
+.pe-soda { flex: none; width: 30px; height: 50px; margin-top: -30px; border-radius: 3px 3px 7px 7px; background: linear-gradient(90deg, rgba(255,255,255,.4), transparent 30%), linear-gradient(#1d6fe0, #0c3f8c); position: relative; }
+.pe-soda::before { content: ""; position: absolute; left: 13px; top: -22px; width: 4px; height: 26px; border-radius: 2px; background: repeating-linear-gradient(#fff 0 4px, #e3122d 4px 8px); transform: rotate(10deg); }
+.pe-candy, .pe-pop, .pe-machine, .pe-bell { display: none !important; }
+/* panel de preguntas: opciones como entradas de cine */
+.pe-panel { background: linear-gradient(180deg, rgba(30,12,16,.92), rgba(16,6,10,.95)); border: 1px solid rgba(255,210,120,.22); box-shadow: 0 30px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); }
+.pe-dots { align-items: center; }
+.pe-admit { font: 400 13px/1 var(--display); letter-spacing: 2px; color: #ffd25a; margin-right: 6px; padding: 4px 8px; border: 1px dashed rgba(255,210,90,.6); border-radius: 4px; }
+.pe-dots i { width: 12px; height: 12px; background: transparent; border: 2px solid rgba(255,255,255,.3); }
+.pe-dots i.done { background: #14050a; border-color: #ffd25a; box-shadow: inset 0 0 0 2px #ffd25a; }
+.pe-dots i.on { width: 12px; border-radius: 50%; background: #ffd25a; border-color: #ffd25a; box-shadow: 0 0 10px #ffd25a; }
+.pe-opt { position: relative; min-height: 58px; padding: 10px 14px 10px 10px; border-radius: 10px; color: #2a1206; background: linear-gradient(180deg, #fff4d6, #f4dca4); border: none; box-shadow: 0 6px 14px rgba(0,0,0,.35); transition: transform .15s, box-shadow .15s; }
+.pe-opt::before, .pe-opt::after { content: ""; position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #1a080d; transform: translateY(-50%); }
+.pe-opt::before { left: -7px; } .pe-opt::after { right: -7px; }
+.pe-opt:hover { transform: translateY(-2px) rotate(-.6deg); background: linear-gradient(180deg, #fff8e4, #f8e2ae); box-shadow: 0 12px 22px rgba(0,0,0,.45); }
+.pe-opt.on { background: linear-gradient(180deg, #ffd25a, #ffab2e); }
+.pe-oi { width: 38px; height: 38px; border-radius: 8px; color: #fff; background: linear-gradient(135deg, #c8102e, #7a0a1c); margin-right: 4px; box-shadow: 10px 0 0 -8px transparent; }
+.pe-ot { padding-left: 10px; border-left: 2px dashed rgba(120,60,20,.35); }
+.pe-ot b { font-size: 15px; color: #2a1206; }
+.pe-ot small { color: rgba(60,25,8,.7); }
+.pe-pick { background: linear-gradient(180deg, rgba(255,244,214,.08), rgba(255,255,255,.03)); border: 1px solid rgba(255,210,120,.2); }
+.pe-vhs { width: 92px; box-shadow: 0 8px 18px rgba(0,0,0,.5); }
+
+/* Pato elige en 3D */
+.pe3d { position: relative; min-height: clamp(300px, 46vh, 520px); border-radius: 22px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,210,120,.18); background: radial-gradient(ellipse at 50% 30%, #6a1222, #1a0509 70%); }
+.pe3d::before { display: none; }
+.pe3d-scene { position: absolute; inset: 0; }
+.pe3d-bubble { position: absolute; right: clamp(10px, 4%, 40px); top: clamp(12px, 8%, 50px); width: min(56%, 300px); z-index: 2; }
+.pe3d-bubble .pe-bubble { margin: 0; }
+.pe3d-bubble.thinking .pe-bubble { animation: duckthink .6s ease-in-out infinite; }
+/* Mi Casa: living en 3D de fondo, a pantalla completa y oscurecido abajo para que se lea todo */
+.phx-3d { position: fixed; inset: 0; z-index: 0; }
+.phx-3d::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10,6,12,0) 30%, rgba(10,6,12,.55) 60%, rgba(10,6,12,.85)); }
+.phx-bg { display: none; }
+@media (max-width: 860px) { .phx-stage { min-height: 300px; } .phx-3d::after { background: linear-gradient(180deg, rgba(10,6,12,0) 25%, rgba(10,6,12,.7) 42%, rgba(10,6,12,.9)); } }
+.phx .phx-stage { background: none !important; }
+.phx .phx-duck { visibility: hidden; }

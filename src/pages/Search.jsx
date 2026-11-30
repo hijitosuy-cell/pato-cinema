@@ -170,7 +170,6 @@ function Discover() {
   return (
     <>
       <Hero />
-      <nav className="nfx-jump" aria-label="Secciones de Buscar">{SECTIONS.map(([id, l, ic]) => <a key={id} href={`#/buscar`} onClick={(e) => { e.preventDefault(); document.getElementById('sec-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><Ico name={ic} size={15} /> {l}</a>)}</nav>
       <ContinueRow />
 
       <Sec id="top" title="Lo más visto" sub="Los Top 10 y lo último que llegó">

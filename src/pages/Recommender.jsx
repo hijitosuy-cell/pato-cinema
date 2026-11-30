@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Ico } from '../components/icons.jsx';
+import { Scene3D } from '../components/Scene3D.jsx';
 import { recommend, hasTmdb } from '../lib/catalog.js';
 import { Poster, toast } from '../components/ui.jsx';
 import { useStore, getState, toggleWatchlist } from '../lib/store.js';
@@ -93,26 +94,15 @@ export default function Recommender() {
       </header>
 
       <div className={'pe-body' + (res ? ' has-res' : '')}>
-        <section className="pe-stage">
-          <div className="pe-marquee"><span>PATO ELIGE</span></div>
-          <div className="pe-booth">
-            <div className="pe-duck">
-              <img src="mascot/pato-taquillero.webp" alt="Pato, el taquillero" className={loading ? 'thinking' : ''} />
-            </div>
-            <Bubble text={line} />
-          </div>
-          <div className="pe-counter">
-            <span className="pe-candy" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
-            <span className="pe-pop" /><span className="pe-pop" />
-            <span className="pe-machine" aria-hidden="true"><b>POPCORN</b><span /></span>
-            <span className="pe-bell"><Ico name="BellRing" size={15} /></span>
-          </div>
+        <section className="pe-stage pe3d">
+          <Scene3D kind="counter" duck="mascot/pato-taquillero.webp" className="pe3d-scene" />
+          <div className={'pe3d-bubble' + (loading ? ' thinking' : '')}><Bubble text={line} /></div>
         </section>
 
         <section className="pe-panel">
           {!res && !loading && cur && (
             <div className="pe-q" key={step}>
-              <div className="pe-dots" aria-hidden="true">{steps.map((_, i) => <i key={i} className={i < step ? 'done' : i === step ? 'on' : ''} />)}</div>
+              <div className="pe-dots" aria-hidden="true"><span className="pe-admit">ADMIT ONE</span>{steps.map((_, i) => <i key={i} className={i < step ? 'done' : i === step ? 'on' : ''} />)}</div>
               <div className={'pe-opts n' + cur.opts.length}>
                 {cur.opts.map((o) => (
                   <button key={o.k} className={'pe-opt' + (a[cur.key] === o.k ? ' on' : '')} onClick={() => choose(cur.key, o.k)}>
@@ -186,3 +176,4 @@ export async function providerIds(keys) {
   const d = await tmdb('/watch/providers/movie', { watch_region: region }, 24 * 7);
   return d.results.filter((p) => keys.some((k) => PLATFORMS.find((x) => x.key === k)?.match.test(p.provider_name))).map((p) => p.provider_id);
 }
+

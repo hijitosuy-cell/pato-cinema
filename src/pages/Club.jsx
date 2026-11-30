@@ -1,3 +1,4 @@
+import { Scene3D } from '../components/Scene3D.jsx';
 import { Ico } from '../components/icons.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore, deleteList, getState, toggleWatchlist, markWatched } from '../lib/store.js';
@@ -34,7 +35,7 @@ export default function Club({ tab = 'alquileres' }) {
     : last ? `La última que vimos fue «${last.item.title}». ¿Buscamos otra?` : 'Todo en orden por aquí. ¿Vamos al videoclub?';
   return (
     <div className="phx">
-      <div className="phx-bg" aria-hidden="true"><i className="phx-window" /><i className="phx-lamp" /><i className="phx-frame f1" /><i className="phx-frame f2" /><i className="phx-floor" /><i className="phx-rug" /></div>
+      <Scene3D kind="home" duck="mascot/pato-sillon.webp" posters={shelf.map((x) => x.poster).filter(Boolean).slice(0, 24)} className="phx-3d" />
       <header className="pe-top phx-top">
         <div className="pe-title"><b>Mi Casa</b><small>Socio nº {String(Object.keys(lib).length + 1000).padStart(5, '0')} · {watched.length} vistas · {pend.length} en casa</small></div>
         <a className="pe-ib" href="#/ajustes" aria-label="Ajustes" title="Ajustes"><Ico name="Settings" size={18} /></a>
