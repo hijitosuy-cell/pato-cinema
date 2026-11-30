@@ -28,6 +28,10 @@ function iaLang(d) {
   if (/eng|english|inglés/.test(l)) return 'en';
   return null;
 }
+// Contenido adulto: nada de desnudos, erotismo ni pornografía (en inglés y en español)
+const ADULT = /(\bsex|sexy|sexual|sexo\b|sexploit|\bnud(e|es|ity|ist|ism|ie|ies)\b|\bnaked|naturis|nudis|topless|desnud|er[oó]tic|erotica|porn|\bxxx|\badult(s)? only|\badult film|\bstag\b|stag film|burles|strip.?tease|stripper|\bpin.?ups?\b|playboy|penthouse|hentai|ecchi|lingerie|\bbikini|girlie|peep.?show|fetish|bondage|seduc|sensual|lujuria|\blust\b|harem|vixen|nympho|\bgo.?go\b|cabaret girls|hot girls|sinful|\bvice\b|\bbrothel|prostitu|kinky)/i;
+const ADULT_TERMS = 'sex OR sexy OR nude OR nudity OR nudist OR naked OR erotic OR erotica OR porn OR pornography OR adult OR stag OR burlesque OR striptease OR stripper OR pinup OR "pin-up" OR playboy OR hentai OR lingerie OR desnudo OR desnuda OR erotico OR sexploitation';
+export const isAdult = (text) => ADULT.test(String(text || ''));
 export function normIA(d) {
   return {
     id: `ia-${d.identifier}`, src: 'ia', iaId: d.identifier, type: 'movie',
@@ -35,7 +39,7 @@ export function normIA(d) {
     year: d.year ? +String(d.year).slice(0, 4) : null,
     poster: POSTERS[d.identifier] || `https://archive.org/download/${d.identifier}/__ia_thumb.jpg`,
     overview: stripHtml(Array.isArray(d.description) ? d.description[0] : d.description || ''),
-    downloads: d.downloads, free: true, lang: iaLang(d),
+    downloads: d.downloads, free: true, lang: iaLang(d), tags: [].concat(d.subject || []).join(' ').slice(0, 400),
   };
 }
 export const stripHtml = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -45,18 +49,19 @@ export async function iaList({ collection = 'feature_films', q = '', from, to, s
   // solo ítems que de verdad tienen el vídeo (algunos se vaciaron y solo queda la ficha)
   query += ' AND format:(h.264 OR MPEG4 OR "512Kb MPEG4" OR "h.264 IA" OR "Ogg Video" OR WebM)';
   if (q) query += ` AND (${q})`;
+  query += ` AND NOT subject:(${ADULT_TERMS}) AND NOT title:(${ADULT_TERMS}) AND NOT collection:(adultcdroms OR adult OR erotica OR stagfilms OR "pinups")`;
   if (from || to) query += ` AND year:[${from || 1880} TO ${to || 2100}]`;
   const params = new URLSearchParams({ q: query, rows: String(rows), page: String(page), output: 'json' });
   ['identifier', 'title', 'year', 'description', 'downloads', 'licenseurl', 'language', 'subject'].forEach((f) => params.append('fl[]', f));
   params.append('sort[]', sort);
   await postersReady;
-  return cached('ia5:' + params, 24 * 3, async () => (await getJSON(`${ADV}?${params}`)).response.docs.filter(pd)).then((docs) => docs.map(normIA).filter(legit));
+  return cached('ia6:' + params, 24 * 3, async () => (await getJSON(`${ADV}?${params}`)).response.docs.filter(pd)).then((docs) => docs.map(normIA).filter(legit));
 }
 // Fuera lo adulto y lo que parece una copia ripeada (DVD, Blu-ray, YouTube…): solo dominio público de verdad
 const RIP = /(dvd.?rip|tv.?rip|web.?rip|blu.?ray|bdrip|rarbg|\b(1080|720|540|480)p\b|y-?2-?mate|yt-?1s|laserdisc|\biso\b|lat-mx|x264|audio latino|doblaje)/i;
 // dominio público: de 1965 o antes, o con licencia libre declarada
 const pd = (d) => /creativecommons|publicdomain/i.test(String(d.licenseurl || '')) || ((+String(d.year || '').slice(0, 4)) > 0 && +String(d.year).slice(0, 4) <= 1965);
-const legit = (d) => !/\b(sex|sexy|nude|nudist|erotic|porn)\b/i.test(d.title || '') && !RIP.test(d.title || '') && !RIP.test(d.iaId || '');
+const legit = (d) => !isAdult([d.title, d.overview, d.tags, d.iaId].join(' ')) && !RIP.test(d.title || '') && !RIP.test(d.iaId || '');
 
 /** Busca la copia libre de ESA obra (no una parecida): mismo título, mismo año y que sea de dominio
  *  público o con licencia libre. Así «Seven» (1995) no abre cualquier vídeo que se llame «Seven». */

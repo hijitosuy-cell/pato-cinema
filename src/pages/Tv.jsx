@@ -76,6 +76,8 @@ function TvSet({ channels }) {
       // YouTube: se incrusta en la pantalla y arranca en el minuto que se está «emitiendo»
       v.pause(); v.removeAttribute('src'); v.load();
       setYt({ id: a.it.yt, start: Math.floor(a.offset), k: Date.now() });
+      // los celulares no dejan arrancar con sonido: arranca sin sonido y con un toque se activa
+      if (!window.__ptvGesture) setNeedTap(true);
       const s = setTimeout(() => setStatic(false), 1100);
       const end = setTimeout(() => setProg((x) => x + 1), Math.max(1000, (a.it.dur - a.offset) * 1000 + 800));
       return () => { clearTimeout(s); clearTimeout(end); };
@@ -118,7 +120,7 @@ function TvSet({ channels }) {
   useEffect(() => () => pre.current.forEach((v) => { v.removeAttribute('src'); v.load(); }), []);
   // sonido del reproductor de YouTube (silencio, volumen) por la API de mensajes
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
-  useEffect(() => { if (!yt) return; const t = setTimeout(() => { ytCmd(muted ? 'mute' : 'unMute'); ytCmd('setVolume', [Math.round(vol * 100)]); }, 1500); return () => clearTimeout(t); }, [yt, muted, vol]);
+  useEffect(() => { if (!yt) return; const t = setTimeout(() => { ytCmd(muted || !window.__ptvGesture ? 'mute' : 'unMute'); ytCmd('playVideo'); ytCmd('setVolume', [Math.round(vol * 100)]); }, 1500); return () => clearTimeout(t); }, [yt, muted, vol]);
   useEffect(() => { const v = vref.current; if (v) { v.muted = muted; v.volume = vol; } }, [muted, vol]);
   useEffect(() => { const t = setInterval(() => { setAir(onAir(ch, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ci]);
 
@@ -183,7 +185,7 @@ function TvSet({ channels }) {
     if (el?.requestFullscreen) { try { await el.requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(() => {}); return; } catch {} }
     vref.current?.webkitEnterFullscreen?.(); // iPhone: pantalla completa nativa del vídeo
   };
-  const unmute = () => { setMuted(false); setNeedTap(false); if (yt) { ytCmd('unMute'); ytCmd('playVideo'); } else vref.current?.play().catch(() => {}); };
+  const unmute = () => { window.__ptvGesture = true; setMuted(false); setNeedTap(false); if (yt) { ytCmd('unMute'); ytCmd('playVideo'); } else vref.current?.play().catch(() => {}); };
   const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted) unmute(); showOsd(); };
 
   const mins = air ? Math.floor(air.offset / 60) : 0;
@@ -208,7 +210,7 @@ function TvSet({ channels }) {
                 onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
                 onTouchEnd={(e) => { const s0 = swipe.current; if (!s0) return; const t = e.changedTouches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; swipe.current = null; if (Math.max(Math.abs(dx), Math.abs(dy)) > 50) tune(ci + ((Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0) ? 1 : -1)); }}>
                 {yt && <iframe key={yt.k} ref={ytRef} className="crt-yt" title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media"
-                  src={`https://www.youtube-nocookie.com/embed/${yt.id}?autoplay=1&start=${yt.start}&controls=0&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&enablejsapi=1&mute=${muted || needTap ? 1 : 0}&origin=${encodeURIComponent(location.origin)}`} />}
+                  src={`https://www.youtube-nocookie.com/embed/${yt.id}?autoplay=1&start=${yt.start}&controls=0&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}`} />}
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
                 <div className="crt-lines" /><div className="crt-glare" />
