@@ -33,6 +33,31 @@ export default function PatoAssistant() {
     const reply = (m) => { setMsg(m); if (voice) say(m); };
     for (const [re, key, label] of MOODS) if (re.test(t) && !/\bver\b .{3,}/.test(t.replace(/algo para .*/, ''))) { reply(`${label}: acá tenés una selección.`); go(`#/buscar?k=mood&v=${key}`); setOpen(false); return; }
     for (const [re, href, label] of PLACES) if (re.test(t) && t.split(' ').length <= 6) { reply(`${label}.`); go(href); setOpen(false); return; }
+    // «estilo Jim Carrey», «como Volver al futuro», «parecida a Shrek», «algo de Tarantino»
+    const like = t.match(/\b(?:estilo|tipo|como|parecid[ao]s?\s+a|similar(?:es)?\s+a|onda|al estilo de|del estilo de|de|con)\s+(.{3,})$/);
+    if (like && /(estilo|tipo|como|parecid|similar|onda|algo de|alguna de|algo con|alguna con|peliculas? de|peliculas? con|series? de|series? con)/.test(t)) {
+      const who = like[1].replace(/\b(el|la|los|las|un|una|por favor|pato)\b/g, ' ').replace(/\s+/g, ' ').trim();
+      setBusy(true); reply(`Busco cosas al estilo de «${who}»…`);
+      try {
+        const { search } = await import('../lib/catalog.js');
+        const r = (await search(who)) || [];
+        const person = r.find((x) => x.kind === 'person' && norm(x.name).includes(norm(who).split(' ').slice(-1)[0]));
+        const work = r.find((x) => x.kind !== 'person');
+        if (person) {
+          const role = person.dept === 'Directing' ? 'director' : 'actor';
+          reply(`¡Buena elección! Te armé todo lo de ${person.name}: sus películas y series, ordenadas por popularidad. Si querés algo parecido, abrí cualquiera y mirá «Si te gustó esta…».`);
+          setRes([{ href: `#/buscar?k=${role}&v=${encodeURIComponent(person.name)}`, label: `Todo de ${person.name}`, sub: role === 'director' ? 'Su filmografía como director' : 'Sus películas y series', img: person.photo },
+            { href: `#/persona/${encodeURIComponent(person.id)}`, label: `Quién es ${person.name}`, sub: 'Biografía, premios y fotos', img: person.photo },
+            ...r.filter((x) => x.kind !== 'person').slice(0, 4).map((w) => ({ href: itemWork(w), label: w.title, sub: [w.type === 'tv' ? 'Serie' : 'Película', w.year].filter(Boolean).join(' · '), img: w.poster }))]);
+          return;
+        }
+        if (work) {
+          reply(`Si te gustó «${work.title}», en su ficha tenés «Si te gustó esta…» con las más parecidas, y su saga si tiene.`);
+          setRes([{ href: itemWork(work), label: `Parecidas a ${work.title}`, sub: 'Abrir la ficha y ver recomendaciones', img: work.poster }]);
+          return;
+        }
+      } finally { setBusy(false); }
+    }
     const words = t.replace(/\b(quiero|ver|mirar|pone|poneme|pon|busca|buscame|buscar|la|el|los|las|de|una|un|pelicula|serie|corto|por favor|pato)\b/g, ' ').replace(/\s+/g, ' ').trim() || t;
     setBusy(true); reply(`Busco «${words}»…`);
     try {

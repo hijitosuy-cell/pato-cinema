@@ -131,6 +131,25 @@ export async function pageImages(lang, titles, size = 400) {
   });
 }
 
+// Argumento de la obra: el apartado «Argumento / Sinopsis / Trama» (o «Plot») del artículo de Wikipedia
+export async function wikiPlot(lang, title) {
+  if (!title) return null;
+  return cached(`wpplot2:${lang}:${title}`, 24 * 14, async () => {
+    const base = `https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&redirects=1`;
+    const d = await getJSON(`${base}&action=parse&prop=sections&page=${encodeURIComponent(title)}`);
+    const secs = d.parse?.sections || [];
+    const re = lang === 'es' ? /^(argumento|sinopsis|trama|historia|resumen|premisa|desarrollo de la trama)/i : /^(plot|synopsis|premise|story|summary|plot summary)/i;
+    const sec = secs.find((s) => re.test(String(s.line).replace(/<[^>]+>/g, '').trim()));
+    if (!sec) return null;
+    const t = await getJSON(`${base}&action=parse&prop=text&disabletoc=1&section=${sec.index}&page=${encodeURIComponent(title)}`);
+    const html = t.parse?.text?.['*'] || '';
+    const div = document.createElement('div'); div.innerHTML = html;
+    div.querySelectorAll('sup, .mw-editsection, table, style, .hatnote, .reference, h2, h3, h4, .noprint, figure').forEach((e) => e.remove());
+    const paras = [...div.querySelectorAll('p')].map((p) => p.textContent.replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim()).filter((p) => p.length > 40);
+    const txt = paras.join('\n\n');
+    return txt.length > 80 ? txt.slice(0, 2600) : null;
+  });
+}
 export async function wikiExtract(lang, title) {
   if (!title) return null;
   return cached(`wpx:${lang}:${title}`, 24 * 14, async () => {

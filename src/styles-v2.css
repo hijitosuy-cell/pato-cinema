@@ -1456,3 +1456,16 @@ html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(2
   .nfx-sheet-grid { display: flex; }
 }
 body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
+/* «Ver más»: siempre centrado, también en el celular */
+@media (max-width: 640px) {
+  .nfx-modal { align-items: center !important; padding: 16px !important; }
+  .nfx-sheet { border-radius: 22px !important; max-height: 72vh; padding: 14px 14px 16px !important; }
+  .nfx-sheet::before { display: none; }
+}
+
+/* Sinopsis: la historia (argumento) y, aparte, los datos de la obra */
+.plot-h { margin: 0 0 6px; font-size: 13px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: var(--beak); }
+.plot-h + p { margin-top: 0; }
+.plot-txt { font-size: 16px; line-height: 1.55; color: rgba(245,243,255,.92); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 6px; }
+.plot-txt.open { display: block; }
+.plot-txt + .link { margin-bottom: 14px; display: inline-block; }

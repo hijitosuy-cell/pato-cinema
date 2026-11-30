@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getWork, wdExtras, freeMatches, seasonEpisodes, seasonsFor, saga, hasTmdb, providersFor, spanishIndex, wikiTitles, deepLinks } from '../lib/catalog.js';
 import { fallbackOverview, englishReviews } from '../lib/tmdb.js';
 import { toSpanish } from '../lib/subs.js';
+import { wikiPlot } from '../lib/wikidata.js';
 import { triviaFor, wdFacts, episodeArticle, wikiTrivia } from '../lib/trivia.js';
 import { useStore, toggleWatchlist, markWatched, rate, saveReview, addSource, removeSource, toggleInList, createList } from '../lib/store.js';
 import { LegalLinks, Icon, Poster, PersonCard, Score, Stars, Loader, useAsync, Row, Modal, toast, fmtMoney, fmtRuntime, Lazy } from '../components/ui.jsx';
@@ -39,6 +40,14 @@ function WorkView({ w }) {
   const isEn = w.overviewLang === 'en' || w.src === 'tvm' && w.overviewLang !== 'es' || (w.src === 'tmdb' && !w.overview && !!enOverview.data) || w.src === 'ia' || (!w.overview && x.overviewLang === 'en');
   const esOverview = useAsync(() => (isEn && rawOverview ? toSpanish(rawOverview.slice(0, 1500)) : Promise.resolve(null)), [w.id, rawOverview]);
   const overview = esOverview.data || rawOverview;
+  // la historia de verdad: el argumento de Wikipedia (en español; si no hay, el inglés traducido)
+  const plot = useAsync(async () => {
+    const t = await wikiTitles(w, x).catch(() => ({}));
+    const es = await wikiPlot('es', t.esWiki).catch(() => null); if (es) return es;
+    const en = await wikiPlot('en', t.enWiki).catch(() => null); if (!en) return null;
+    return (await toSpanish(en.slice(0, 2000))) || null;
+  }, [w.id, x.wdId]);
+  const [plotOpen, setPlotOpen] = useState(false);
   const awards = x.awards || []; const noms = x.nominations || [];
   const prog = entry.progress?.d ? entry.progress.t / entry.progress.d : 0;
   const canPlay = w.free || sources.length > 0;
@@ -113,7 +122,7 @@ function WorkView({ w }) {
           <div className="stack">
             <div className="glass panel">
               <h3 className="h2" style={{ fontSize: 26 }}>Sinopsis</h3>
-              <p style={{ fontSize: 16, color: 'rgba(245,243,255,.88)', whiteSpace: 'pre-line' }}>{overview || 'Sin sinopsis disponible todavía.'}</p>
+              {plot.data ? <><h4 className="plot-h">De qué se trata</h4><p className={'plot-txt' + (plotOpen ? ' open' : '')}>{plot.data}</p>{plot.data.length > 420 && <button className="link" onClick={() => setPlotOpen(!plotOpen)}>{plotOpen ? 'Mostrar menos' : 'Leer la historia completa'}</button>}{overview && <><h4 className="plot-h">Sobre la obra</h4><p style={{ fontSize: 15, color: 'rgba(245,243,255,.75)', whiteSpace: 'pre-line' }}>{overview}</p></>}</> : <p style={{ fontSize: 16, color: 'rgba(245,243,255,.88)', whiteSpace: 'pre-line' }}>{overview || (plot.loading ? 'Buscando la sinopsis…' : 'Sin sinopsis disponible todavía.')}</p>}
               {esOverview.data ? <div className="faint" style={{ fontSize: 12 }}>Sinopsis traducida al español automáticamente.</div> : isEn && rawOverview && !esOverview.loading ? <div className="faint" style={{ fontSize: 12 }}>Sinopsis original en inglés (este navegador no la puede traducir).</div> : null}
               {x.wikiUrl && <a className="link" href={x.wikiUrl} target="_blank" rel="noreferrer">Leer más en Wikipedia ↗</a>}
             </div>
