@@ -9,7 +9,7 @@ import { wikiPlot } from '../lib/wikidata.js';
 import { triviaFor, wdFacts, episodeArticle, wikiTrivia } from '../lib/trivia.js';
 import { useStore, toggleWatchlist, markWatched, rate, saveReview, addSource, removeSource, toggleInList, createList } from '../lib/store.js';
 import { LegalLinks, Icon, Poster, PersonCard, Score, Stars, Loader, useAsync, Row, Modal, toast, fmtMoney, fmtRuntime, Lazy } from '../components/ui.jsx';
-import { back, playPath, workPath, go } from '../lib/router.js';
+import { back, playPath, workPath, go, replace } from '../lib/router.js';
 import { roomPath, COUNTRIES, LANGUAGES, GENRES as G2 } from '../data/rooms.js';
 import { saga as sagaOf } from '../lib/catalog.js';
 import { PLATFORMS, platformFor } from '../lib/platforms.js';
@@ -17,7 +17,7 @@ import { PLATFORMS, platformFor } from '../lib/platforms.js';
 export default function Work({ id }) {
   const { data: w, loading, error } = useAsync(() => getWork(id), [id]);
   // Si viene de Wikidata y hay TMDB con id, saltar a la ficha TMDB (más rica)
-  useEffect(() => { if (w && w.src === 'wd' && w.tmdbId && hasTmdb()) go(workPath(`tm-${w.type}-${w.tmdbId}`)); }, [w]);
+  useEffect(() => { if (w && w.src === 'wd' && w.tmdbId && hasTmdb()) replace(workPath(`tm-${w.type}-${w.tmdbId}`)); }, [w]);
   if (loading) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}><Loader text="Sacando la cinta de la estantería…" /></div>;
   if (error || !w) return <div className="empty"><div className="big"><Ico name="Video" size={48} /></div><h2 className="h2">No pude abrir esta ficha</h2><p>{String(error?.message || '')}</p><button className="btn" onClick={() => back()}>Volver</button></div>;
   return <WorkView w={w} key={id} />;
@@ -533,10 +533,12 @@ function WorkBg({ src }) {
   const [wide, setWide] = React.useState(null);
   React.useEffect(() => {
     setWide(null); if (!src) return;
-    const im = new Image(); im.onload = () => setWide(im.naturalWidth / im.naturalHeight > 1.4 && im.naturalWidth >= 900); im.onerror = () => setWide(false); im.src = src;
+    const im = new Image(); im.onload = () => { const r = im.naturalWidth / im.naturalHeight; setWide(r > 1.4 && im.naturalWidth >= 900 ? r : false); }; im.onerror = () => setWide(false); im.src = src;
   }, [src]);
   if (!src || wide === null) return <div className="bg" />;
-  return <div className={'bg' + (wide ? '' : ' soft')} style={{ backgroundImage: `url(${src})` }} />;
+  if (!wide) return <div className="bg soft" style={{ backgroundImage: `url(${src})` }} />;
+  // Fotograma apaisado: entero (sin recortar), sobre la misma imagen desenfocada de relleno
+  return <><div className="bg soft" style={{ backgroundImage: `url(${src})` }} /><div className="bg whole" style={{ backgroundImage: `url(${src})`, aspectRatio: String(wide) }} /></>;
 }
 
 // Galería: carteles, fotogramas y fotos del rodaje de los artículos de Wikipedia (español e inglés) y Wikimedia Commons

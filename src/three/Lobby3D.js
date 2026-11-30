@@ -392,15 +392,16 @@ export class Lobby3D {
     if (this.entering) {
       const E = this.entering, gd = E.b.g.userData; E.t = Math.min(1, E.t + dt * 0.72);
       const cl = (v) => Math.max(0, Math.min(1, v)), sm = (v) => v * v * (3 - 2 * v);
-      // 1) el picaporte cede (un empujoncito), 2) las hojas se abren con un leve rebote, 3) la cámara cruza
+      // 1) el picaporte cede (un empujoncito), 2) las hojas se abren con un leve rebote, 3) la luz de adentro envuelve todo
       const op = cl((E.t - 0.1) / 0.5), c1 = 1.25, c3 = c1 + 1, back = op ? 1 + c3 * (op - 1) ** 3 + c1 * (op - 1) ** 2 : 0;
       const nudge = E.t < 0.1 ? Math.sin((E.t / 0.1) * Math.PI) * 0.05 : 0;
       (gd.pivots || []).forEach(({ pv, sd }) => { pv.rotation.y = -sd * (back * 1.62 + nudge); });
       if (gd.glow) gd.glow.material.color.setScalar(1 + 1.8 * sm(op));
       if (gd.back) gd.back.intensity = 16 * sm(op);
       if (gd.dust) { gd.dust.material.opacity = 0.85 * sm(op); gd.dust.rotation.y = t * 0.05; gd.dust.position.y = Math.sin(t * 0.8) * 0.03; }
-      const e = sm(cl((E.t - 0.32) / 0.68)); fovK = e;
-      const wp = E.b.g.getWorldPosition(new THREE.Vector3()); pos = pos.lerp(wp.multiplyScalar(0.97).setY(1.6 + Math.sin(E.t * 9) * 0.015 * e), e);
+      // sin zoom: la cámara apenas se acerca (sin pixelar la puerta) y la luz de la sala llena la pantalla
+      const e = sm(cl((E.t - 0.3) / 0.7));
+      const wp = E.b.g.getWorldPosition(new THREE.Vector3()); pos = pos.lerp(wp.setY(pos.y), e * 0.12);
     }
     if (this._fov0 == null || !this.entering) this._fov0 = this.camera.fov;
     const fv = this._fov0 - fovK * 12; if (Math.abs(this.camera.fov - fv) > 0.01) { this.camera.fov = fv; this.camera.updateProjectionMatrix(); }

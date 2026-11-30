@@ -9,6 +9,8 @@ export function useRoute() {
 }
 export function go(to) { if (location.hash !== to) location.hash = to; }
 let inApp = 0; addEventListener('hashchange', () => { inApp++; });
+// Cambia de ruta sin dejar un paso en el historial (redirecciones): así «Volver» no rebota a la misma ficha
+export function replace(to) { if (location.hash === to) return; inApp--; location.replace(location.href.split('#')[0] + to); }
 export function back(fallback = '#/') { if (inApp > 0) { inApp -= 2; history.back(); } else go(fallback); }
 
 export const workPath = (id) => `#/obra/${encodeURIComponent(id)}`;
