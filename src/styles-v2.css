@@ -1602,3 +1602,16 @@ body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
 @media (min-width: 861px) { .phx .phx-bubble { max-width: 320px; } }
 @media (max-width: 860px) { .phx .phx-bubble { top: 64px; right: auto; left: 47%; width: 49%; } }
 @media (min-width: 900px) { .pe3d { min-height: min(64vh, 600px); } }
+
+/* Pato elige: la escena 3D ocupa toda la pantalla (sin recuadro); arriba van el globo y las preguntas */
+.pe3d { position: static; overflow: visible; border-radius: 0; box-shadow: none; background: none; min-height: 0; }
+.pe3d-scene { position: fixed; inset: 0; z-index: 0; }
+.pe-bg { display: none; }
+.pe-top, .pe-body { position: relative; z-index: 1; }
+.pe-stage.pe3d { min-height: 40vh; }
+.pe3d-bubble { position: absolute; }
+@media (min-width: 900px) { .pe-stage.pe3d { min-height: 70vh; } .pe3d-bubble { left: 36%; right: auto; top: 18%; width: 260px; } }
+@media (max-width: 899px) { .pe-stage.pe3d { position: relative; min-height: 42vh; } .pe3d-bubble { right: 4px; top: 4px; width: 52%; } }
+.pe-stage.pe3d { position: relative; }
+@media (min-width: 861px) { .phx .phx-bubble { position: fixed; left: 23.5vw; top: 38vh; width: 250px; margin: 0; z-index: 2; } }
+@media (max-width: 899px) { .pe3d-bubble { top: 92px; right: 6px; width: 46%; } .pe3d-bubble .pe-bubble { font-size: 13px; padding: 9px 12px; } }

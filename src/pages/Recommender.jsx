@@ -95,7 +95,7 @@ export default function Recommender() {
 
       <div className={'pe-body' + (res ? ' has-res' : '')}>
         <section className="pe-stage pe3d">
-          <Scene3D kind="counter" duck="mascot/pato-taquillero.webp" className="pe3d-scene" />
+          <Scene3D kind="counter" duck="mascot/pato-taquillero.webp" className="pe3d-scene" frame={{ pc: [0.3, 0.52], phone: [0.5, 0.25] }} />
           <div className={'pe3d-bubble' + (loading ? ' thinking' : '')}><Bubble text={line} /></div>
         </section>
 

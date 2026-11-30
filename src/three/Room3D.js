@@ -7,8 +7,8 @@ const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = 
 const VHS_T = ['Casablanca', 'Metrópolis', 'Nosferatu', 'Tiempos modernos', 'El chico', 'King Kong', 'Drácula', 'Frankenstein', 'La diligencia', 'El maquinista', 'Luces de la ciudad', 'El gran dictador', 'Psicosis', 'Vértigo', 'Rebecca', 'Laura', 'Gilda', 'Sabrina', 'Charada', 'El halcón maltés', 'Fantasía', 'Pinocho', 'Dumbo', 'Bambi'];
 
 export class Room3D {
-  constructor(el, { kind = 'counter', duck, posters = [] } = {}) {
-    this.el = el; this.kind = kind; this.disp = []; this.anims = [];
+  constructor(el, { kind = 'counter', duck, posters = [], frame } = {}) {
+    this.el = el; this.kind = kind; this.frame = frame; this.disp = []; this.anims = [];
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }));
     r.setPixelRatio(Math.min(devicePixelRatio, 1.75)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -135,16 +135,28 @@ export class Room3D {
     this.popcorn(S, 0.1, 0.76, -0.2, 0.15, 28);
     S.add(new THREE.HemisphereLight('#d8c4ff', '#4a2a14', 1.1)); const fill = new THREE.SpotLight('#ffd9b0', 40, 14, 0.7, 0.6, 1.4); fill.position.set(1, 5, 4); fill.target.position.set(0.5, 1.5, -1); S.add(fill, fill.target);
   }
-  resize() { const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.fov = w / h < 0.8 ? 58 : w / h < 1.2 ? 48 : 40; this.camera.updateProjectionMatrix();
-    // en pantallas angostas la cámara se aleja y sube un poco para que entren el cartel y el mostrador
-    const tall = w / h < 1.25; this.base = new THREE.Vector3(0, tall ? 2.05 : 1.75, (this.kind === 'counter' ? 5.2 : 5.6) + (tall ? 1.3 : 0)); this.look.y = this.kind === 'counter' ? (tall ? 2.05 : 1.6) : 1.5;
-    // Mi Casa en el celular: la sala ocupa solo la franja de arriba (abajo van los botones)
-    if (this.kind === 'home' && w / h < 0.8) { this.base.set(0.95, 2.7, 9.8); this.look.set(0.95, -0.2, 0); } }
+  // Encuadre: la escena entera (sin cortes) en la parte de la pantalla que le toca.
+  // frame = { pc: [fx, fy], phone: [fx, fy] } → dónde queda el centro de la escena (0..1 del ancho y del alto).
+  resize() {
+    const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.renderer.setSize(w, h, false);
+    const phone = w / h < 1.05; const [fx, fy] = (this.frame && (phone ? this.frame.phone : this.frame.pc)) || [0.5, 0.5];
+    const F = this.kind === 'counter' ? { x: 0.15, y: 2.05, hw: 2.75, hh: 2.25 } : { x: 0.75, y: 1.55, hw: 2.45, hh: 1.75 };
+    // imagen virtual más grande, con el centro de la escena donde queremos; mostramos solo nuestro recorte
+    const fullW = 2 * Math.max(fx, 1 - fx) * w, fullH = 2 * Math.max(fy, 1 - fy) * h;
+    const offX = fullW / 2 - fx * w, offY = fullH / 2 - fy * h;
+    const fov = 40, t = Math.tan((fov * Math.PI) / 360);
+    // distancia para que entre todo: el lado más corto disponible alrededor del centro manda
+    const pxW = Math.min(fx, 1 - fx) * w * 0.94, pxH = Math.min(fy, 1 - fy) * h * 0.94;
+    const dist = Math.max(4.6, (F.hw * fullH) / (2 * t * pxW), (F.hh * fullH) / (2 * t * pxH));
+    this.camera.fov = fov; this.camera.aspect = fullW / fullH; this.camera.setViewOffset(fullW, fullH, offX, offY, w, h); this.camera.updateProjectionMatrix();
+    this.look = new THREE.Vector3(F.x, F.y, 0); this.base = new THREE.Vector3(F.x, F.y + dist * 0.08, dist);
+    this.amp = dist * 0.06; if (this.scene.fog) { this.scene.fog.near = dist + 3; this.scene.fog.far = dist + 14; }
+  }
   loop() {
     this.raf = requestAnimationFrame(this.loop); if (document.hidden) return;
     const t = this.clock.getElapsedTime();
     this.anims.forEach((f) => f(t));
-    const b = this.base; this.camera.position.x += (b.x + this.ptr.x * 0.45 + Math.sin(t * 0.25) * 0.15 - this.camera.position.x) * 0.04; this.camera.position.y += (b.y - this.ptr.y * 0.2 - this.camera.position.y) * 0.04;
+    const b = this.base; const A = this.amp || 0.3; this.camera.position.x += (b.x + this.ptr.x * A + Math.sin(t * 0.25) * A * 0.3 - this.camera.position.x) * 0.04; this.camera.position.y += (b.y - this.ptr.y * A * 0.4 - this.camera.position.y) * 0.04; this.camera.position.z = b.z;
     this.camera.lookAt(this.look); this.renderer.render(this.scene, this.camera);
   }
   dispose() { cancelAnimationFrame(this.raf); removeEventListener('pointermove', this.onMove); this.ro.disconnect(); this.disp.forEach((d) => d.dispose?.()); this.renderer.dispose(); this.renderer.forceContextLoss?.(); this.renderer.domElement.remove(); }
