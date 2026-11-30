@@ -391,7 +391,7 @@ function PlayerView({ work, ep, forId, take }) {
       <div className="nf-ui">
         <div className="nf-top">
           <button className="nf-btn" onClick={(e) => { e.stopPropagation(); persist(); if (document.fullscreenElement) document.exitFullscreen(); back(workPath(work.id)); }} aria-label="Salir"><Ico name="ArrowLeft" size={26} /></button>
-          <div className="nf-title"><b>{work.title}</b>{ep && <span>{epLabel}{eps.data?.cur?.title ? ` · ${eps.data.cur.title}` : ''}</span>}{!ep && src && <span>{src.label}{offline ? ' · sin conexión' : ''}</span>}</div>
+          <div className="nf-title"><b>{work.title}</b>{ep && <span>{work.year ? `${work.year} · ` : ''}{epLabel}{eps.data?.cur?.title ? ` · ${eps.data.cur.title}` : ''}</span>}{!ep && <span>{[work.year, work.type === 'tv' ? 'Serie' : (work.runtime && work.runtime < 45) || work.short ? 'Corto' : 'Película', work.runtime ? `${work.runtime} min` : null, work.directors?.[0]?.name ? `de ${work.directors[0].name}` : null, src?.label, offline ? 'sin conexión' : null].filter(Boolean).join(' · ')}</span>}</div>
           {(dlSrc || home) && <button className={'nf-btn' + (home ? ' on' : '')} title={home ? 'Ya está en casa: se ve sin internet' : 'Llevar a casa (ver sin internet)'} aria-label="Llevar a casa" onClick={(e) => { e.stopPropagation(); doDownload(); }}><Ico name={home ? 'CheckCircle2' : 'HardDriveDownload'} size={22} /></button>}
           <label className="nf-btn" title="Abrir un archivo" onClick={(e) => e.stopPropagation()}><Ico name="FolderOpen" size={22} /><input type="file" accept="video/*,.mkv" hidden onChange={(e) => pickLocal(e.target.files[0])} /></label>
         </div>

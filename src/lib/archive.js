@@ -99,12 +99,14 @@ export async function iaFiles(identifier) {
   return { videos, subs, title: meta.title, description: stripHtml(meta.description), year: meta.year || meta.date?.slice(0, 4), runtime: meta.runtime, license: meta.licenseurl };
 }
 function score(f) {
+  // Mejor calidad primero (720p > 480p > 240p); si falla, el reproductor prueba el siguiente
   let s = 0;
-  if (/h\.264/i.test(f.format || '')) s += 50;
-  if (/\.mp4$/i.test(f.name)) s += 20;
-  if (/512kb/i.test(f.name)) s -= 5;
-  // Mejor 480–720p: arranca rápido y se ve bien; 1080p pesa mucho y tarda en empezar
-  const h = f.height || 480; s += h > 720 ? 8 - (h - 720) / 60 : h / 40;
-  if (f.size > 2.5e9) s -= 10;
+  const fmt = f.format || '';
+  if (/h\.264/i.test(fmt)) s += 40; else if (/^MPEG4$/i.test(fmt)) s += 30; else if (/webm/i.test(f.name)) s += 15;
+  if (/\.mp4$/i.test(f.name)) s += 10;
+  if (/512kb/i.test(f.name + fmt)) s -= 40;
+  const h = f.height || (/512kb/i.test(f.name + fmt) ? 240 : 480);
+  s += h >= 700 && h <= 1100 ? 25 : h >= 400 && h < 700 ? 15 : h > 1100 ? 6 : -10;
+  if (f.size > 4e9) s -= 12;
   return s;
 }

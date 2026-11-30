@@ -91,7 +91,7 @@ async function details(ids) {
 
 // Portadas ya conocidas en las demás salas pregeneradas
 const known = new Map();
-for (const k of fs.readdirSync('public/seed')) for (const f of fs.readdirSync(`public/seed/${k}`)) {
+for (const k of fs.readdirSync('public/seed').filter((d) => fs.statSync(`public/seed/${d}`).isDirectory())) for (const f of fs.readdirSync(`public/seed/${k}`)) {
   try { for (const x of JSON.parse(fs.readFileSync(`public/seed/${k}/${f}`, 'utf8'))) if (x.wdId && x.poster && !known.has(x.wdId)) known.set(x.wdId, x.poster); } catch {}
 }
 const commons = (u) => (u && !/\.(svg|tiff?|pdf|djvu)$/i.test(decodeURIComponent(u)) ? directCommons(u.replace(/^http:/, 'https:') + '?width=500') : null);
@@ -141,7 +141,7 @@ async function buildRoom(kind, room) {
 }
 
 const [onlyKind, onlyKey] = process.argv.slice(2);
-for (const [kind, list] of [['holiday', R.HOLIDAYS], ['belief', R.BELIEFS]]) {
+for (const [kind, list] of [['holiday', R.HOLIDAYS], ['belief', R.BELIEFS], ['job', R.JOBS]]) {
   if (onlyKind && onlyKind !== kind) continue;
   for (const room of list) {
     if (onlyKey && onlyKey !== room.key) continue;

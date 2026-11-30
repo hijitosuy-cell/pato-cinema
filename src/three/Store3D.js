@@ -20,6 +20,7 @@ const EYE = 1.6;
 
 export class Store3D {
   constructor(container, opts) {
+    this.o0 = arguments[1]; arguments[1]?.playable?.().then((set) => { this.playable = set; });
     if (import.meta.env.DEV) window.__s3 = this;
     this.c = container; this.o = opts;
     this.theme = opts.theme; this.units = opts.units; this.mode = opts.mode || 'store';
@@ -387,10 +388,26 @@ export class Store3D {
     const g = x.createLinearGradient(px, py, px + cw, py + ch); g.addColorStop(0, 'rgba(255,255,255,.24)'); g.addColorStop(0.32, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.08)');
     x.fillStyle = g; x.beginPath(); x.roundRect(px - 2, py - 2, cw + 4, ch + 4, r); x.fill();
     x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1.5; x.stroke();
-    // pegatina de alquiler en algunas cintas
-    if (sticker && it && hashN(it.id) % 4 === 0) { x.fillStyle = ['#ff3b30', '#ffcc00', '#34c759', '#ff9f0a'][hashN(it.title || '') % 4]; x.beginPath(); x.arc(px + cw - 15, py + bh + 16, 12, 0, 7); x.fill(); x.fillStyle = '#111'; x.font = '700 9px Inter'; x.textAlign = 'center'; x.fillText(hashN(it.id) % 3 ? '3 DÍAS' : 'NUEVA', px + cw - 15, py + bh + 17); }
+    // etiquetas en el estuche, antes de abrirlo: si se ve aquí mismo, si está en español o con subtítulos
+    if (sticker && it) {
+      const tags = [];
+      if (this.canPlay(it)) tags.push(['▶ VER YA', '#22c55e', '#06210f']);
+      if (it.es === true || it.es === 'audio' || it.lang === 'es' || it.dub) tags.push(['ESPAÑOL', '#ffcc00', '#241a00']);
+      else if (it.es === 'sub' || it.subs || it.esSub) tags.push(['SUB ES', '#38bdf8', '#04202e']);
+      const fh = Math.max(12, Math.round(ch * 0.075)); let ty = py + ch - 6 - fh;
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${Math.round(fh * 0.62)}px Inter, sans-serif`;
+      for (const [t, bg, fg] of tags) {
+        const tw = Math.min(cw - sp - 10, x.measureText(t).width + fh * 0.9);
+        const tx = px + sp + (cw - sp - 5) / 2 - tw / 2;
+        x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.roundRect(tx - 1, ty + 1, tw + 2, fh, fh / 2); x.fill();
+        x.fillStyle = bg; x.beginPath(); x.roundRect(tx, ty, tw, fh, fh / 2); x.fill();
+        x.fillStyle = fg; x.fillText(t, tx + tw / 2, ty + fh / 2 + 1, tw - 4);
+        ty -= fh + 4;
+      }
+    }
     x.restore();
   }
+  canPlay(it) { return !!(it.free || it.watch || it.yt || it.iaId || it.src === 'ia' || this.playable?.has(it.id)); }
   caseKind(it) { return it?.type === 'tv' ? (it.tag === 'episode' ? '#4c1d95' : '#0d4fa8') : '#0b0b0d'; }
   pump() {
     // prioriza los más cercanos a la cámara
@@ -531,11 +548,16 @@ export class Store3D {
   }
 
   buildSpots(zFront, zBack, Z) {
+    // un círculo justo enfrente y al centro de cada estantería: al pisarlo quedás mirándola de frente
     const pts = [];
-    const zs = [Z / 2 - 1.0];
-    for (let z = zFront - 0.6; z > zBack + 0.4; z -= 2.3) zs.push(z);
-    zs.push(zBack - 1.1);
-    for (const ax of this.aisles) for (const z of zs) { const [x2, z2] = this.clampPt(ax, z); if (!this.blocked(x2, z2) && !pts.some((p) => Math.hypot(p.x - x2, p.z - z2) < 1.2)) pts.push({ x: x2, z: z2 }); }
+    const hf = 2 * Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect);
+    const dist = clamp(1.3 / Math.tan(hf / 2), 1.55, 2.25);
+    for (const uo of this.unitObjs || []) {
+      const p = uo.pos.clone().add(uo.nrm.clone().multiplyScalar(dist));
+      const [x2, z2] = this.clampPt(p.x, p.z);
+      if (!this.blocked(x2, z2) && !pts.some((q) => Math.hypot(q.x - x2, q.z - z2) < 0.9)) pts.push({ x: x2, z: z2, uo });
+    }
+    { const [x2, z2] = this.clampPt(this.aisles?.[0] ?? 0, Z / 2 - 1.0); if (!pts.some((q) => Math.hypot(q.x - x2, q.z - z2) < 1.2)) pts.push({ x: x2, z: z2 }); }
     if (!pts.length) return;
     this.spotPts = pts;
     const ring = this.geo(new THREE.RingGeometry(0.26, 0.36, 40)); ring.rotateX(-Math.PI / 2);
@@ -560,6 +582,7 @@ export class Store3D {
   }
   goSpot(i) {
     const p = this.spotPts?.[i]; if (!p) return;
+    if (p.uo) { this.walkToUnit(p.uo); return; }
     this.path = [{ x: p.x, z: p.z }]; this.pathYaw = null; this.glide = true; this.onArrive = null;
     this.marker.position.set(p.x, 0.01, p.z); this.marker.visible = true;
   }

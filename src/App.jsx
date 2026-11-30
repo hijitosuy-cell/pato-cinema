@@ -6,6 +6,7 @@ import { getState, subscribe, unlock } from './lib/store.js';
 import { evaluate } from './lib/challenges.js';
 import Home from './pages/Home.jsx';
 import InstallBar from './components/InstallBar.jsx';
+import PatoAssistant from './components/PatoAssistant.jsx';
 
 const Rooms = lazy(() => import('./pages/Rooms.jsx'));
 const Store = lazy(() => import('./pages/Store.jsx'));
@@ -19,13 +20,14 @@ const Recommender = lazy(() => import('./pages/Recommender.jsx'));
 const Roulette = lazy(() => import('./pages/Roulette.jsx'));
 const Free = lazy(() => import('./pages/Free.jsx'));
 const Tv = lazy(() => import('./pages/Tv.jsx'));
+const Clips = lazy(() => import('./pages/Clips.jsx'));
 
 const NAV = [
   ['#/', 'Videoclub', 'Store', (p) => !p[0] || p[0] === 'sala'],
   ['#/tv', 'Pato TV', 'Tv', (p) => p[0] === 'tv'],
   ['#/buscar', 'Buscar', 'Search', (p) => p[0] === 'buscar' || p[0] === 'explorar' || p[0] === 'salas' || p[0] === 'libre'],
   ['#/pato', 'Pato elige', 'Sparkles', (p) => p[0] === 'pato' || p[0] === 'ruleta'],
-  ['#/club', 'Mi club', 'User', (p) => p[0] === 'club'],
+  ['#/club', 'Mi Casa', 'Home', (p) => p[0] === 'club'],
   ['#/ajustes', 'Ajustes', 'Settings', (p) => p[0] === 'ajustes'],
 ];
 
@@ -59,7 +61,7 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
 
-  const immersive = page === '' || page === 'sala' || page === 'ver' || page === 'tv';
+  const immersive = page === '' || page === 'sala' || page === 'ver' || page === 'tv' || page === 'clips';
   // la barra de secciones también se ve en el vestíbulo (inicio) y en Pato TV
   const showNav = !immersive || page === '' || page === 'tv';
   let view;
@@ -71,6 +73,7 @@ export default function App() {
     case 'obra': view = <Work id={parts[1]} />; break;
     case 'persona': view = <Person id={parts[1]} />; break;
     case 'ver': view = <Player id={parts[1]} query={query} />; break;
+    case 'clips': view = <Clips />; break;
     case 'buscar': view = <Search q={query.q || ''} k={query.k} v={query.v} key={'b' + (query.k || '') + (query.v || '')} />; break;
     case 'club': view = <Club tab={parts[1]} />; break;
     case 'ajustes': view = <Settings />; break;
@@ -97,6 +100,7 @@ export default function App() {
         </>
       )}
       {showNav && !immersive && <InstallBar />}
+      {page !== 'ver' && page !== 'tv' && page !== 'sala' && page !== 'clips' && <PatoAssistant />}
       <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}><Loader /></div>}>
         <Boundary k={parts.join('/')}>{immersive ? view : <main className="main">{view}</main>}</Boundary>
       </Suspense>

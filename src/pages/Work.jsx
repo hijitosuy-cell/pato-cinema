@@ -30,7 +30,7 @@ function WorkView({ w }) {
   const [trailer, setTrailer] = useState(null);
   const [showSrc, setShowSrc] = useState(false);
   const [showLists, setShowLists] = useState(false);
-  const extras = useAsync(() => (w.src === 'tmdb' ? wdExtras(w) : Promise.resolve(w.src === 'wd' ? w : null)), [w.id]);
+  const extras = useAsync(() => (w.src === 'tmdb' || w.src === 'tvm' || (w.src !== 'wd' && w.imdbId) ? wdExtras(w) : Promise.resolve(w.src === 'wd' ? w : null)), [w.id]);
   const free = useAsync(() => (w.free ? Promise.resolve([]) : freeMatches(w)), [w.id]);
   const enOverview = useAsync(() => (w.src === 'tmdb' && !w.overview ? fallbackOverview(w.type, w.tmdbId) : Promise.resolve(null)), [w.id]);
   const x = extras.data || {};
@@ -41,7 +41,11 @@ function WorkView({ w }) {
   const awards = x.awards || []; const noms = x.nominations || [];
   const prog = entry.progress?.d ? entry.progress.t / entry.progress.d : 0;
   const canPlay = w.free || sources.length > 0;
-  const director = (w.directors || [])[0];
+  // en series manda quien la creó; la dirección de capítulos va aparte (p. ej. Merlina: creada por Gough y Millar, dirigida por Tim Burton)
+  const pick = (k) => (w[k]?.length ? w[k] : x[k] || []);
+  const creators = w.type === 'tv' ? pick('creators') : [];
+  const directors = pick('directors');
+  const director = directors[0];
 
   const facts = [
     ['Año', w.year], ['Duración', fmtRuntime(w.runtime)], ['Clasificación', w.certification], ['Estado', w.status && w.type === 'tv' ? w.status : null],
@@ -70,7 +74,8 @@ function WorkView({ w }) {
             {w.tagline && <div className="muted" style={{ fontStyle: 'italic', fontSize: 17, marginTop: 4 }}>“{w.tagline}”</div>}
             <div className="row muted" style={{ margin: '10px 0 16px', fontSize: 15 }}>
               {w.year && <span>{w.year}</span>}{w.runtime && <span>· {fmtRuntime(w.runtime)}</span>}
-              {director && <span>· de <a className="link" href={director.id ? `#/persona/${encodeURIComponent(director.id)}` : '#'}>{director.name}</a></span>}
+              {creators.length > 0 && <span>· creada por {creators.slice(0, 2).map((p, i) => <React.Fragment key={p.id}>{i ? ' y ' : ''}<a className="link" href={`#/persona/${encodeURIComponent(p.id)}`}>{p.name}</a></React.Fragment>)}</span>}
+              {director && <span>· {w.type === 'tv' ? 'dirigida por' : 'de'} {directors.slice(0, w.type === 'tv' ? 2 : 1).map((p, i) => <React.Fragment key={p.id}>{i ? ' y ' : ''}<a className="link" href={p.id ? `#/persona/${encodeURIComponent(p.id)}` : '#'}>{p.name}</a></React.Fragment>)}</span>}
             </div>
             <div className="work-scores">
               {w.rating ? <Score value={w.rating} label={<>Puntuación<br />{w.voteCount ? `${w.voteCount.toLocaleString('es')} votos` : w.src === 'tvm' ? 'TVMaze' : 'TMDB'}</>} /> : null}
@@ -135,6 +140,7 @@ function WorkView({ w }) {
           <div className="scroller" style={{ '--col': 'min(420px, 80vw)' }}>{w.backdrops.map((b) => <img key={b} src={b} loading="lazy" style={{ borderRadius: 16, aspectRatio: '16/9', objectFit: 'cover', width: '100%' }} alt="" />)}</div>
         </section>
       )}
+      {tab === 'info' && <Lazy><Gallery w={w} x={x} /></Lazy>}
       <Saga w={w} />
       <Row title="Si te gustó esta…" items={w.recommendations?.length ? w.recommendations : w.similar} />
       {director && <Lazy><DirectorMore director={director} current={w.id} /></Lazy>}
@@ -195,7 +201,9 @@ function RoomLinks({ w, x }) {
 }
 
 function CastTab({ w, x }) {
-  const groups = [['Dirección', w.directors], ['Guion', w.writers], ['Producción', w.producers], ['Música', w.composers], ['Fotografía', w.dops], ['Montaje', w.editors]].filter(([, l]) => l?.length);
+  const m = (k) => { const a = w[k] || [], b = x?.[k] || []; const seen = new Set(a.map((p) => String(p.name).toLowerCase())); return [...a, ...b.filter((p) => !seen.has(String(p.name).toLowerCase()))]; };
+  const groups = [['Creación', w.type === 'tv' ? m('creators') : []], ['Dirección', m('directors')], ['Guion', m('writers')], ['Producción', m('producers')], ['Música', m('composers')], ['Fotografía', m('dops')], ['Montaje', m('editors')],
+    ['Diseño de producción', m('design')], ['Dirección de arte', m('artDir')], ['Vestuario', m('costume')], ['Maquillaje', m('makeup')], ['Coreografía', m('choreo')], ['Narración', m('narrators')], ['Voces', m('voices')]].filter(([, l]) => l?.length);
   return (
     <div className="stack fade-in">
       {w.cast?.length > 0 && <div className="glass panel"><h3 className="h2" style={{ fontSize: 26, marginBottom: 14 }}>Reparto</h3><div className="grid-posters" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))' }}>{w.cast.map((p) => <PersonCard key={p.id + p.role} p={p} />)}</div></div>}
@@ -513,4 +521,44 @@ function WorkBg({ src }) {
   }, [src]);
   if (!src || wide === null) return <div className="bg" />;
   return <div className={'bg' + (wide ? '' : ' soft')} style={{ backgroundImage: `url(${src})` }} />;
+}
+
+// Galería: carteles, fotogramas y fotos del rodaje de los artículos de Wikipedia (español e inglés) y Wikimedia Commons
+const SKIP_IMG = /\.(svg|gif|tif?f|ogg|ogv|webm)$|logo|icon|flag|bandera|escudo|signature|firma|wikidata|commons-logo|question_book|ambox|edit-clear|crystal_|nuvola|symbol|padlock|star_|disambig|portal|wiktionary|wikiquote|increase|decrease|steady/i;
+function Gallery({ w, x }) {
+  const [open, setOpen] = useState(null);
+  const pics = useAsync(async () => {
+    const t = await wikiTitles(w, x); const out = []; const seen = new Set();
+    for (const [lang, title] of [['en', t.enWiki], ['es', t.esWiki]]) {
+      if (!title) continue;
+      const u = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=images&gimlimit=40&titles=${encodeURIComponent(title)}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=900`;
+      const d = await fetch(u).then((r) => r.json()).catch(() => null);
+      for (const p of Object.values(d?.query?.pages || {})) {
+        const ii = p.imageinfo?.[0]; if (!ii || SKIP_IMG.test(p.title) || ii.width < 320 || ii.height < 200) continue;
+        const key = p.title.replace(/^[^:]+:/, '').toLowerCase(); if (seen.has(key)) continue; seen.add(key);
+        const cap = String(ii.extmetadata?.ImageDescription?.value || '').replace(/<[^>]+>/g, '').trim().slice(0, 140);
+        out.push({ src: ii.thumburl || ii.url, full: ii.url, w: ii.width, h: ii.height, cap, page: ii.descriptionurl });
+      }
+    }
+    return out.slice(0, 24);
+  }, [w.id]);
+  const l = pics.data || [];
+  if (!l.length) return null;
+  return (
+    <section className="section">
+      <h2 className="h2" style={{ marginBottom: 6 }}>Galería</h2>
+      <p className="muted" style={{ margin: '0 0 12px', fontSize: 14 }}>Carteles, fotogramas, rodaje y arte relacionado (Wikipedia y Wikimedia Commons)</p>
+      <div className="scroller wk-gal">{l.map((p, i) => <button key={p.src} className={'wk-pic' + (p.h > p.w ? ' tall' : '')} onClick={() => setOpen(i)} title={p.cap || ''}><img src={p.src} alt={p.cap || ''} loading="lazy" /></button>)}</div>
+      {open != null && l[open] && (
+        <Modal onClose={() => setOpen(null)} className="wk-modal">
+          <img src={l[open].full} alt={l[open].cap || ''} style={{ maxWidth: '100%', maxHeight: '78vh', display: 'block', margin: '0 auto', borderRadius: 12 }} />
+          <div className="row" style={{ justifyContent: 'space-between', marginTop: 10, gap: 10 }}>
+            <button className="btn sm" onClick={() => setOpen((open - 1 + l.length) % l.length)} aria-label="Anterior"><Ico name="ChevronLeft" size={18} /></button>
+            <small className="muted" style={{ flex: 1, textAlign: 'center' }}>{l[open].cap} <a className="link" href={l[open].page} target="_blank" rel="noreferrer">Fuente</a></small>
+            <button className="btn sm" onClick={() => setOpen((open + 1) % l.length)} aria-label="Siguiente"><Ico name="ChevronRight" size={18} /></button>
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
 }

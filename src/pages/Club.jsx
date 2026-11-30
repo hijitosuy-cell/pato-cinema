@@ -36,26 +36,25 @@ export default function Club({ tab = 'alquileres' }) {
     <div className="phx">
       <div className="phx-bg" aria-hidden="true"><i className="phx-window" /><i className="phx-lamp" /><i className="phx-frame f1" /><i className="phx-frame f2" /><i className="phx-floor" /><i className="phx-rug" /></div>
       <header className="pe-top phx-top">
-        <div className="pe-title"><b>La casa de Pato</b><small>Socio nº {String(Object.keys(lib).length + 1000).padStart(5, '0')} · {watched.length} vistas · {pend.length} en casa</small></div>
+        <div className="pe-title"><b>Mi Casa</b><small>Socio nº {String(Object.keys(lib).length + 1000).padStart(5, '0')} · {watched.length} vistas · {pend.length} en casa</small></div>
         <a className="pe-ib" href="#/ajustes" aria-label="Ajustes" title="Ajustes"><Ico name="Settings" size={18} /></a>
       </header>
       <div className="phx-body">
         <section className="phx-stage">
+          {shelf.length > 0 && (
+            <div className="phx-wallshelf" aria-label="Cintas en casa">
+              <div className="phx-wallrow">{shelf.map((x, i) => <a key={i} className="ph-tape" href={x.id ? itemWork(x) : '#/club/descargas'} title={x.title}><img src={x.poster} alt="" loading="lazy" /></a>)}</div>
+              <i className="bk l" /><i className="bk r" />
+            </div>
+          )}
           <div className="phx-scene">
-            <div className="phx-duck"><img src="mascot/pato-casa.webp" alt="Pato en su casa" /></div>
+            <div className="phx-duck"><img src="mascot/pato-sillon.webp" alt="Pato en su sillón de cine" /></div>
             <div className="phx-bubble">{line}</div>
-          </div>
-          <div className="phx-furniture">
-            <a className="ph-tv" href={last ? itemWork(last.item) : '#/tv'} aria-label={last ? `Última vista: ${last.item.title}` : 'Encender Pato TV'} title={last ? `Última vista: ${last.item.title}` : 'Encender Pato TV'}>
-              <span className="ph-screen">{last?.item.poster ? <img src={last.item.poster} alt="" /> : <Ico name="Tv" size={26} />}</span>
-              <span className="ph-knobs"><i /><i /></span>
-            </a>
-            {shelf.length > 0 && <div className="phx-shelf" aria-label="Cintas en casa">{shelf.map((x, i) => <a key={i} className="ph-tape" href={x.id ? itemWork(x) : '#/club/descargas'} title={x.title}><img src={x.poster} alt="" loading="lazy" /></a>)}</div>}
           </div>
         </section>
 
         <section className="phx-panel">
-          <nav className="club-nav" aria-label="Secciones de Mi club">
+          <nav className="club-nav" aria-label="Secciones de Mi Casa">
             {TABS.map(([k, l, ic]) => (
               <a key={k} href={k === 'ajustes' ? '#/ajustes' : `#/club/${k}`} className={'club-tile' + (tab === k ? ' on' : '')}>
                 <span className="ct-ico"><Ico name={ic} size={19} /></span>
@@ -227,7 +226,6 @@ function Rentals({ pend, watched }) {
       <div className="member-card">
         <div className="mc-top"><img src="icons/icon-192.png" alt="" /><div><b>PATO CINEMA</b><small>Tarjeta de socio</small></div><Ico name="CreditCard" size={26} /></div>
         <div className="mc-num">{String(Object.keys(getState().library).length + 1000).padStart(5, '0')} · {new Date().getFullYear()}</div>
-        <div className="mc-row"><span><small>En casa</small><b>{list.length}</b></span><span><small>Devueltas</small><b>{watched.length}</b></span><span><small>Atrasadas</small><b className={late ? 'warn' : ''}>{late}</b></span></div>
       </div>
       {list.length === 0 ? <Empty icon="Ticket" text="No tienes cintas alquiladas. Entra al videoclub, saca una cinta de la estantería y pulsa «Alquilar»." /> : (
         <>

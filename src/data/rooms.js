@@ -243,7 +243,65 @@ export const HOLIDAYS = [
   { key: 'muertos', name: 'Día de Muertos', icon: 'Skull', theme: 'muertos', blurb: 'Altares, cempasúchil y papel picado.', cats: [['Day of the Dead films', 0]], wd: ['Day of the Dead'] },
   { key: 'januca', name: 'Janucá', icon: 'Flame', theme: 'januca', blurb: 'La fiesta de las luces.', cats: [['Hanukkah films', 0]], wd: ['Hanukkah'] },
   { key: 'san-patricio', name: 'San Patricio', icon: 'Clover', theme: 'sanpatricio', blurb: 'Tréboles, Irlanda y mucho verde.', cats: [["Saint Patrick's Day films", 0]], wd: ["Saint Patrick's Day"] },
+  { key: 'carnaval', name: 'Carnaval', icon: 'PartyPopper', theme: 'anonuevo', blurb: 'Comparsas, murgas, disfraces y desfiles.', cats: [], wd: ['carnival', 'Carnival', 'Rio Carnival'] },
+  { key: 'dia-madre', name: 'Día de la Madre', icon: 'Heart', theme: 'sanvalentin', blurb: 'Historias de madres, hijas e hijos para ver juntos.', cats: [['Films about mother–daughter relationships', 0], ['Films about mother–son relationships', 0]], wd: ["Mother's Day", 'motherhood'] },
+  { key: 'dia-padre', name: 'Día del Padre', icon: 'Users', theme: 'gracias', blurb: 'Padres, hijos y aventuras en familia.', cats: [['Films about father–son relationships', 0], ['Films about father–daughter relationships', 0]], wd: ["Father's Day", 'fatherhood'] },
+  { key: 'cumpleanos', name: 'Cumpleaños', icon: 'Cake', theme: 'anonuevo', blurb: 'Fiestas, velas y sorpresas.', cats: [['Films about birthdays', 1]], wd: ['birthday'] },
+  { key: 'bodas', name: 'Bodas', icon: 'Gem', theme: 'sanvalentin', blurb: 'Novias, padrinos y bodas que salen mal (o muy bien).', cats: [['Films about weddings', 1]], wd: ['wedding'] },
+  { key: 'graduacion', name: 'Graduación y fin de curso', icon: 'GraduationCap', theme: 'anonuevo', blurb: 'Bailes de graduación y el último día de clases.', cats: [['Films about proms', 1]], wd: ['graduation', 'prom'] },
+  { key: 'vacaciones', name: 'Vacaciones de verano', icon: 'Umbrella', theme: 'gracias', blurb: 'Playa, campamentos y viajes en familia.', cats: [['Films about vacationing', 1]], wd: ['summer vacation', 'summer camp'] },
+  { key: '4-de-julio', name: '4 de Julio', icon: 'Flag', theme: 'anonuevo', blurb: 'Fuegos artificiales y la independencia de EE. UU.', cats: [['Independence Day (United States) films', 0]], wd: ['Independence Day'] },
 ];
+
+// ——— Ranking: las 100 mejores según la crítica (Metacritic / Rotten Tomatoes) y el público (TVmaze) ———
+export const TOPS = [
+  { key: 'peliculas', name: 'Las 100 mejores películas', icon: 'Trophy', blurb: 'Según la crítica: Metacritic y Rotten Tomatoes.' },
+  { key: 'series', name: 'Las 100 mejores series', icon: 'Tv', blurb: 'Según la nota del público.' },
+  { key: 'animacion', name: 'Las 100 mejores de animación', icon: 'Palette', blurb: 'De Disney y Pixar a Ghibli y el cine de autor.' },
+].map((t) => ({ ...t, theme: 'auteur' }));
+
+// ——— Continentes: cine y series de cada región del mundo ———
+export const CONTINENTS = [
+  { key: 'latinoamerica', name: 'Latinoamérica', icon: 'Sun', have: ['MX', 'AR', 'UY', 'BR', 'CL', 'CO'], more: ['Peru', 'Cuba', 'Venezuela', 'Bolivia', 'Paraguay', 'Ecuador', 'Guatemala', 'Dominican Republic', 'Puerto Rico', 'Costa Rica'] },
+  { key: 'europa', name: 'Europa', icon: 'Landmark', have: ['FR', 'IT', 'ES', 'GB', 'DE', 'SE', 'DK', 'RU', 'PL', 'BE'], more: ['Portugal', 'Greece', 'Ireland', 'Netherlands', 'Norway', 'Finland', 'Hungary', 'Czech Republic', 'Romania', 'Austria'] },
+  { key: 'asia', name: 'Asia', icon: 'Flower2', have: ['JP', 'KR', 'CN', 'HK', 'IN', 'IR', 'TW', 'TR'], more: ['Thailand', 'Philippines', 'Indonesia', 'Vietnam', 'Israel', 'Lebanon'] },
+  { key: 'norteamerica', name: 'Norteamérica', icon: 'Mountain', have: ['US', 'CA'], more: [] },
+  { key: 'africa', name: 'África', icon: 'Sunset', have: ['NG'], more: ['Egypt', 'South Africa', 'Senegal', 'Morocco', 'Mali', 'Burkina Faso', 'Tunisia', 'Algeria', 'Kenya', 'Ethiopia', 'Ghana', 'Cameroon'] },
+  { key: 'oceania', name: 'Oceanía', icon: 'Shell', have: ['AU'], more: ['New Zealand', 'Fiji', 'Papua New Guinea'] },
+].map((c) => ({ ...c, theme: 'auteur', blurb: `Películas y series de ${c.name}.` }));
+
+// ——— Profesiones: películas y series según el oficio de sus protagonistas (categorías de Wikipedia) ———
+export const JOBS = [
+  { key: 'maestros', name: 'Maestros y profesores', icon: 'GraduationCap', cats: [['Films about educators', 1], ['Films set in schools', 0]] },
+  { key: 'medicos', name: 'Médicos', icon: 'Stethoscope', cats: [['Medical-themed films', 1], ['Medical television series', 1]] },
+  { key: 'enfermeria', name: 'Enfermeras y enfermeros', icon: 'HeartPulse', cats: [['Films about nurses', 1]] },
+  { key: 'abogados', name: 'Abogados y jueces', icon: 'Scale', cats: [['Films about lawyers', 1], ['Television series about lawyers', 1], ['Legal television series', 1]] },
+  { key: 'policias', name: 'Policías y detectives', icon: 'Siren', cats: [['Police films', 1], ['Police procedural television series', 1]] },
+  { key: 'bomberos', name: 'Bomberos', icon: 'Flame', cats: [['Films about firefighting', 1]] },
+  { key: 'periodistas', name: 'Periodistas', icon: 'Newspaper', cats: [['Films about journalists', 1], ['Television series about journalism', 0]] },
+  { key: 'cocineros', name: 'Cocineros y chefs', icon: 'ChefHat', cats: [['Films about chefs', 1], ['Cooking television series', 0]] },
+  { key: 'escritores', name: 'Escritores', icon: 'PenTool', cats: [['Films about writers', 1]] },
+  { key: 'musicos', name: 'Músicos y cantantes', icon: 'Guitar', cats: [['Films about music and musicians', 0], ['Films about singers', 1]] },
+  { key: 'actores-cine', name: 'Actores y cineastas', icon: 'Clapperboard', cats: [['Films about actors', 1], ['Films about filmmaking', 0]] },
+  { key: 'cientificos', name: 'Científicos', icon: 'FlaskConical', cats: [['Films about scientists', 1], ['Films about mathematics', 0]] },
+  { key: 'astronautas', name: 'Astronautas', icon: 'Rocket', cats: [['Films about astronauts', 0]] },
+  { key: 'pilotos', name: 'Pilotos', icon: 'Plane', cats: [['Films about aviators', 1]] },
+  { key: 'programadores', name: 'Hackers y programadores', icon: 'Code2', cats: [['Films about computer hacking', 0], ['Films about video games', 0]] },
+  { key: 'psicologos', name: 'Psicólogos y psiquiatras', icon: 'Brain', cats: [['Films about psychiatry', 1]] },
+  { key: 'arquitectos', name: 'Arquitectos e ingenieros', icon: 'Ruler', cats: [['Films about architects', 1], ['Films about engineers', 0]] },
+  { key: 'artistas', name: 'Pintores y fotógrafos', icon: 'Brush', cats: [['Films about artists', 1], ['Films about painters', 1], ['Films about photographers', 0]] },
+  { key: 'empresarios', name: 'Empresarios', icon: 'Briefcase', cats: [['Films about businesspeople', 1]] },
+  { key: 'politicos', name: 'Políticos', icon: 'Vote', cats: [['Films about politicians', 1]] },
+  { key: 'campo', name: 'Gente de campo', icon: 'Tractor', cats: [['Films about farmers', 1]] },
+  { key: 'veterinarios', name: 'Veterinarios', icon: 'PawPrint', cats: [['Films about veterinarians', 0]] },
+  { key: 'bibliotecarios', name: 'Bibliotecarios', icon: 'BookMarked', cats: [['Films about librarians', 0]] },
+  { key: 'religiosos', name: 'Curas y monjas', icon: 'Church', cats: [['Films about Catholic priests', 0], ['Films about nuns', 1]] },
+  { key: 'camioneros', name: 'Camioneros y taxistas', icon: 'Truck', cats: [['Trucker films', 1], ['Films about taxis', 1]] },
+  { key: 'circo', name: 'Gente de circo', icon: 'Tent', cats: [['Circus films', 1], ['Films about clowns', 0]] },
+  { key: 'dentistas', name: 'Dentistas', icon: 'Smile', cats: [['Films about dentistry', 0]] },
+  { key: 'futbolistas', name: 'Futbolistas', icon: 'Trophy', cats: [['Association football films', 1], ['Films about the FIFA World Cup', 1]] },
+  { key: 'espias', name: 'Espías', icon: 'Crosshair', cats: [['Spy films', 1]] },
+].map((j) => ({ ...j, theme: 'auteur', blurb: `Películas y series protagonizadas por ${j.name.toLowerCase()}.` }));
 
 // ——— Creencias ———
 const NO_BELIEF = /critical|Devil|Antichrist|apocalyptic|live video|Nunsploitation|jihadism|Islamophobia|antisemitism|massacre|violence|human sacrifice|navigational|Mountain Meadows|Inquisition/i;
@@ -423,6 +481,9 @@ export const CATEGORIES = [
   { key: 'mood', name: 'Estados de ánimo', icon: 'Smile', desc: '¿Qué te apetece sentir? Reír, llorar, pasar miedo…', list: MOODS_ROOMS },
   { key: 'format', name: 'Duración y sagas', icon: 'Timer', desc: 'Por duración de la película, de los capítulos, temporadas y sagas.', list: FORMATS },
   { key: 'holiday', name: 'Fiestas', icon: 'Gift', desc: 'Navidad, Halloween, San Valentín… con películas y capítulos especiales.', list: HOLIDAYS },
+  { key: 'top', name: 'Ranking', icon: 'Trophy', desc: 'Las 100 mejores películas, series y animación por puntuación.', list: TOPS },
+  { key: 'continent', name: 'Continentes', icon: 'Earth', desc: 'Cine y series de Latinoamérica, Europa, Asia, África…', list: CONTINENTS },
+  { key: 'job', name: 'Profesiones', icon: 'Briefcase', desc: 'Maestros, médicos, abogados, cocineros… cine según el oficio.', list: JOBS },
   { key: 'belief', name: 'Creencias', icon: 'Church', desc: 'Cine cristiano, bíblico, judío, budista, islámico, hindú…', list: BELIEFS },
 ];
 

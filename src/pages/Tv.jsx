@@ -34,7 +34,10 @@ export default function Tv() {
   return <TvSet channels={channels} />;
 }
 
+const STYLES = [['retro', 'Retro de madera'], ['moderna', 'Pantalla plana'], ['plasma', 'Plateada 2000'], ['cine', 'Cine sin marco']];
 function TvSet({ channels }) {
+  const [look, setLook] = useState(() => { try { return localStorage.getItem('patotv:look') || 'retro'; } catch { return 'retro'; } });
+  const nextLook = () => { const i = STYLES.findIndex(([k]) => k === look); const n = STYLES[(i + 1) % STYLES.length]; setLook(n[0]); try { localStorage.setItem('patotv:look', n[0]); } catch {} toast(`Tele: ${n[1]}`, 'Tv'); };
   const [ci, setCi] = useState(() => { const s = +sessionStorage.getItem('patotv:ch'); return s >= 0 && s < channels.length ? s : 0; });
   const ch = channels[ci];
   const [air, setAir] = useState(() => onAir(ch));
@@ -78,6 +81,17 @@ function TvSet({ channels }) {
       return () => { clearTimeout(s); clearTimeout(end); };
     }
     setYt(null);
+    let hls = null;
+    if (a.it.live) {
+      // señal en vivo (HLS): Safari/iPhone la reproduce directo; el resto con hls.js
+      const go = () => v.play().then(() => setNeedTap(false)).catch(() => { autoMuted.current = true; v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); });
+      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = a.it.url; v.load(); v.addEventListener('loadedmetadata', go, { once: true }); }
+      else import('hls.js').then(({ default: Hls }) => { if (vref.current !== v) return; hls = new Hls({ enableWorker: true, lowLatencyMode: false }); hls.loadSource(a.it.url); hls.attachMedia(v); hls.on(Hls.Events.MANIFEST_PARSED, go); hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { toast('Esta señal en vivo no está disponible ahora. Cambiando…', 'Tv'); setTimeout(() => tune(ci + 1), 1500); } }); });
+      const onPlayingL = () => setStatic(false);
+      v.addEventListener('playing', onPlayingL);
+      const stallL = setTimeout(() => { if (v.readyState < 2) { toast('Esta señal en vivo tarda en cargar. Cambiando…', 'Tv'); tune(ci + 1); } }, 20000);
+      return () => { clearTimeout(stallL); v.removeEventListener('playing', onPlayingL); hls?.destroy(); v.removeAttribute('src'); v.load(); };
+    }
     v.src = a.it.url; v.load();
     const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.play().then(() => setNeedTap(false)).catch(() => { autoMuted.current = true; v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); }); };
     const onPlaying = () => { setStatic(false); skipRef.current = 0; };
@@ -98,7 +112,7 @@ function TvSet({ channels }) {
   useEffect(() => {
     try { localStorage.setItem('patotv:cc', cc ? '1' : '0'); } catch {}
     if (!cc || !air) { setSub(null); setCcMsg(null); return; }
-    if (air.it.yt || air.it.es === 'audio' && !air.it.iaId) { setSub(null); setCcMsg(air.it.yt ? 'Este programa ya está en español' : null); return; }
+    if (air.it.yt || air.it.live || air.it.es === 'audio' && !air.it.iaId) { setSub(null); setCcMsg(air.it.yt ? 'Este programa ya está en español' : null); return; }
     let off = false;
     (async () => {
       const pre = await seedSpanish(air.it.iaId); if (off) return;
@@ -163,7 +177,7 @@ function TvSet({ channels }) {
   const now = Date.now();
 
   return (
-    <div className="ptv">
+    <div className={`ptv look-${look}`}>
       <div className="ptv-room" aria-hidden="true"><i className="ptv-paper" /><i className="ptv-shelf" /><i className="ptv-lamp" /><i className="ptv-floor" /></div>
       <header className="ptv-top">
         <a className="pe-ib" href="#/" aria-label="Volver al vestíbulo"><Ico name="ChevronLeft" size={20} /></a>
@@ -186,7 +200,7 @@ function TvSet({ channels }) {
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
                 {osd && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(2, '-') : `CH ${pad(ch.n)}`}</span><span>{ch.name.toUpperCase()}</span>{!muted && <span className="vol">VOL {'▮'.repeat(Math.round(vol * 10))}</span>}</div>}
-                {osd && air && <div className="crt-info"><b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{hm(air.startedAt)} – {hm(air.endsAt)} · minuto {mins}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
+                {osd && air && <div className="crt-info"><b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
                 {needTap && <button className="crt-tap" onClick={(e) => { e.stopPropagation(); unmute(); }}><Ico name="Volume2" size={18} /> Toca para activar el sonido</button>}
                 {fs && <div className="crt-fsbar" onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => tune(ci - 1)} aria-label="Canal anterior"><Ico name="ChevronDown" size={20} /></button>
@@ -212,6 +226,7 @@ function TvSet({ channels }) {
             <button className="rk" onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronRight" size={22} /></button>
             <button className={'rk' + (cc ? ' on' : '')} onClick={() => setCc((c) => !c)} aria-label="Subtítulos en español"><b>CC</b></button>
             <button className="rk" onClick={() => castVideo(vref.current, toast)} aria-label="Ver en la tele"><Ico name="Cast" size={18} /></button>
+            <button className="rk" onClick={nextLook} aria-label="Cambiar el estilo de la tele" title="Estilo de la tele"><Ico name="Monitor" size={18} /></button>
             <button className="rk gold" onClick={full} aria-label="Pantalla completa"><Ico name="Maximize" size={18} /></button>
           </div>
           <div className="ptv-console" aria-hidden="true"><span className="vcr"><i>{hm(new Date(now))}</i></span><span className="ptv-tapes"><i /><i /><i /><i /></span></div>
@@ -222,11 +237,12 @@ function TvSet({ channels }) {
             <div className="ptv-now">
               <small className="ptv-kicker">Ahora en el {pad(ch.n)} · {ch.name}</small>
               <b>{air.it.title}</b>
+              {air.it.live ? <span className="muted">● En vivo · señal oficial y gratuita del canal</span> : <>
               <span className="muted">{air.it.year ? `${air.it.year} · ` : ''}{hm(air.startedAt)} – {hm(air.endsAt)}</span>
               <div className="ptv-bar"><i style={{ width: `${pct}%` }} /></div>
-              <span className="faint">Luego, a las {hm(air.nextAt)}: {air.next.title}</span>
+              <span className="faint">Luego, a las {hm(air.nextAt)}: {air.next.title}</span></>}
               {ccMsg && <span className="ptv-ccmsg"><Ico name="Subtitles" size={14} /> {ccMsg}</span>}
-              <a className="btn sm" href={workPath(`ia-${air.it.iaId}`)}><Ico name="Play" size={15} /> Verla desde el principio</a>
+              {air.it.iaId && <a className="btn sm" href={workPath(`ia-${air.it.iaId}`)}><Ico name="Play" size={15} /> Verla desde el principio</a>}
             </div>
           )}
 
@@ -238,6 +254,7 @@ function TvSet({ channels }) {
               <button className="rk" onClick={() => castVideo(vref.current, toast)} aria-label="Ver en la tele" title="Ver en la tele (Chromecast, Smart TV, AirPlay)"><Ico name="Cast" size={17} /></button>
               <button className="rk gold" onClick={full} aria-label="Pantalla completa"><Ico name="Maximize" size={17} /></button>
             </div>
+            <div className="rm-looks" role="group" aria-label="Estilo de la tele">{STYLES.map(([k, l]) => <button key={k} className={'rm-look' + (look === k ? ' on' : '')} onClick={() => { setLook(k); try { localStorage.setItem('patotv:look', k); } catch {} }}>{l}</button>)}</div>
             <div className="rm-pad">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <button key={n} className="rk num" onClick={() => press(String(n))}>{n}</button>)}
               <button className="rk num" onClick={() => document.querySelector('.ptv-guide')?.scrollIntoView({ behavior: 'smooth' })} aria-label="Guía"><Ico name="LayoutGrid" size={16} /></button>
@@ -260,11 +277,18 @@ function TvSet({ channels }) {
           <a className="btn sm" href="https://vix.com/es-es" target="_blank" rel="noreferrer"><Ico name="Languages" size={16} /> ViX gratis</a>
         </div>
         <h2 className="ptv-gh"><Ico name="CalendarClock" size={20} /> Guía de programación</h2>
-        {[['Canales de cine', false], ['Canales de series', true]].map(([h, ser]) => (
+        {[['En español', (c) => c.es === 'audio' && !c.live], ['En vivo · señales oficiales', (c) => c.live], ['Sin palabras: cine mudo, dibujos y archivo', (c) => c.es === 'mute'], ['Subtitulados al español', (c) => c.es === 'sub' || !c.es]].map(([h, test]) => channels.some(test) && (
           <div key={h} className="ptv-gblock">
             <h3 className="tvg-h">{h}</h3>
             <div className="ptv-gcols" aria-hidden="true"><span>Canal</span><span>Ahora</span><span>Luego</span><span>Después</span></div>
-            {channels.map((c, k) => { if (!!c.series !== ser) return null; const a = onAir(c, now); if (!a) return null; const p = (a.offset / a.it.dur) * 100; return (
+            {channels.map((c, k) => { if (!test(c)) return null; const a = onAir(c, now); if (!a) return null; const p = (a.offset / a.it.dur) * 100; if (c.live) return (
+              <button key={c.key} className={'ptv-grow' + (k === ci ? ' on' : '')} onClick={() => { tune(k); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                <span className="g-ch"><b>{pad(c.n)}</b><small>{c.name}</small></span>
+                <span className="g-now"><b>{a.it.title}</b><small>● En vivo</small></span>
+                <span className="g-next"><b>Programación del canal</b><small>las 24 h</small></span>
+                <span className="g-after"><b>Señal oficial</b><small>gratis</small></span>
+              </button>
+            ); return (
               <button key={c.key} className={'ptv-grow' + (k === ci ? ' on' : '')} onClick={() => { tune(k); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                 <span className="g-ch"><b>{pad(c.n)}</b><small>{c.name}</small></span>
                 <span className="g-now"><b>{a.it.title}</b><small>{hm(a.startedAt)} – {hm(a.endsAt)}</small><i style={{ width: `${p}%` }} /></span>

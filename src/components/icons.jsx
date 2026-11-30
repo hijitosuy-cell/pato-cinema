@@ -9,6 +9,7 @@ import {
   Link2, FolderOpen, Repeat, ArrowLeft, Info, AlertTriangle, CheckCircle2, Undo2, CalendarClock, Receipt, CreditCard, Monitor, Smartphone, Share2,
   Mountain, Smile, Brain, Frown, Orbit, Sword, Infinity as InfinityIcon, Gauge, Hash, Gift, Moon,
   BellRing, Shuffle, TreePine, Snowflake, PartyPopper, Egg, Skull, Candy, Church, Sun, Flower2, WifiOff, HardDriveDownload, Trash2, CloudOff, Package, HandHeart, Drumstick, Wheat, MoonStar, Rabbit, Clover, CandyCane, BookHeart, ScrollText, Sprout, Feather, Users, Copy, QrCode, ExternalLink, Laptop, Tablet, HardDrive, Flower, Bird, Wine, Book, HeartHandshake, Scissors, MonitorPlay,
+  GraduationCap, Stethoscope, Scale, ChefHat, PenTool, Guitar, FlaskConical, Plane, Code2, Tractor, Brush, Briefcase, Vote, PawPrint, Truck, Car, Camera, HeartPulse, Mic2, Dumbbell, Ruler, BookMarked, Crosshair, Tent, Umbrella, Swords, Shirt, Earth,
 } from 'lucide-react';
 
 export const ICONS = {
@@ -20,6 +21,7 @@ export const ICONS = {
   Link2, FolderOpen, Repeat, ArrowLeft, Info, AlertTriangle, CheckCircle2, Undo2, CalendarClock, Receipt, CreditCard, Monitor, Smartphone, Share2,
   Mountain, Smile, Brain, Frown, Orbit, Sword, InfinityIcon, Gauge, Hash, Gift, Moon,
   BellRing, Shuffle, TreePine, Snowflake, PartyPopper, Egg, Skull, Candy, Church, Sun, Flower2, WifiOff, HardDriveDownload, Trash2, CloudOff, Package, HandHeart, Drumstick, Wheat, MoonStar, Rabbit, Clover, CandyCane, BookHeart, ScrollText, Sprout, Feather, Users, Copy, QrCode, ExternalLink, Laptop, Tablet, HardDrive, Flower, Bird, Wine, Book, HeartHandshake, Scissors, MonitorPlay,
+  GraduationCap, Stethoscope, Scale, ChefHat, PenTool, Guitar, FlaskConical, Plane, Code2, Tractor, Brush, Briefcase, Vote, PawPrint, Truck, Car, Camera, HeartPulse, Mic2, Dumbbell, Ruler, BookMarked, Crosshair, Tent, Umbrella, Swords, Shirt, Earth,
 };
 
 export function Ico({ name, size = 18, ...rest }) {

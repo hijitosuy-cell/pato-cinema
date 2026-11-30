@@ -58,7 +58,7 @@ async function loadRoomRaw(kind, key, type = 'movie') {
     return ids.map((i) => ({ ...lib[i].item, id: i })).filter((x) => x.title);
   }
   if (kind === 'award') return (await seed(kind, key)) || WD.discoverWD(d.tv ? 'tv' : 'movie', { award: d.wd }, 150);
-  if (kind === 'holiday' || kind === 'belief' || kind === 'mood' || kind === 'format' || kind === 'series') return (await seed(kind, key)) || [];
+  if (kind === 'holiday' || kind === 'belief' || kind === 'job' || kind === 'continent' || kind === 'top' || kind === 'mood' || kind === 'format' || kind === 'series') return (await seed(kind, key)) || [];
 
   if (TM.hasTmdb()) {
     const dateKey = type === 'tv' ? 'first_air_date' : 'primary_release_date';
@@ -193,6 +193,8 @@ export async function wdExtras(work) {
   try {
     let q = work.wdId;
     if (!q && work.tmdbId) q = await WD.findByTmdb(work.type, work.tmdbId);
+    if (!q && work.tvmId) q = await WD.findByProp('P8600', work.tvmId);
+    if (!q && work.imdbId) q = await WD.findByProp('P345', work.imdbId);
     if (!q) return null;
     const w = await WD.wdDetails(q);
     return w;

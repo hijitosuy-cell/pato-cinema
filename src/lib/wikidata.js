@@ -176,6 +176,10 @@ const claimIds = (c, p) => (c[p] || []).map((s) => s.mainsnak?.datavalue?.value?
 const claimVal = (c, p) => c[p]?.[0]?.mainsnak?.datavalue?.value;
 export const commonsFile = (name, w = 500) => name ? directCommons(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=${w}`) : null;
 
+export async function findByProp(prop, val) {
+  const rows = await sparql(`SELECT ?f WHERE { ?f wdt:${prop} ${JSON.stringify(String(val))} } LIMIT 1`, 24 * 30).catch(() => []);
+  return rows?.[0] ? qid(rows[0].f) : null;
+}
 export async function findByTmdb(type, tmdbId) {
   const prop = type === 'tv' ? 'P4983' : 'P4947';
   const rows = await sparql(`SELECT ?f WHERE { ?f wdt:${prop} "${tmdbId}" } LIMIT 1`, 24 * 30);
@@ -187,7 +191,7 @@ export async function wdDetails(id) {
   const ent = (await entities([id]))[id];
   if (!ent) throw new Error('No encontrado');
   const c = ent.claims || {};
-  const P = { director: 'P57', cast: 'P161', writer: 'P58', producer: 'P162', exec: 'P1431', composer: 'P86', dop: 'P344', editor: 'P1040', company: 'P272', distributor: 'P750', country: 'P495', language: 'P364', genre: 'P136', location: 'P915', narrative: 'P840', basedOn: 'P144', follows: 'P155', followedBy: 'P156', subject: 'P921', series: 'P179' };
+  const P = { director: 'P57', cast: 'P161', writer: 'P58', producer: 'P162', exec: 'P1431', composer: 'P86', dop: 'P344', editor: 'P1040', company: 'P272', distributor: 'P750', country: 'P495', language: 'P364', genre: 'P136', location: 'P915', narrative: 'P840', basedOn: 'P144', follows: 'P155', followedBy: 'P156', subject: 'P921', series: 'P179', creator: 'P170', costume: 'P2515', makeup: 'P4805', design: 'P2554', art: 'P3174', choreo: 'P1809', narrator: 'P2438', voice: 'P725' };
   const ref = new Set();
   Object.values(P).forEach((p) => claimIds(c, p).forEach((x) => ref.add(x)));
   (c.P166 || []).forEach((s) => s.mainsnak?.datavalue && ref.add(s.mainsnak.datavalue.value.id));
@@ -215,7 +219,7 @@ export async function wdDetails(id) {
   if (!poster && enTitle) poster = (await pageImages('en', [enTitle], 500))[enTitle] || null;
   if (!poster && esTitle) poster = (await pageImages('es', [esTitle], 500))[esTitle] || null;
   // Fotos (Wikimedia Commons) de las personas del reparto y equipo
-  const people = [...new Set([...claimIds(c, 'P57'), ...claimIds(c, 'P161').slice(0, 40), ...claimIds(c, 'P58'), ...claimIds(c, 'P162'), ...claimIds(c, 'P86'), ...claimIds(c, 'P344')])];
+  const people = [...new Set([...claimIds(c, 'P57'), ...claimIds(c, 'P170'), ...claimIds(c, 'P161').slice(0, 40), ...claimIds(c, 'P725').slice(0, 20), ...claimIds(c, 'P58'), ...claimIds(c, 'P162'), ...claimIds(c, 'P86'), ...claimIds(c, 'P344'), ...claimIds(c, 'P2515'), ...claimIds(c, 'P4805'), ...claimIds(c, 'P2554')])].slice(0, 120);
   const photos = {};
   if (people.length) {
     const rows = await sparql(`SELECT ?p ?img WHERE { VALUES ?p { ${people.map((x) => 'wd:' + x).join(' ')} } ?p wdt:P18 ?img }`, 24 * 30).catch(() => []);
@@ -231,7 +235,7 @@ export async function wdDetails(id) {
     overview: extractEs || extractEn || '', overviewLang: extractEs ? 'es' : 'en',
     tmdbId: claimVal(c, isTv ? 'P4983' : 'P4947') ? +claimVal(c, isTv ? 'P4983' : 'P4947') : null, imdbId: claimVal(c, 'P345'),
     directors: list('director'), cast: list('cast').slice(0, 40), writers: list('writer'), producers: list('producer').concat(list('exec')),
-    composers: list('composer'), dops: list('dop'), editors: list('editor'), companies: list('company'), distributors: list('distributor'),
+    composers: list('composer'), dops: list('dop'), editors: list('editor'), creators: list('creator'), costume: list('costume'), makeup: list('makeup'), design: list('design'), artDir: list('art'), choreo: list('choreo'), narrators: list('narrator'), voices: list('voice').slice(0, 30), companies: list('company'), distributors: list('distributor'),
     countries: list('country').map((x) => x.name), countryItems: list('country'), languages: list('language').map((x) => x.name),
     genres: list('genre').map((x) => x.name.replace(/^(película|cine) (de )?/i, '')),
     locations: list('location').map((x) => x.name), narrative: list('narrative').map((x) => x.name),

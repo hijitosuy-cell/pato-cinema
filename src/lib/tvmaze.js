@@ -38,7 +38,7 @@ export async function tvmDetails(id) {
   const creators = (s._embedded?.crew || []).filter((c) => /creator|developer|showrunner/i.test(c.type)).map((c) => ({ id: 'n-' + encodeURIComponent(c.person.name), name: c.person.name, photo: c.person.image?.medium || null, role: c.type }));
   const seasons = (s._embedded?.seasons || []).filter((x) => x.number > 0).map((x) => ({ n: x.number, name: `Temporada ${x.number}`, episodes: x.episodeOrder, poster: x.image?.medium || null, year: x.premiereDate?.slice(0, 4), id: x.id }));
   return {
-    ...base, backdrop: null, cast, directors: creators, seasons, numSeasons: seasons.length, runtime: s.averageRuntime || s.runtime || null,
+    ...base, backdrop: null, cast, directors: [], creators, seasons, numSeasons: seasons.length, runtime: s.averageRuntime || s.runtime || null,
     countries: s.network?.country?.name ? [s.network.country.name] : [], networks: s.network ? [{ name: s.network.name }] : s.webChannel ? [{ name: s.webChannel.name }] : [],
     homepage: s.officialSite, lastAir: s.ended, inProduction: s.status === 'Running', genres: base.genres,
   };

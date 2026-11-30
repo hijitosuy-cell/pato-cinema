@@ -87,6 +87,24 @@ export class Lobby3D {
     const m = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(w, w * 0.293)), this.mat({ map: this.tex(c), toneMapped: false }, 'basic'));
     return m;
   }
+  insideTex(u) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
+    const bg = x.createLinearGradient(0, 0, 0, 512); bg.addColorStop(0, '#120608'); bg.addColorStop(1, '#2a0a10'); x.fillStyle = bg; x.fillRect(0, 0, 256, 512);
+    // pantalla iluminada al fondo
+    const sc = x.createRadialGradient(128, 150, 10, 128, 150, 150); sc.addColorStop(0, '#fff6dc'); sc.addColorStop(0.35, '#ffd48a'); sc.addColorStop(1, 'rgba(255,170,60,0)');
+    x.fillStyle = sc; x.fillRect(0, 0, 256, 360); x.fillStyle = '#fffaf0'; x.fillRect(58, 120, 140, 66);
+    // pasillo con alfombra y filas de butacas que se achican hacia la pantalla
+    x.fillStyle = '#7a1020'; x.beginPath(); x.moveTo(110, 200); x.lineTo(146, 200); x.lineTo(220, 512); x.lineTo(36, 512); x.closePath(); x.fill();
+    for (let r = 0; r < 9; r++) {
+      const t = r / 8, y = 215 + t * t * 270, h = 6 + t * 22, inset = 116 - t * 92;
+      x.fillStyle = `rgba(20,4,8,${0.85})`;
+      x.fillRect(0, y, inset, h); x.fillRect(256 - inset, y, inset, h);
+      x.fillStyle = 'rgba(255,200,120,.12)'; x.fillRect(0, y, inset, 2); x.fillRect(256 - inset, y, inset, 2);
+    }
+    // luces del pasillo
+    for (let r = 0; r < 7; r++) { const t = r / 6, y = 220 + t * t * 280; x.fillStyle = '#ffcf6a'; x.beginPath(); x.arc(118 - t * 70, y, 1.5 + t * 2.5, 0, 7); x.arc(138 + t * 70, y, 1.5 + t * 2.5, 0, 7); x.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
   doorLeaf(u, side) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 640; const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 0, 256, 0); g.addColorStop(0, '#5b2a12'); g.addColorStop(0.5, '#8a4520'); g.addColorStop(1, '#5b2a12');
@@ -110,9 +128,18 @@ export class Lobby3D {
     const frame = new THREE.Mesh(this.geo(new THREE.BoxGeometry(DW + 0.34, DH + 0.2, 0.3)), gold); frame.position.set(0, (DH + 0.2) / 2, -0.12); g.add(frame);
     const step = new THREE.Mesh(this.geo(new THREE.BoxGeometry(DW + 1.2, 0.1, 0.9)), this.mat({ color: '#5a0f17' }, 'std')); step.position.set(0, 0.05, 0.3); g.add(step);
     // Hojas con bisagra en los lados para poder abrirlas al entrar; detrás, la luz de la sala
-    const glow = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(DW - 0.04, DH)), this.mat({ color: '#fff1cf', toneMapped: false }, 'basic')); glow.position.set(0, DH / 2, 0.04); g.add(glow);
+    const glow = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(DW - 0.04, DH)), this.mat({ map: this.insideTex(u), toneMapped: false }, 'basic')); glow.position.set(0, DH / 2, 0.035); g.add(glow);
     const leaves = [], pivots = [];
-    [-1, 1].forEach((sd) => { const pv = new THREE.Group(); pv.position.set(sd * (DW / 2), 0, 0.06); g.add(pv); const m = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(DW / 2 - 0.02, DH)), this.mat({ map: this.doorLeaf(u, sd), side: THREE.DoubleSide }, 'std')); m.position.set(-sd * (DW / 4), DH / 2, 0); pv.add(m); leaves.push(m); pivots.push({ pv, sd }); });
+    const edgeM = this.mat({ color: '#3a0a10', roughness: 0.6 }, 'std'); const barM = this.mat({ color: '#d9d9d9', metalness: 0.9, roughness: 0.25 }, 'std');
+    [-1, 1].forEach((sd) => {
+      const pv = new THREE.Group(); pv.position.set(sd * (DW / 2), 0, 0.1); g.add(pv);
+      const lw = DW / 2 - 0.02, face = this.mat({ map: this.doorLeaf(u, sd) }, 'std');
+      // caja con grosor: frente y dorso con la hoja pintada, cantos oscuros
+      const m = new THREE.Mesh(this.geo(new THREE.BoxGeometry(lw, DH, 0.07)), [edgeM, edgeM, edgeM, edgeM, face, face]); m.position.set(-sd * (lw / 2 + 0.01), DH / 2, 0); pv.add(m);
+      const bar = new THREE.Mesh(this.geo(new THREE.CylinderGeometry(0.025, 0.025, lw * 0.7, 12)), barM); bar.rotation.z = Math.PI / 2; bar.position.set(-sd * (lw / 2 + 0.01), 1.05, 0.08); pv.add(bar);
+      [0.15, 0.85].forEach((f) => { const st = new THREE.Mesh(this.geo(new THREE.BoxGeometry(0.04, 0.04, 0.08)), barM); st.position.set(-sd * (lw * f + 0.01), 1.05, 0.05); pv.add(st); });
+      leaves.push(m); pivots.push({ pv, sd });
+    });
     g.userData.pivots = pivots;
     const sign = this.marqueeSign(u, DW + 0.9); sign.position.set(0, DH + 0.62, 0.12); g.add(sign);
     const box = new THREE.Mesh(this.geo(new THREE.BoxGeometry(DW + 0.95, (DW + 0.9) * 0.293 + 0.06, 0.2)), gold); box.position.set(0, DH + 0.62, 0.0); g.add(box);
@@ -330,7 +357,7 @@ export class Lobby3D {
   }
   enter(b) {
     if (!b || this.entering) return; this.faceDoor(b.i); this.entering = { b, t: 0 }; this.hovered = b;
-    setTimeout(() => this.o.onDoor?.(b.u), 1050);
+    setTimeout(() => this.o.onDoor?.(b.u), 1150);
   }
   resize() {
     const w = this.c.clientWidth || innerWidth, h = this.c.clientHeight || innerHeight;
@@ -353,7 +380,7 @@ export class Lobby3D {
     this.root.rotation.y = -this.yaw;
     const back = this.camera.aspect > 1.2 ? this.R * 0.55 : this.camera.aspect > 0.8 ? this.R * 0.3 : 0;
     let pos = new THREE.Vector3(0, back ? 1.9 : 1.65, back);
-    if (this.entering) { this.entering.t = Math.min(1, this.entering.t + dt * 1.1); const e = this.entering.t * this.entering.t; const op = Math.min(1, this.entering.t * 2.2); const oe = 1 - Math.pow(1 - op, 3); (this.entering.b.g.userData.pivots || []).forEach(({ pv, sd }) => { pv.rotation.y = -sd * oe * 1.45; }); const wp = this.entering.b.g.getWorldPosition(new THREE.Vector3()); pos = pos.lerp(wp.multiplyScalar(0.8).setY(1.65), e); }
+    if (this.entering) { this.entering.t = Math.min(1, this.entering.t + dt * 0.95); const e = Math.max(0, (this.entering.t - 0.25) / 0.75) ** 2; const op = Math.min(1, this.entering.t * 1.8); const oe = op < 0.5 ? 4 * op * op * op : 1 - Math.pow(-2 * op + 2, 3) / 2; (this.entering.b.g.userData.pivots || []).forEach(({ pv, sd }) => { pv.rotation.y = -sd * oe * 1.45; }); const wp = this.entering.b.g.getWorldPosition(new THREE.Vector3()); pos = pos.lerp(wp.multiplyScalar(0.8).setY(1.65), e); }
     this.camera.position.copy(pos); this.camera.rotation.set(back ? -0.03 : 0.05, 0, 0, 'YXZ');
     for (const b of this.booths) { const target = b === this.hovered ? 1 : 0; b.hover += (target - b.hover) * Math.min(1, dt * 10); b.g.position.copy(b.base).addScaledVector(b.base.clone().normalize(), -b.hover * 0.25); }
     const d = this.doorInFront(); if (d !== this._door) { this._door = d; this.o.onFocus?.(d); }

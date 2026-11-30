@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { lobbyUnits, categoryRoom, singleRoom } from '../lib/storeData.js';
 import { themeFor } from '../three/themes.js';
-import { betterPoster } from '../lib/catalog.js';
+import { betterPoster, playableIds } from '../lib/catalog.js';
 import { useStore, toggleWatchlist, markWatched, visitRoom, rate } from '../lib/store.js';
 import { Poster, Tape, Loader, toast, useInView, Stars } from '../components/ui.jsx';
 import { Ico } from '../components/icons.jsx';
@@ -53,7 +53,7 @@ function TopBar({ room, mode, view, setView }) {
       </div>
       {menu && (
         <div className="menu-sheet glass strong" onClick={() => setMenu(false)}>
-          {[['#/', 'Store', 'Entrada del videoclub'], ['#/buscar', 'Search', 'Buscar'], ['#/pato', 'Sparkles', 'Pato elige por ti'], ['#/ruleta', 'Dice5', 'Ruleta'], ['#/club/alquileres', 'Ticket', 'Mis alquileres'], ['#/club', 'User', 'Mi club'], ['#/libre', 'Film', 'Cinemateca libre'], ['#/ajustes', 'Settings', 'Ajustes']].map(([h, i, l]) => (
+          {[['#/', 'Store', 'Entrada del videoclub'], ['#/buscar', 'Search', 'Buscar'], ['#/pato', 'Sparkles', 'Pato elige por ti'], ['#/ruleta', 'Dice5', 'Ruleta'], ['#/club/alquileres', 'Ticket', 'Mis alquileres'], ['#/club', 'Home', 'Mi Casa'], ['#/libre', 'Film', 'Cinemateca libre'], ['#/ajustes', 'Settings', 'Ajustes']].map(([h, i, l]) => (
             <a key={h} href={h} className="menu-item"><Ico name={i} size={20} /><span>{l}</span></a>
           ))}
         </div>
@@ -84,7 +84,7 @@ function View3D({ room, mode, quality }) {
         loadUnit: room.loadUnit, spare: [...(room.spare || [])], onPick: setPicked, onUnpick: () => setPicked(null), onDoor: (u) => go(u.href),
         onHover: (it, unit) => setHover(it ? { t: it.title + (it.year ? ` (${it.year})` : '') } : unit ? { t: unit.title, s: unit.subtitle } : null),
         onUnitLoaded: (i, items) => setCounts((c) => ({ ...c, [i]: items.length })),
-        onInteract: () => setHint(false), onFocus: setDoor, restore, betterPoster,
+        onInteract: () => setHint(false), onFocus: setDoor, restore, betterPoster, playable: playableIds,
       });
       r3.current = inst; setReady(true);
     });
