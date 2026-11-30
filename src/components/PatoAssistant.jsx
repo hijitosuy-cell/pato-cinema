@@ -72,6 +72,8 @@ export default function PatoAssistant() {
     } finally { setBusy(false); }
   };
 
+  // desde otras pantallas (Pato elige, Buscar): «pato:ask» abre a Pato con lo que escribiste
+  useEffect(() => { const h = (e) => { const t = String(e.detail || ''); if (!t) return; setOpen(true); setQ(t); answer(t); }; addEventListener('pato:ask', h); return () => removeEventListener('pato:ask', h); });
   const listen = () => {
     if (!SR) { setMsg('Tu navegador no me deja escucharte; escribime abajo.'); return; }
     if (listening) { rec.current?.stop(); return; }

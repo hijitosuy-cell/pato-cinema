@@ -1615,3 +1615,8 @@ body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
 .pe-stage.pe3d { position: relative; }
 @media (min-width: 861px) { .phx .phx-bubble { position: fixed; left: 23.5vw; top: 38vh; width: 250px; margin: 0; z-index: 2; } }
 @media (max-width: 899px) { .pe3d-bubble { top: 92px; right: 6px; width: 46%; } .pe3d-bubble .pe-bubble { font-size: 13px; padding: 9px 12px; } }
+
+.pe-ask { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 6px 6px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,210,120,.3); color: #ffd25a; }
+.pe-ask input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font-size: 14px; }
+.pe-ask input::placeholder { color: rgba(255,255,255,.5); }
+@media (max-width: 899px) { .pe-stage.pe3d { min-height: 34vh; } }

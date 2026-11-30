@@ -111,6 +111,9 @@ export default function Recommender() {
                   </button>
                 ))}
               </div>
+              <form className="pe-ask" onSubmit={(e) => { e.preventDefault(); const t = e.target.q.value.trim(); if (t) dispatchEvent(new CustomEvent('pato:ask', { detail: t })); }}>
+                <Ico name="MessageCircle" size={17} /><input name="q" placeholder="O escribile a Pato: «una de terror de los 80», «estilo Jim Carrey»…" autoComplete="off" /><button className="pe-btn gold sm" aria-label="Preguntarle a Pato"><Ico name="Send" size={14} /></button>
+              </form>
               <div className="pe-foot">
                 {step > 0 && <button className="pe-btn" onClick={() => setStep(step - 1)}><Ico name="ChevronLeft" size={16} /> Atrás</button>}
                 {tm && platforms.length > 0 && <button className={'pe-btn' + (a.mine ? ' on' : '')} onClick={() => setA({ ...a, mine: !a.mine })}><Ico name={a.mine ? 'Check' : 'Tv'} size={16} /> Mis plataformas</button>}
