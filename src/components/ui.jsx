@@ -104,7 +104,7 @@ export function Tape({ item, sub, href }) {
         <Poster item={item} />
         {item.rating ? <span className="badge r">★ {Number(item.rating).toFixed(1)}</span> : null}
         {item.type === 'tv' && <span className={'kind-badge' + (item.tag === 'episode' ? ' ep' : '')}>{item.tag === 'episode' ? 'CAPÍTULO' : 'SERIE'}</span>}
-        {item.es && <span className="es-badge" title="Con subtítulos en español">ESP</span>}
+        {item.es ? <span className="es-badge" title="En español o con subtítulos en español">ESP</span> : item.lang === 'mute' ? <span className="es-badge mute" title="Cine mudo o sin diálogos: se entiende sin idioma">MUDO</span> : item.lang === 'en' ? <span className="es-badge en" title="En inglés y sin subtítulos en español">INGLÉS</span> : null}
         {(home || mine) && <span className="own-badge" title={home ? 'Descargada: se ve sin internet' : 'La cargaste tú'}><Ico name={home ? 'HardDriveDownload' : 'FolderOpen'} size={12} /> {home ? 'EN CASA' : 'TUYA'}</span>}
         {entry?.watched?.length ? <span className="badge gold">✓ VISTA</span> : canPlay ? <span className="badge play" title="Se ve completa dentro de Pato Cinema"><Ico name="Play" size={11} /> VER YA</span> : entry?.watchlist ? <span className="badge"><Ico name="Ticket" size={20} className="inl" /> PENDIENTE</span> : null}
         {prog > 0.01 && prog < 0.97 && <div className="progress-mini"><i style={{ width: `${prog * 100}%` }} /></div>}

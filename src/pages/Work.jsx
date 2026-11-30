@@ -10,6 +10,7 @@ import { useStore, toggleWatchlist, markWatched, rate, saveReview, addSource, re
 import { LegalLinks, Icon, Poster, PersonCard, Score, Stars, Loader, useAsync, Row, Modal, toast, fmtMoney, fmtRuntime, Lazy } from '../components/ui.jsx';
 import { back, playPath, workPath, go } from '../lib/router.js';
 import { roomPath, COUNTRIES, LANGUAGES, GENRES as G2 } from '../data/rooms.js';
+import { saga as sagaOf } from '../lib/catalog.js';
 import { PLATFORMS, platformFor } from '../lib/platforms.js';
 
 export default function Work({ id }) {
@@ -91,6 +92,7 @@ function WorkView({ w }) {
                 <button className={'wa' + (entry.watchlist ? ' on' : '')} onClick={() => { toggleWatchlist(w); toast(entry.watchlist ? 'Quitada de pendientes' : 'Añadida a pendientes', 'Ticket'); }}><Ico name={entry.watchlist ? 'Check' : 'Plus'} size={19} /><span>Pendiente</span></button>
                 <button className={'wa' + (entry.watched?.length ? ' on' : '')} onClick={() => { markWatched(w, !entry.watched?.length); toast(entry.watched?.length ? 'Marcada como no vista' : '¡Vista! Anotada en tu diario', 'CheckCircle2'); }}><Ico name="Eye" size={19} /><span>{entry.watched?.length > 1 ? `Vista ×${entry.watched.length}` : 'Vista'}</span></button>
                 <button className="wa" onClick={() => setShowLists(true)}><Ico name="ListChecks" size={19} /><span>Listas</span></button>
+                <DvdButton w={w} />
                 {(w.videos?.length > 0 || x.videos?.length > 0) && <button className="wa" onClick={() => setTrailer((w.videos?.length ? w.videos : x.videos)[0])}><Ico name="Film" size={19} /><span>Tráiler</span></button>}
                 {w.type !== 'tv' && (findDownload(w.id) ? <a className="wa on" href={playPath(w.id)} title="Se ve sin internet"><Ico name="CheckCircle2" size={19} /><span>En casa</span></a>
                   : (canPlay || free.data?.length > 0 || jfConfigured()) && <a className="wa" href={playPath(w.id, '?llevar=1')} title="Guárdala en este dispositivo para verla sin internet"><Ico name="HardDriveDownload" size={19} /><span>Llevar</span></a>)}
@@ -561,4 +563,12 @@ function Gallery({ w, x }) {
       )}
     </section>
   );
+}
+
+// Menú DVD (opcional): solo en series y en películas que forman parte de una saga
+function DvdButton({ w }) {
+  const on = useStore((s) => s.settings.dvdMenus !== false);
+  const sg = useAsync(() => (on && w.type === 'movie' ? sagaOf(w).catch(() => null) : Promise.resolve(null)), [w.id, on]);
+  if (!on || !(w.type === 'tv' || sg.data?.items?.length > 1)) return null;
+  return <a className="wa" href={`#/dvd/${encodeURIComponent(w.id)}`}><Ico name="Disc3" size={19} /><span>Menú DVD</span></a>;
 }

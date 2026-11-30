@@ -1,9 +1,8 @@
 import { Ico } from '../components/icons.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
-import { search, loadRoom, roomSeries, seedPeek } from '../lib/catalog.js';
+import { search, loadRoom, roomSeries, seedPeek, sagaMap, groupSagas, playableIds } from '../lib/catalog.js';
 import { Icon, Tape, PersonCard, Loader, useAsync, Lazy, Poster } from '../components/ui.jsx';
 import { CATEGORIES, DIRECTORS, ACTORS, STUDIOS, WOMEN_DIRECTORS, HOLIDAYS, MOODS_ROOMS, FORMATS, AWARDS, ANIM, CONTINENTS, JOBS, TOONS, findRoom } from '../data/rooms.js';
-import { PACKS } from './Dvd.jsx';
 import { back } from '../lib/router.js';
 import { useStore } from '../lib/store.js';
 import { cached } from '../lib/cache.js';
@@ -176,7 +175,6 @@ function Discover() {
       {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
       <Lazy><TopRow k="animacion" title="Top 10 animación" sub="Disney, Pixar, Ghibli y mucho más" /></Lazy>
       <Chips kind="anim" list={TOONS} title="Dibujos animados por canal y estudio" sub="Nickelodeon, Cartoon Network, Disney, Hanna-Barbera, Pixar, Ghibli… ordenados por año" />
-      <DvdRow />
       <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Animación" sub="Por década, técnica, estilo y género: películas, series y cortos" />
       {ROWS.slice(0, 1).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       <Chips kind="continent" list={CONTINENTS} title="Por continente" sub="Cine y series de Latinoamérica, Europa, Asia, África…" />
@@ -249,8 +247,22 @@ function Chips({ kind, list, title, sub }) {
   );
 }
 
+// Canales y estudios de dibujos: su logo oficial, como las productoras
+let _tl;
+const toonLogos = () => { _tl ||= fetch('seed/toon-logos.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return _tl; };
+function ToonCard({ d }) {
+  const lg = useAsync(toonLogos, []);
+  const logo = lg.data?.[d.key];
+  return (
+    <a className={'nfx-studio nfx-toon' + (logo ? ' logo' : '')} href={bx('anim', d.key)} style={{ '--h': hue(d.name) }} title={d.blurb || d.name}>
+      {logo ? <img src={logo} alt={d.name} loading="lazy" onError={(e) => { e.currentTarget.parentElement.classList.remove('logo'); e.currentTarget.replaceWith(Object.assign(document.createElement('b'), { textContent: d.name })); }} /> : <b>{d.name}</b>}
+    </a>
+  );
+}
+
 const USED = new Map();
 function CatCard({ kind, d, icon }) {
+  if (kind === 'anim' && String(d.key).startsWith('c-')) return <ToonCard d={d} />;
   // portadas de la sala ya generada; si no tiene, se cargan las de su catálogo (cortos gratis, dramas…)
   const peek = useAsync(async () => {
     const [k1, k2] = d.alias || [kind, d.key];
@@ -368,12 +380,18 @@ function Collection({ kind, k }) {
     const seen = new Set(); return [...a, ...tv].filter((x) => (x.poster || kind === 'award' || x.wdId || x.tmdbId) && !seen.has(x.id) && seen.add(x.id));
   }, [kind, k]);
   const all = d.data || [];
+  const sm = useAsync(sagaMap, []);
+  const pl = useAsync(playableIds, []);
+  const canPlay = (x) => !!(x.free || x.watch || x.yt || x.iaId || x.src === 'ia' || pl.data?.has(x.id) || (x.wdId && pl.data?.has('wd-' + x.wdId)));
+  const nPlay = all.filter(canPlay).length;
+  const nEs = all.filter((x) => x.es).length;
   const lib = useStore((s) => s.library);
   const isSeen = (x) => !!(lib[x.id]?.watched?.length || (x.tmdbId && Object.values(lib).some((e) => e.item?.tmdbId === x.tmdbId && e.watched?.length)));
   const nSeen = all.filter(isSeen).length;
   const movies = all.filter((x) => x.type !== 'tv'), series = all.filter((x) => x.type === 'tv');
-  let list = type === 'movie' ? movies : type === 'tv' ? series : type === 'seen' ? all.filter(isSeen) : type === 'unseen' ? all.filter((x) => !isSeen(x)) : all;
+  let list = type === 'movie' ? movies : type === 'tv' ? series : type === 'play' ? all.filter(canPlay) : type === 'es' ? all.filter((x) => x.es) : type === 'seen' ? all.filter(isSeen) : type === 'unseen' ? all.filter((x) => !isSeen(x)) : all;
   list = [...list].sort(sort === 'rank' ? (a, b) => (a.rank || 999) - (b.rank || 999) : sort === 'new' ? (a, b) => (b.year || 0) - (a.year || 0) : sort === 'old' ? (a, b) => (a.year || 9999) - (b.year || 9999) : (a, b) => (b.votes || b.links || b.downloads || 0) - (a.votes || a.links || a.downloads || 0));
+  if (sort !== 'rank') list = groupSagas(list, sm.data);
   const isPerson = kind === 'director' || kind === 'actor';
   const ph = useAsync(() => (isPerson ? photos([room.def.name]) : Promise.resolve({})), [k]);
   const cat = CATEGORIES.find((c) => c.key === kind);
@@ -387,8 +405,7 @@ function Collection({ kind, k }) {
         <div className="grow"><small className="nfx-kicker">{cat?.name || 'Catálogo'}</small><h1 className="nfx-coltitle">{room.title}</h1>{!d.loading && all.length > 0 && <div className="nfx-seen"><span><b>Viste {nSeen} de {all.length}</b>{nSeen === all.length ? ' · ¡completo!' : ''}</span><i><u style={{ width: `${(nSeen / all.length) * 100}%` }} /></i></div>}{!d.loading && <p className="muted">{!movies.length ? `${series.length} series` : !series.length ? `${movies.length} ${movies.length === 1 ? 'película' : 'películas'}` : `${movies.length} películas · ${series.length} series`}</p>}</div>
       </div>
       <div className="nfx-filters">
-        <div className="nfx-tabs">{[['all', 'Todo'], ['movie', 'Películas'], ['tv', 'Series'], ['seen', `Vistas (${nSeen})`], ['unseen', 'Sin ver']].filter(([t]) => t === 'all' || (t === 'movie' ? movies.length && series.length : t === 'tv' ? series.length && movies.length : t === 'seen' ? nSeen > 0 : nSeen > 0)).map(([t, l]) => <button key={t} className={'nfx-tab' + (type === t ? ' on' : '')} onClick={() => setType(t)}>{l}</button>)}</div>
-        {all.filter((x) => x.poster && x.type !== 'tv').length >= 6 && <a className="btn sm glass" href={`#/dvd/${kind}/${encodeURIComponent(k)}`}><Ico name="Disc3" size={15} /> Armar un DVD</a>}
+        <div className="nfx-tabs">{[['all', 'Todo'], ['movie', 'Películas'], ['tv', 'Series'], ['play', `▶ Se ven acá (${nPlay})`], ['es', `En español (${nEs})`], ['seen', `Vistas (${nSeen})`], ['unseen', 'Sin ver']].filter(([t]) => t === 'all' || (t === 'play' ? nPlay > 0 : t === 'es' ? nEs > 0 : (t === 'movie' ? movies.length && series.length : t === 'tv' ? series.length && movies.length : t === 'seen' ? nSeen > 0 : nSeen > 0))).map(([t, l]) => <button key={t} className={'nfx-tab' + (type === t ? ' on' : '')} onClick={() => setType(t)}>{l}</button>)}</div>
         <label className="nfx-sort"><Ico name="SlidersHorizontal" size={15} /><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">{kind === 'top' && <option value="rank">Ranking</option>}<option value="pop">Populares</option><option value="new">Más nuevas</option><option value="old">Más antiguas</option></select><Ico name="ChevronDown" size={15} /></label>
       </div>
       {d.loading ? <div className="grid-posters">{Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '2/3' }} />)}</div>
@@ -427,23 +444,3 @@ function FacetAll({ kind }) {
   );
 }
 
-// DVD de feria: «6 en 1», con menú de los de antes
-function DvdCase({ p: [kind, key, name] }) {
-  const d = useAsync(async () => { const l = await seedPeek(kind, key, 6); if (l.length >= 4) return l; return loadRoom(kind, key).then((r) => r.filter((x) => x.poster && x.type !== 'tv').slice(0, 6).map((x) => x.poster)).catch(() => []); }, [kind, key]);
-  const pics = (d.data || []).slice(0, 6);
-  if (!d.loading && pics.length < 4) return null;
-  return (
-    <a className="dvdm-case" href={`#/dvd/${kind}/${encodeURIComponent(key)}`}>
-      <span className="dvdm-box">{pics.map((u, i) => <img key={i} src={u} alt="" loading="lazy" />)}</span>
-      <b>{name}</b><small>6 películas · menú DVD</small>
-    </a>
-  );
-}
-function DvdRow() {
-  return (
-    <section className="nfx-row">
-      <div className="nfx-rowh"><div className="grow"><h2 className="h2">DVD de feria</h2><p className="muted">6 películas en un disco, con su menú como los de antes. Cada día trae otras.</p></div></div>
-      <div className="scroller dvdm-row">{PACKS.map((p) => <DvdCase key={p[0] + p[1]} p={p} />)}</div>
-    </section>
-  );
-}

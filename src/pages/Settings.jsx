@@ -80,6 +80,7 @@ export default function Settings() {
             <option value="auto">Automática (recomendada)</option><option value="high">Alta (PC potente)</option><option value="low">Ligera (móviles antiguos)</option><option value="2d">Sin 3D (estanterías planas)</option>
           </select></label>
         <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={st.tvMode} onChange={(e) => setSetting('tvMode', e.target.checked)} /> Abrir el reproductor en modo TV retro por defecto</label>
+        <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={st.dvdMenus !== false} onChange={(e) => setSetting('dvdMenus', e.target.checked)} /> Mostrar el botón «Menú DVD» en series y sagas</label>
       </div>
 
       <div className="glass panel stack">

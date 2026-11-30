@@ -1,7 +1,7 @@
 // Arma las salas del videoclub: qué estanterías hay y qué letrero lleva cada una.
 import { CATEGORIES, findRoom, DECADES, PERSON_COUNTRY } from '../data/rooms.js';
 import { THEMES, themeFor } from '../three/themes.js';
-import { loadRoom, seedPeek, fillDecades, roomSeries } from './catalog.js';
+import { loadRoom, seedPeek, fillDecades, roomSeries, sagaMap, groupSagas } from './catalog.js';
 import { getState } from './store.js';
 
 // Colores de letrero de videoclub (se alternan como en una tienda real)
@@ -179,5 +179,7 @@ function surname(n) {
   return t[t.length - 1];
 }
 function sortKey(name) { const m = /(\d{2,4})/.exec(name); if (!m) return name.startsWith('Lo más') ? -3 : name.startsWith('Impres') ? -2 : name.startsWith('Joyas') ? -1 : 9999; let y = +m[1]; if (y < 100) y += 1900; return y; }
-function popular(l) { return [...l].sort((a, b) => (b.votes || b.links || 0) - (a.votes || a.links || 0)); }
+// populares primero, pero las sagas juntas y en orden (Toy Story 1, 2, 3, 4)
+let SM = null; sagaMap().then((m) => { SM = m; });
+function popular(l) { return groupSagas([...l].sort((a, b) => (b.votes || b.links || 0) - (a.votes || a.links || 0)), SM); }
 export { DECADES, THEMES };

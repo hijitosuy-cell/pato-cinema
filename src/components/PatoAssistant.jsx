@@ -59,11 +59,11 @@ export default function PatoAssistant() {
   return (
     <>
       <button className={'pa-fab' + (open ? ' on' : '')} onClick={() => setOpen((o) => !o)} aria-label="Pregúntale a Pato" title="Pregúntale a Pato">
-        <img src="mascot/pato-sillon.webp" alt="" />
+        <img src="mascot/pato-taquillero.webp" alt="" />
       </button>
       {open && (
         <div className="pa-sheet" role="dialog" aria-label="Pato, tu asistente">
-          <div className="pa-head"><img src="mascot/pato-sillon.webp" alt="" /><div className="grow"><b>Pato</b><small>Tu asistente de cine</small></div><button className="btn icon" onClick={() => setOpen(false)} aria-label="Cerrar"><Ico name="X" size={18} /></button></div>
+          <div className="pa-head"><img src="mascot/pato-taquillero.webp" alt="" /><div className="grow"><b>Pato</b><small>Tu asistente de cine</small></div><button className="btn icon" onClick={() => setOpen(false)} aria-label="Cerrar"><Ico name="X" size={18} /></button></div>
           <p className="pa-msg">{msg}</p>
           {res.length > 0 && <div className="pa-res">{res.map((x) => <a key={x.href} href={x.href} onClick={() => setOpen(false)} className="pa-it">{x.img ? <img src={x.img} alt="" loading="lazy" /> : <span className="pa-ph"><Ico name="Film" size={16} /></span>}<span><b>{x.label}</b>{x.sub && <small>{x.sub}</small>}</span></a>)}</div>}
           <div className="pa-chips">{['Algo para reírme', 'Poné la tele', 'Las mejores series', 'Dibujos animados', 'Sorprendeme'].map((c) => <button key={c} onClick={() => { setQ(c); answer(c); }}>{c}</button>)}</div>

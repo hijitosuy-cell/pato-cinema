@@ -75,7 +75,7 @@ export default function App() {
     case 'persona': view = <Person id={parts[1]} />; break;
     case 'ver': view = <Player id={parts[1]} query={query} />; break;
     case 'clips': view = <Clips />; break;
-    case 'dvd': view = <Dvd kind={parts[1]} k={decodeURIComponent(parts[2] || '')} n={parts[3]} />; break;
+    case 'dvd': view = <Dvd id={decodeURIComponent(parts[1] || '')} />; break;
     case 'buscar': view = <Search q={query.q || ''} k={query.k} v={query.v} key={'b' + (query.k || '') + (query.v || '')} />; break;
     case 'club': view = <Club tab={parts[1]} />; break;
     case 'ajustes': view = <Settings />; break;

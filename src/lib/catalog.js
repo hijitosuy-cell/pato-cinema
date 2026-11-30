@@ -304,19 +304,26 @@ export async function saga(work) {
     const c = await TM.tmdb(`/collection/${work.collectionId}`, {}, 24 * 7);
     return { name: c.name, items: c.parts.map((p) => TM.normTmdb(p, 'movie')).filter((x) => x.poster).sort((a, b) => (a.date || '9').localeCompare(b.date || '9')) };
   }
-  const q = work.src === 'wd' ? work.wdId : work.wdId;
+  const q = work.wdId;
   if (!q) return null;
-  const rows = await WD.sparql(`SELECT ?s ?sLabel ?f ?fLabel ?ord ?date ?art WHERE {
-    wd:${q} wdt:P179 ?s . ?f p:P179 ?st . ?st ps:P179 ?s . OPTIONAL { ?st pq:P1545 ?ord }
+  // una película puede estar en varias «series» (Toy Story y también «películas de Pixar»): la saga es la más chica
+  const cand = await WD.sparql(`SELECT ?s (COUNT(DISTINCT ?f) AS ?n) WHERE { wd:${q} wdt:P179 ?s . ?f wdt:P179 ?s . } GROUP BY ?s`, 24 * 7).catch(() => []);
+  const best = (cand || []).map((r) => ({ s: WD.qid(r.s), n: +r.n })).filter((r) => r.n >= 2 && r.n <= 40).sort((a, b) => a.n - b.n)[0];
+  if (!best) return null;
+  const rows = await WD.sparql(`SELECT ?sLabel ?logo ?f ?fLabel ?ord ?date ?art ?cls WHERE {
+    BIND(wd:${best.s} AS ?s) OPTIONAL { ?s wdt:P154 ?logo }
+    ?f p:P179 ?st . ?st ps:P179 ?s . OPTIONAL { ?st pq:P1545 ?ord }
     OPTIONAL { ?f wdt:P577 ?date } OPTIONAL { ?art schema:about ?f ; schema:isPartOf <https://en.wikipedia.org/> }
-    SERVICE wikibase:label { bd:serviceParam wikibase:language "es,mul,en". } } LIMIT 60`, 24 * 7).catch(() => []);
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "es,mul,en". } } LIMIT 200`, 24 * 7).catch(() => []);
   if (rows.length < 2) return null;
   const seen = new Set(); const items = [];
   rows.forEach((r) => { const id = WD.qid(r.f); if (seen.has(id) || /^Q\d+$/.test(r.fLabel)) return; seen.add(id); items.push({ id: `wd-${id}`, src: 'wd', wdId: id, type: 'movie', title: r.fLabel, year: r.date ? +r.date.slice(0, 4) : null, ord: r.ord ? parseFloat(r.ord) : null, enTitle: r.art ? decodeURIComponent(r.art.split('/wiki/')[1]).replace(/_/g, ' ') : null }); });
   await WD.attachPosters(items); await WD.fillPosters(items);
   items.sort((a, b) => (a.ord ?? 999) - (b.ord ?? 999) || (a.year || 9999) - (b.year || 9999));
-  return { name: rows[0].sLabel, items: items.filter((x) => x.poster) };
+  const lg = rows.find((r) => r.logo)?.logo;
+  return { name: rows[0].sLabel, logo: lg ? WD.commonsFile(decodeURIComponent(lg.split('FilePath/')[1] || ''), 900) : null, items: items.filter((x) => x.poster) };
 }
+
 
 export async function freeMatches(work) {
   if (work.src === 'ia') return [];
@@ -542,4 +549,23 @@ export function dedupeWorks(list) {
     keep.push(x); keys.forEach((k) => { if (!idx.has(k)) idx.set(k, []); idx.get(k).push(x); });
   }
   return keep;
+}
+
+// ——— Sagas: las películas de una misma saga van juntas y en orden (1, 2, 3…), donde aparece la primera ———
+let _sagas;
+export function sagaMap() { return (_sagas ||= fetch('seed/sagas.json').then((r) => (r.ok ? r.json() : { m: {}, n: {} })).catch(() => ({ m: {}, n: {} }))); }
+export function groupSagas(list, map) {
+  if (!map?.m || !list?.length) return list;
+  const key = (x) => (x.wdId ? map.m[x.wdId] : null);
+  const bySaga = new Map();
+  list.forEach((x) => { const k = key(x); if (k) { if (!bySaga.has(k[0])) bySaga.set(k[0], []); bySaga.get(k[0]).push(x); } });
+  for (const l of bySaga.values()) l.sort((a, b) => { const A = key(a), B = key(b); return (A[1] ?? 999) - (B[1] ?? 999) || (A[2] || a.year || 9999) - (B[2] || b.year || 9999); });
+  const out = []; const done = new Set();
+  for (const x of list) {
+    const k = key(x);
+    if (!k || (bySaga.get(k[0]) || []).length < 2) { out.push(x); continue; }
+    if (done.has(k[0])) continue; done.add(k[0]);
+    bySaga.get(k[0]).forEach((y) => out.push({ ...y, saga: map.n[k[0]] || null, sagaN: key(y)[1] }));
+  }
+  return out;
 }

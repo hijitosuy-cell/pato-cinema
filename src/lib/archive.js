@@ -19,6 +19,15 @@ export const IA_COLLECTIONS = [
   { key: 'short_films', name: 'Cortometrajes' },
 ];
 
+// idioma del audio según los datos del Archive: 'es', 'en', 'mute' (mudo / sin diálogos) o null si no se sabe
+function iaLang(d) {
+  const l = [].concat(d.language || []).join(' ').toLowerCase(); const sub = [].concat(d.subject || []).join(' ').toLowerCase();
+  const y = d.year ? +String(d.year).slice(0, 4) : null;
+  if (/spa|españ|espan|castellano/.test(l) || /español|espanol|doblad/.test(sub)) return 'es';
+  if (/silent|mudo|no dialog|sin diálogo/.test(sub) || (y && y < 1928)) return 'mute';
+  if (/eng|english|inglés/.test(l)) return 'en';
+  return null;
+}
 export function normIA(d) {
   return {
     id: `ia-${d.identifier}`, src: 'ia', iaId: d.identifier, type: 'movie',
@@ -26,7 +35,7 @@ export function normIA(d) {
     year: d.year ? +String(d.year).slice(0, 4) : null,
     poster: POSTERS[d.identifier] || `https://archive.org/download/${d.identifier}/__ia_thumb.jpg`,
     overview: stripHtml(Array.isArray(d.description) ? d.description[0] : d.description || ''),
-    downloads: d.downloads, free: true,
+    downloads: d.downloads, free: true, lang: iaLang(d),
   };
 }
 export const stripHtml = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -38,10 +47,10 @@ export async function iaList({ collection = 'feature_films', q = '', from, to, s
   if (q) query += ` AND (${q})`;
   if (from || to) query += ` AND year:[${from || 1880} TO ${to || 2100}]`;
   const params = new URLSearchParams({ q: query, rows: String(rows), page: String(page), output: 'json' });
-  ['identifier', 'title', 'year', 'description', 'downloads', 'licenseurl'].forEach((f) => params.append('fl[]', f));
+  ['identifier', 'title', 'year', 'description', 'downloads', 'licenseurl', 'language', 'subject'].forEach((f) => params.append('fl[]', f));
   params.append('sort[]', sort);
   await postersReady;
-  return cached('ia4:' + params, 24 * 3, async () => (await getJSON(`${ADV}?${params}`)).response.docs.filter(pd)).then((docs) => docs.map(normIA).filter(legit));
+  return cached('ia5:' + params, 24 * 3, async () => (await getJSON(`${ADV}?${params}`)).response.docs.filter(pd)).then((docs) => docs.map(normIA).filter(legit));
 }
 // Fuera lo adulto y lo que parece una copia ripeada (DVD, Blu-ray, YouTube…): solo dominio público de verdad
 const RIP = /(dvd.?rip|tv.?rip|web.?rip|blu.?ray|bdrip|rarbg|\b(1080|720|540|480)p\b|y-?2-?mate|yt-?1s|laserdisc|\biso\b|lat-mx|x264|audio latino|doblaje)/i;

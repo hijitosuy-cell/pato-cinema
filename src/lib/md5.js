@@ -27,7 +27,8 @@ export function directCommons(url) {
     const u = new URL(url); const name = decodeURIComponent(u.pathname.split('Special:FilePath/')[1]).replace(/ /g, '_');
     const rw = +(u.searchParams.get('width') || 400); const w = rw <= 260 ? 250 : rw <= 400 ? 330 : rw <= 600 ? 500 : 960; const h = md5(name);
     const ext = name.split('.').pop().toLowerCase(); const enc = encodeURIComponent(name);
-    if (['svg', 'tif', 'tiff', 'pdf', 'djvu', 'webm', 'ogv'].includes(ext)) return url;
+    if (ext === 'svg') return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0, 2)}/${enc}/${w}px-${enc}.png`; // los SVG (logos) como PNG
+    if (['tif', 'tiff', 'pdf', 'djvu', 'webm', 'ogv'].includes(ext)) return url;
     return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0, 2)}/${enc}/${w}px-${enc}`;
   } catch { return url; }
 }

@@ -272,7 +272,7 @@ function TvSet({ channels }) {
 
       <section className="ptv-guide" aria-label="Guía de canales">
         <div className="ptv-more">
-          <span className="ptv-more-t"><b>¿Quieres cine y series doblados al español?</b><small>Cientos de canales en vivo gratis y legales; se abren en su app o web.</small></span>
+          <span className="ptv-more-t"><b>¿Dibujos, series retro y películas dobladas al español?</b><small>Los dibujos con dueño (Hanna-Barbera, Warner, MGM…) solo se pueden ver gratis y legal en sus canales oficiales, que traen publicidad; se abren en su app o web.</small></span>
           <a className="btn sm" href="https://pluto.tv/latam/live-tv" target="_blank" rel="noreferrer"><Ico name="Tv" size={16} /> Pluto TV en español</a>
           <a className="btn sm" href="https://vix.com/es-es" target="_blank" rel="noreferrer"><Ico name="Languages" size={16} /> ViX gratis</a>
         </div>
