@@ -255,6 +255,7 @@ function TvSet({ channels }) {
               <span className="muted">{air.it.year ? `${air.it.year} · ` : ''}{hm(air.startedAt)} – {hm(air.endsAt)}</span>
               <div className="ptv-bar"><i style={{ width: `${pct}%` }} /></div>
               <span className="faint">Luego, a las {hm(air.nextAt)}: {air.next.title}</span></>}
+              {ch.ads && <span className="ptv-ads"><Ico name="Tv" size={14} /> Canal oficial de YouTube · puede tener publicidad</span>}
               {ccMsg && <span className="ptv-ccmsg"><Ico name="Subtitles" size={14} /> {ccMsg}</span>}
               {air.it.iaId && <a className="btn sm" href={workPath(`ia-${air.it.iaId}`)}><Ico name="Play" size={15} /> Verla desde el principio</a>}
             </div>

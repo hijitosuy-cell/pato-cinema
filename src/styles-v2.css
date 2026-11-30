@@ -1469,3 +1469,4 @@ body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
 .plot-txt { font-size: 16px; line-height: 1.55; color: rgba(245,243,255,.92); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 6px; }
 .plot-txt.open { display: block; }
 .plot-txt + .link { margin-bottom: 14px; display: inline-block; }
+.ptv-ads { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #fbbf24; }
