@@ -431,13 +431,26 @@ export class Store3D {
         }
         // portada rota: primero otra dirección de la misma carátula (miniatura del Archive, cartel más chico)
         const alt = altPoster(job.it, job.tried); if (alt) { job.tried = (job.tried || 0) + 1; job.src = alt; this.queue.unshift(job); return; }
-        // si no, se cambia por otra obra de reserva (y si no hay, queda la carátula con el título)
-        const inUse = new Set(job.uo.items.map((x) => x.id));
-        let rep; const pools = [job.uo.spare, this.o.spare]; for (const pl of pools) { while (pl?.length && !rep) { const c = pl.shift(); if (!inUse.has(c.id) && !this.usedSpare?.has(c.id)) rep = c; } if (rep) break; }
-        if (rep) { (this.usedSpare ||= new Set()).add(rep.id); job.uo.items[job.k] = rep; this.setBody(job.uo, job.k); this.queue.push({ uo: job.uo, it: rep, k: job.k }); }
+        // después, el cartel original desde Wikipedia / TMDB
+        if (!job.better && this.o.betterPoster) {
+          const it = job.it, uo = job.uo, k = job.k; job.better = true;
+          this.o.betterPoster(it).then((u) => { if (this.dead || !uo.atlas || uo.items[k] !== it) return; if (u && u !== it.poster) { it.poster = u; this.queue.unshift({ uo, it, k, better: true, src: u }); } else this.replaceCase(job); }).catch(() => this.replaceCase(job));
+          return;
+        }
+        this.replaceCase(job);
       };
       im.onload = () => done(true); im.onerror = () => done(false);
       im.src = job.src || job.it.poster;
+    }
+  }
+  // portada imposible: se cambia por otra obra de reserva (y si no hay, queda la carátula con el título)
+  replaceCase(job) {
+    {
+      {
+        const inUse = new Set(job.uo.items.map((x) => x.id));
+        let rep; const pools = [job.uo.spare, this.o.spare]; for (const pl of pools) { while (pl?.length && !rep) { const c = pl.shift(); if (!inUse.has(c.id) && !this.usedSpare?.has(c.id)) rep = c; } if (rep) break; }
+        if (rep) { (this.usedSpare ||= new Set()).add(rep.id); job.uo.items[job.k] = rep; this.setBody(job.uo, job.k); this.queue.push({ uo: job.uo, it: rep, k: job.k }); }
+      }
     }
   }
   dropUnit(uo) {
@@ -583,6 +596,7 @@ export class Store3D {
   goSpot(i) {
     const p = this.spotPts?.[i]; if (!p) return;
     if (p.uo) { this.walkToUnit(p.uo); return; }
+    this.fitUo = null; this.cam.tfov = this.baseFov;
     this.path = [{ x: p.x, z: p.z }]; this.pathYaw = null; this.glide = true; this.onArrive = null;
     this.marker.position.set(p.x, 0.01, p.z); this.marker.visible = true;
   }
@@ -592,7 +606,7 @@ export class Store3D {
   blocked(x, z) { return (this.gondolas || []).some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1); }
   clampPt(x, z) { return [clamp(x, this.bounds.x0, this.bounds.x1), clamp(z, this.bounds.z0, this.bounds.z1)]; }
   walkTo(x, z, yaw = null, onArrive) {
-    this.glide = false;
+    this.glide = false; this.fitUo = null; if (this.cam) this.cam.tfov = this.baseFov;
     [x, z] = this.clampPt(x, z);
     if (this.blocked(x, z)) { const r = this.gondolas.find((g) => x > g.x0 && x < g.x1 && z > g.z0 && z < g.z1); x = x - r.x0 < r.x1 - x ? r.x0 : r.x1; }
     const pts = [];
@@ -608,12 +622,23 @@ export class Store3D {
     this.path = pts.map(([px, pz]) => ({ x: px, z: pz })); this.pathYaw = yaw; this.onArrive = onArrive;
     this.marker.position.set(x, 0.01, z); this.marker.visible = true;
   }
+  // Que la estantería entera (de punta a punta y de arriba abajo) quepa en pantalla, también en el celular en vertical
+  fitShelf(uo, dist) {
+    this.fitUo = uo; this.fitDist = dist;
+    const a = this.camera.aspect, halfW = UW / 2 + 0.14, halfH = (UH + 0.1) / 2;
+    const vW = (2 * Math.atan(halfW / dist / a) * 180) / Math.PI;   // lo que hace falta a lo ancho
+    const vH = (2 * Math.atan(halfH / dist) * 180) / Math.PI;       // y a lo alto
+    this.cam.tfov = Math.min(112, Math.max(this.baseFov, vW, vH));
+    // mirar al centro de la estantería (no a la altura de los ojos) cuando hay que abrir el ángulo
+    if (this.cam.tfov > this.baseFov + 2) this.cam.tpitch = -Math.atan((EYE - UH / 2) / dist);
+  }
   walkToUnit(uo, dist = 1.85, cb) {
     if (this.mode === 'store') { const hf = 2 * Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect); dist = clamp(1.3 / Math.tan(hf / 2), 1.55, 2.25); }
     const p = uo.pos.clone().add(uo.nrm.clone().multiplyScalar(dist));
     const yaw = Math.atan2(uo.nrm.x, uo.nrm.z);
     this.walkTo(p.x, p.z, yaw, cb);
     this.cam.tpitch = this.mode === 'lobby' ? 0.05 : this.camera.aspect < 0.8 ? 0.07 : -0.12;
+    if (this.mode === 'store') this.fitShelf(uo, dist);
   }
   goToUnit(i) { const uo = this.unitObjs[i]; if (uo) this.walkToUnit(uo, 1.85); }
   // Pato te lleva a una cinta: camina hasta su estantería y la saca
@@ -683,12 +708,15 @@ export class Store3D {
   resize() {
     const w = this.c.clientWidth || innerWidth, h = this.c.clientHeight || innerHeight;
     this.renderer.setSize(w, h, false); this.renderer.domElement.style.width = '100%'; this.renderer.domElement.style.height = '100%';
-    this.camera.aspect = w / h; this.camera.fov = w / h < 0.75 ? 78 : w / h < 1.2 ? 70 : 62; this.camera.updateProjectionMatrix();
+    this.camera.aspect = w / h; this.baseFov = w / h < 0.75 ? 78 : w / h < 1.2 ? 70 : 62;
+    if (this.cam && this.fitUo) this.fitShelf(this.fitUo, this.fitDist); else if (this.cam) this.cam.tfov = this.baseFov;
+    this.camera.fov = this.cam?.tfov || this.baseFov; this.camera.updateProjectionMatrix();
   }
 
   loop() {
     this.raf = requestAnimationFrame(this.loop); if (document.hidden) return;
     const dt = Math.min(this.clock.getDelta(), 0.15), t = this.clock.elapsedTime, c = this.cam;
+    if (c.tfov && Math.abs(this.camera.fov - c.tfov) > 0.05) { this.camera.fov += (c.tfov - this.camera.fov) * Math.min(1, dt * 4); this.camera.updateProjectionMatrix(); }
     // Calidad adaptativa: si va lento, baja la resolución para que no se trabe
     this._fc = (this._fc || 0) + 1; this._ft = (this._ft || 0) + dt;
     if (this._ft > 2.5) { const fps = this._fc / this._ft; this._fc = 0; this._ft = 0; const pr = this.renderer.getPixelRatio(); if (fps < 28 && pr > 0.75) { this.renderer.setPixelRatio(Math.max(0.75, pr - 0.25)); } }

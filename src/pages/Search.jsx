@@ -2,7 +2,8 @@ import { Ico } from '../components/icons.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { search, loadRoom, roomSeries, seedPeek } from '../lib/catalog.js';
 import { Icon, Tape, PersonCard, Loader, useAsync, Lazy, Poster } from '../components/ui.jsx';
-import { CATEGORIES, DIRECTORS, ACTORS, STUDIOS, WOMEN_DIRECTORS, HOLIDAYS, MOODS_ROOMS, FORMATS, AWARDS, ANIM, CONTINENTS, JOBS, findRoom } from '../data/rooms.js';
+import { CATEGORIES, DIRECTORS, ACTORS, STUDIOS, WOMEN_DIRECTORS, HOLIDAYS, MOODS_ROOMS, FORMATS, AWARDS, ANIM, CONTINENTS, JOBS, TOONS, findRoom } from '../data/rooms.js';
+import { PACKS } from './Dvd.jsx';
 import { back } from '../lib/router.js';
 import { useStore } from '../lib/store.js';
 import { cached } from '../lib/cache.js';
@@ -174,6 +175,8 @@ function Discover() {
       <Chips kind="mood" list={MOODS_ROOMS} title="¿Qué tenés ganas de sentir?" sub="Elegí según tu estado de ánimo" />
       {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
       <Lazy><TopRow k="animacion" title="Top 10 animación" sub="Disney, Pixar, Ghibli y mucho más" /></Lazy>
+      <Chips kind="anim" list={TOONS} title="Dibujos animados por canal y estudio" sub="Nickelodeon, Cartoon Network, Disney, Hanna-Barbera, Pixar, Ghibli… ordenados por año" />
+      <DvdRow />
       <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Animación" sub="Por década, técnica, estilo y género: películas, series y cortos" />
       {ROWS.slice(0, 1).map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       <Chips kind="continent" list={CONTINENTS} title="Por continente" sub="Cine y series de Latinoamérica, Europa, Asia, África…" />
@@ -385,6 +388,7 @@ function Collection({ kind, k }) {
       </div>
       <div className="nfx-filters">
         <div className="nfx-tabs">{[['all', 'Todo'], ['movie', 'Películas'], ['tv', 'Series'], ['seen', `Vistas (${nSeen})`], ['unseen', 'Sin ver']].filter(([t]) => t === 'all' || (t === 'movie' ? movies.length && series.length : t === 'tv' ? series.length && movies.length : t === 'seen' ? nSeen > 0 : nSeen > 0)).map(([t, l]) => <button key={t} className={'nfx-tab' + (type === t ? ' on' : '')} onClick={() => setType(t)}>{l}</button>)}</div>
+        {all.filter((x) => x.poster && x.type !== 'tv').length >= 6 && <a className="btn sm glass" href={`#/dvd/${kind}/${encodeURIComponent(k)}`}><Ico name="Disc3" size={15} /> Armar un DVD</a>}
         <label className="nfx-sort"><Ico name="SlidersHorizontal" size={15} /><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">{kind === 'top' && <option value="rank">Ranking</option>}<option value="pop">Populares</option><option value="new">Más nuevas</option><option value="old">Más antiguas</option></select><Ico name="ChevronDown" size={15} /></label>
       </div>
       {d.loading ? <div className="grid-posters">{Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '2/3' }} />)}</div>
@@ -420,5 +424,26 @@ function FacetAll({ kind }) {
         : kind === 'year' || kind === 'decade' ? <div className="nfx-tiles">{cat.list.map((d) => <Tile key={d.key} kind={kind} d={d} icon={cat.icon} />)}</div>
         : <div className="nfx-cats">{cat.list.map((d) => <CatCard key={d.key} kind={kind} d={d} icon={cat.icon} />)}</div>}
     </>
+  );
+}
+
+// DVD de feria: «6 en 1», con menú de los de antes
+function DvdCase({ p: [kind, key, name] }) {
+  const d = useAsync(async () => { const l = await seedPeek(kind, key, 6); if (l.length >= 4) return l; return loadRoom(kind, key).then((r) => r.filter((x) => x.poster && x.type !== 'tv').slice(0, 6).map((x) => x.poster)).catch(() => []); }, [kind, key]);
+  const pics = (d.data || []).slice(0, 6);
+  if (!d.loading && pics.length < 4) return null;
+  return (
+    <a className="dvdm-case" href={`#/dvd/${kind}/${encodeURIComponent(key)}`}>
+      <span className="dvdm-box">{pics.map((u, i) => <img key={i} src={u} alt="" loading="lazy" />)}</span>
+      <b>{name}</b><small>6 películas · menú DVD</small>
+    </a>
+  );
+}
+function DvdRow() {
+  return (
+    <section className="nfx-row">
+      <div className="nfx-rowh"><div className="grow"><h2 className="h2">DVD de feria</h2><p className="muted">6 películas en un disco, con su menú como los de antes. Cada día trae otras.</p></div></div>
+      <div className="scroller dvdm-row">{PACKS.map((p) => <DvdCase key={p[0] + p[1]} p={p} />)}</div>
+    </section>
   );
 }

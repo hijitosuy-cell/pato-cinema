@@ -466,9 +466,25 @@ export const ANIM = [
   { key: 'cortos-gratis', g: 'Series y cortos', name: 'Dibujos clásicos gratis', icon: 'Film', alias: ['free', 'cortos'] },
 ].map((a) => ({ ...a, theme: 'animation' }));
 
+// ——— Dibujos animados por canal y estudio (repisas de cada casa de dibujos) ———
+export const TOONS = [
+  { key: 'c-nickelodeon', name: 'Nickelodeon', q: ['Q154958', 'Q570910'], blurb: 'Bob Esponja, Rugrats, Hey Arnold!, Avatar…' },
+  { key: 'c-cartoon-network', name: 'Cartoon Network', q: ['Q708290', 'Q858803'], blurb: 'Las Chicas Superpoderosas, Dexter, Hora de Aventura…' },
+  { key: 'c-disney-channel', name: 'Disney Channel y Disney TV', q: ['Q178837', 'Q1368786', 'Q1392453'], blurb: 'Phineas y Ferb, Gravity Falls, Kim Possible…' },
+  { key: 'c-disney', name: 'Clásicos Disney', q: ['Q1047410'], blurb: 'De Blancanieves a Frozen: los largometrajes animados de Disney.' },
+  { key: 'c-pixar', name: 'Pixar', q: ['Q127552'], blurb: 'Toy Story, Up, Intensa-Mente, Coco…' },
+  { key: 'c-dreamworks', name: 'DreamWorks Animation', q: ['Q500088', 'Q96376624'], blurb: 'Shrek, Madagascar, Kung Fu Panda…' },
+  { key: 'c-hanna-barbera', name: 'Hanna-Barbera', q: ['Q736464'], blurb: 'Los Picapiedra, Scooby-Doo, Don Gato, Los Supersónicos…' },
+  { key: 'c-warner', name: 'Warner Bros. y Looney Tunes', q: ['Q13416804', 'Q384930'], blurb: 'Bugs Bunny, Animaniacs, Batman: la serie animada…' },
+  { key: 'c-fleischer', name: 'Fleischer y Famous Studios', q: ['Q1427842', 'Q3066286'], blurb: 'Betty Boop, Popeye y el Superman de los años 40.' },
+  { key: 'c-ghibli', name: 'Studio Ghibli', q: ['Q182950'], blurb: 'Totoro, El viaje de Chihiro, La princesa Mononoke…' },
+  { key: 'c-toei', name: 'Toei Animation', q: ['Q730179'], blurb: 'Dragon Ball, Sailor Moon, Los Caballeros del Zodiaco…' },
+  { key: 'c-nelvana', name: 'Nelvana', q: ['Q428457'], blurb: 'Franklin, Babar, Beyblade…' },
+].map((t) => ({ ...t, g: 'Canales y estudios', icon: 'Tv', theme: 'animation' }));
+
 export const CATEGORIES = [
   { key: 'genre', name: 'Películas', icon: 'Film', desc: 'Películas por género: terror, comedia, sci-fi, western…', list: GENRES },
-  { key: 'anim', name: 'Animación', icon: 'Palette', desc: 'Películas, series y cortos animados por década, técnica y género.', list: ANIM },
+  { key: 'anim', name: 'Animación', icon: 'Palette', desc: 'Películas, series y cortos animados por canal, década, técnica y género.', list: [...TOONS, ...ANIM] },
   { key: 'series', name: 'Series', icon: 'Tv', desc: 'Series por género, idioma y tipo: drama, anime, coreanas…', list: SERIES_ROOMS },
   { key: 'year', name: 'Años', icon: 'CalendarDays', desc: 'Una estantería por cada año, de 1920 a hoy.', list: YEARS },
   { key: 'decade', name: 'Décadas', icon: 'Hourglass', desc: 'Del cinematógrafo al cine de hoy, sala por década.', list: DECADES },

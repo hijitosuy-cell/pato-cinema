@@ -21,6 +21,7 @@ const Roulette = lazy(() => import('./pages/Roulette.jsx'));
 const Free = lazy(() => import('./pages/Free.jsx'));
 const Tv = lazy(() => import('./pages/Tv.jsx'));
 const Clips = lazy(() => import('./pages/Clips.jsx'));
+const Dvd = lazy(() => import('./pages/Dvd.jsx'));
 
 const NAV = [
   ['#/', 'Videoclub', 'Store', (p) => !p[0] || p[0] === 'sala'],
@@ -61,7 +62,7 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
 
-  const immersive = page === '' || page === 'sala' || page === 'ver' || page === 'tv' || page === 'clips';
+  const immersive = page === '' || page === 'sala' || page === 'ver' || page === 'tv' || page === 'clips' || page === 'dvd';
   // la barra de secciones también se ve en el vestíbulo (inicio) y en Pato TV
   const showNav = !immersive || page === '' || page === 'tv';
   let view;
@@ -74,6 +75,7 @@ export default function App() {
     case 'persona': view = <Person id={parts[1]} />; break;
     case 'ver': view = <Player id={parts[1]} query={query} />; break;
     case 'clips': view = <Clips />; break;
+    case 'dvd': view = <Dvd kind={parts[1]} k={decodeURIComponent(parts[2] || '')} n={parts[3]} />; break;
     case 'buscar': view = <Search q={query.q || ''} k={query.k} v={query.v} key={'b' + (query.k || '') + (query.v || '')} />; break;
     case 'club': view = <Club tab={parts[1]} />; break;
     case 'ajustes': view = <Settings />; break;
@@ -100,7 +102,7 @@ export default function App() {
         </>
       )}
       {showNav && !immersive && <InstallBar />}
-      {page !== 'ver' && page !== 'tv' && page !== 'sala' && page !== 'clips' && <PatoAssistant />}
+      {page !== 'ver' && page !== 'tv' && page !== 'sala' && page !== 'clips' && page !== 'dvd' && <PatoAssistant />}
       <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}><Loader /></div>}>
         <Boundary k={parts.join('/')}>{immersive ? view : <main className="main">{view}</main>}</Boundary>
       </Suspense>
