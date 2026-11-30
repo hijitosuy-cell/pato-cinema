@@ -10,7 +10,9 @@ const { TOONS } = await import('../src/data/rooms.js');
 const ids = [...new Set(TOONS.flatMap((t) => t.q))];
 const rows = await sparql(`SELECT ?x ?logo WHERE { VALUES ?x { ${ids.map((i) => 'wd:' + i).join(' ')} } ?x wdt:P154 ?logo }`, 0.01);
 const logo = {}; for (const r of rows) logo[qid(r.x)] ||= decodeURIComponent(r.logo.split('FilePath/')[1] || '');
+// los que no tienen logo en Wikidata: archivo de Wikimedia Commons elegido a mano
+const MANUAL = { 'c-kids-wb': 'Kids WB (SVG Version).svg', 'c-mgm': 'Tom and Jerry logo.svg', 'c-warner': 'Warner Bros. Animation logo.svg' };
 const out = {};
-for (const t of TOONS) { const f = t.q.map((q) => logo[q]).find(Boolean); if (f) out[t.key] = commonsFile(f, 600); }
+for (const t of TOONS) { const f = MANUAL[t.key] || t.q.map((q) => logo[q]).find(Boolean); if (f) out[t.key] = commonsFile(f, 600); }
 fs.writeFileSync('public/seed/toon-logos.json', JSON.stringify(out, null, 1));
 console.log(`Logos: ${Object.keys(out).length} de ${TOONS.length}`, TOONS.filter((t) => !out[t.key]).map((t) => t.name).join(', '));
