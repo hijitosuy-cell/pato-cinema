@@ -69,7 +69,7 @@ function WorkView({ w }) {
   return (
     <div className="fade-in">
       <div className="work-hero">
-        <WorkBg src={w.backdrop || w.posterBig || w.poster || ''} />
+        <WorkBg w={w} x={x} />
         <button className="btn icon glass work-back" onClick={() => back()} aria-label="Volver"><Icon.back /></button>
         <div className="work-grid">
           <div className="posterbox"><Poster item={w} big /></div>
@@ -527,18 +527,40 @@ function EpTrivia({ show, ep }) {
   );
 }
 
-// Fondo de la ficha: si la imagen es apaisada (un fotograma) se ve entera; si es un cartel vertical
-// o una foto chica, se usa desenfocada como ambiente, para que no quede una portada cortada.
-function WorkBg({ src }) {
-  const [wide, setWide] = React.useState(null);
+// Fondo de la ficha: un fotograma apaisado a todo el ancho y entero (sin recortar), que se funde abajo.
+// Si la obra no trae uno, se busca un fotograma en sus artículos de Wikipedia; nunca un cartel estirado.
+const isWide = (src) => new Promise((ok) => { if (!src) return ok(0); const im = new Image(); im.onload = () => { const r = im.naturalWidth / im.naturalHeight; ok(r > 1.3 && im.naturalWidth >= 700 ? r : 0); }; im.onerror = () => ok(0); im.src = src; });
+const STILL = new Map();
+async function wikiStill(w, x) {
+  if (STILL.has(w.id)) return STILL.get(w.id);
+  const t = await wikiTitles(w, x).catch(() => ({})); let best = null;
+  // solo imágenes de la propia obra: el nombre del archivo menciona el título o dice que es un fotograma/escena
+  const norm = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const words = [...new Set([w.title, w.originalTitle, w.esTitle, t.enWiki, t.esWiki].flatMap((v) => norm(v).replace(/\(.*?\)/g, '').split(/[^a-z0-9]+/)).filter((v) => v.length >= 4 && !/^(film|pelicula|serie|series|movie|the|los|las|una|with|para|that)$/.test(v)))];
+  const mine = (f) => { const n = norm(f); return /screenshot|still|scene|escena|fotograma|trailer|captura/.test(n) || words.some((v) => n.includes(v)); };
+  for (const [lang, title] of [['en', t.enWiki], ['es', t.esWiki]]) {
+    if (!title || best) continue;
+    const u = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=images&gimlimit=30&titles=${encodeURIComponent(title)}&prop=imageinfo&iiprop=url|size&iiurlwidth=1600`;
+    const d = await fetch(u).then((r) => r.json()).catch(() => null);
+    const l = Object.values(d?.query?.pages || {}).map((p) => ({ p, ii: p.imageinfo?.[0] })).filter(({ p, ii }) => ii && !SKIP_IMG.test(p.title) && mine(p.title) && !/poster|cartel|afiche/i.test(p.title) && ii.width >= 900 && ii.width / ii.height > 1.3 && ii.width / ii.height < 2.6);
+    l.sort((a, b) => b.ii.width - a.ii.width); if (l[0]) best = { src: l[0].ii.thumburl || l[0].ii.url, r: l[0].ii.width / l[0].ii.height };
+  }
+  STILL.set(w.id, best); return best;
+}
+function WorkBg({ w, x }) {
+  const [bg, setBg] = React.useState(null);
   React.useEffect(() => {
-    setWide(null); if (!src) return;
-    const im = new Image(); im.onload = () => { const r = im.naturalWidth / im.naturalHeight; setWide(r > 1.4 && im.naturalWidth >= 900 ? r : false); }; im.onerror = () => setWide(false); im.src = src;
-  }, [src]);
-  if (!src || wide === null) return <div className="bg" />;
-  if (!wide) return <div className="bg soft" style={{ backgroundImage: `url(${src})` }} />;
-  // Fotograma apaisado: entero (sin recortar), sobre la misma imagen desenfocada de relleno
-  return <><div className="bg soft" style={{ backgroundImage: `url(${src})` }} /><div className="bg whole" style={{ backgroundImage: `url(${src})`, aspectRatio: String(wide) }} /></>;
+    let off = false; setBg(null);
+    (async () => {
+      const src = w.backdrop || ''; const r = await isWide(src);
+      if (r) return !off && setBg({ src, r });
+      const st = await wikiStill(w, x); if (!off) setBg(st || { none: true });
+    })();
+    return () => { off = true; };
+  }, [w.id, w.backdrop, x?.enWiki, x?.esWiki]);
+  // sin fotograma: un ambiente de sala de cine (luz cálida y telón), sin imágenes borrosas ni cortadas
+  if (!bg || bg.none) return <div className="bg theater" />;
+  return <div className="bg whole" style={{ backgroundImage: `url(${bg.src})`, aspectRatio: String(bg.r) }} />;
 }
 
 // Galería: carteles, fotogramas y fotos del rodaje de los artículos de Wikipedia (español e inglés) y Wikimedia Commons
