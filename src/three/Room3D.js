@@ -4,6 +4,8 @@ import * as THREE from 'three';
 
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 
+const VHS_T = ['Casablanca', 'Metrópolis', 'Nosferatu', 'Tiempos modernos', 'El chico', 'King Kong', 'Drácula', 'Frankenstein', 'La diligencia', 'El maquinista', 'Luces de la ciudad', 'El gran dictador', 'Psicosis', 'Vértigo', 'Rebecca', 'Laura', 'Gilda', 'Sabrina', 'Charada', 'El halcón maltés', 'Fantasía', 'Pinocho', 'Dumbo', 'Bambi'];
+
 export class Room3D {
   constructor(el, { kind = 'counter', duck, posters = [] } = {}) {
     this.el = el; this.kind = kind; this.disp = []; this.anims = [];
@@ -100,7 +102,10 @@ export class Room3D {
     const cols = ['#b3122a', '#1d4fa8', '#1a7a3a', '#7a1aa8', '#d97a12', '#222'];
     const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
     for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) {
-      const p = posters[r * 12 + i]; const m = this.mat({ color: cols[(i + r) % 6], roughness: 0.5 });
+      const p = posters[r * 12 + i];
+      // sin portada: lomo de VHS negro con etiqueta y título, como en un videoclub
+      const nm = VHS_T[(r * 12 + i) % VHS_T.length], lc = cols[(i + r) % 6];
+      const m = this.mat({ map: this.tex(cv(64, 112, (x, w, h) => { x.fillStyle = '#111'; x.fillRect(0, 0, w, h); x.fillStyle = lc; x.fillRect(6, 10, w - 12, h - 20); x.fillStyle = '#fff'; x.fillRect(6, 10, w - 12, 12); x.fillStyle = '#111'; x.font = '700 9px Inter, sans-serif'; x.textAlign = 'center'; x.fillText('VHS', w / 2, 20); x.save(); x.translate(w / 2 + 4, h / 2 + 8); x.rotate(-Math.PI / 2); x.fillStyle = '#fff'; let fs = 14; x.font = `700 ${fs}px Inter, sans-serif`; while (x.measureText(nm).width > h - 40 && fs > 7) { fs--; x.font = `700 ${fs}px Inter, sans-serif`; } x.fillText(nm, 0, 0); x.restore(); })), roughness: 0.5 });
       if (p) loader.load(p, (t) => { t.colorSpace = THREE.SRGBColorSpace; this.disp.push(t); m.map = t; m.color.set('#fff'); m.needsUpdate = true; }, undefined, () => {});
       this.mesh(new THREE.BoxGeometry(0.22, 0.36, 0.06), m, -0.2 + i * 0.26, 2.52 + r * 0.8, -2.68).rotation.y = (Math.random() - 0.5) * 0.08;
     }
