@@ -1,6 +1,6 @@
 import { Ico } from '../components/icons.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
-import { search, loadRoom, roomSeries, seedPeek, sagaMap, groupSagas, playableIds } from '../lib/catalog.js';
+import { search, loadRoom, roomSeries, seedPeek, sagaMap, groupSagas, playableIds, itemScores } from '../lib/catalog.js';
 import { Icon, Tape, PersonCard, Loader, useAsync, Lazy, Poster } from '../components/ui.jsx';
 import { loadSagas } from '../data/rooms.js';
 import { CATEGORIES, DIRECTORS, ACTORS, STUDIOS, WOMEN_DIRECTORS, HOLIDAYS, MOODS_ROOMS, FORMATS, AWARDS, ANIM, CONTINENTS, JOBS, TOONS, findRoom } from '../data/rooms.js';
@@ -9,6 +9,7 @@ import { useStore, setSetting } from '../lib/store.js';
 import { cached } from '../lib/cache.js';
 import { Shelf } from './Store.jsx';
 import { itemWork, itemPlay } from '../lib/router.js';
+import { CORRIENTES, ERAS } from '../data/corrientes.js';
 
 // Buscar: arriba se busca como en Netflix (filas de carátulas, entrar y mirar) y debajo se explora
 // como en una filmoteca (directores, países, productoras, décadas, premios…).
@@ -85,7 +86,8 @@ function SearchMain({ q }) {
   const people = (res.data || []).filter((r) => r.kind === 'person');
   const movies = works.filter((w) => w.type !== 'tv'), series = works.filter((w) => w.type === 'tv');
   // Salas que coinciden con el texto (directores, países, productoras…)
-  const rooms = q.trim().length > 1 ? CATEGORIES.flatMap((c) => c.list.filter((d) => (d.name || d.title || '').toLowerCase().includes(q.toLowerCase())).map((d) => ({ c, d }))).slice(0, 12) : [];
+  const sq = snd(q);
+  const rooms = q.trim().length > 1 ? CATEGORIES.flatMap((c) => c.list.filter((d) => (d.name || d.title || '').toLowerCase().includes(q.toLowerCase()) || (sq.length > 3 && snd(d.name || d.title || '').includes(sq))).map((d) => ({ c, d }))).sort((a, b) => (b.c.key === 'corriente') - (a.c.key === 'corriente')).slice(0, 12) : [];
   const show = type === 'movie' ? [['movie', movies]] : type === 'tv' ? [['tv', series]] : (series[0] && works[0]?.type === 'tv' ? [['tv', series], ['movie', movies]] : [['movie', movies], ['tv', series]]);
 
   return (
@@ -166,74 +168,79 @@ function Discover() {
   const dirs = useMemo(() => { const w = DIRECTORS.filter((d) => WOMEN_DIRECTORS.includes(d.name)), m = DIRECTORS.filter((d) => !WOMEN_DIRECTORS.includes(d.name)); const out = []; for (let i = 0; i < Math.max(w.length, m.length); i++) { if (m[i]) out.push(m[i]); if (i % 2 === 0 && w[i / 2]) out.push(w[i / 2]); } return [...out, ...w.slice(Math.ceil(m.length / 2))].filter((d, i, l) => l.indexOf(d) === i); }, []);
   const R = (k) => ROWS.find((r) => r.key === k);
   const row = (k) => { const r = R(k); return r ? <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy> : null; };
-  const rest = ROWS.filter((r) => !['oscar', 'espanol', 'mudo-comedia', 'feature_films', 'youtube', 'populares', 'anime', 'cortos-autor', 'short'].includes(r.key) || (r.kind === 'series' && r.key === 'espanol'));
+  const rest = ROWS.filter((r) => !['oscar', 'palme', 'espanol', 'mudo-comedia', 'feature_films', 'youtube', 'populares', 'anime', 'cortos-autor', 'short'].includes(r.key) || (r.kind === 'series' && r.key === 'espanol'));
   return (
     <>
       <Hero />
       <ContinueRow />
 
-      <Sec id="top" title="Lo más visto" sub="Los Top 10 y lo último que llegó">
-        <Lazy><TopRow k="peliculas" title="Top 10 películas" sub="Lo mejor según la crítica" /></Lazy>
+      <Corrientes />
+
+      <Sec id="top" title="Lo mejor según la crítica" sub="Metacritic y Rotten Tomatoes, sin algoritmos de moda">
+        <Lazy><TopRow k="peliculas" title="Las 10 mejores películas" sub="Las cien, ordenadas por la crítica" /></Lazy>
+        {row('palme')}
+        <Lazy><TopRow k="series" title="Las 10 mejores series" sub="Por nota de la crítica en todas sus temporadas" /></Lazy>
+        {row('oscar')}
         <Lazy><NewRow /></Lazy>
-        <Lazy><TopRow k="series" title="Top 10 series" sub="Las preferidas del público" /></Lazy>
       </Sec>
 
       <Sec id="gratis" title="Para ver ya, gratis" sub="Completas, legales y aquí mismo · en español o con subtítulos">
-        {row('espanol')}
-        {row('youtube')}
-        {row('mudo-comedia')}
-        {[1930, 1940, 1950, 1960].map((d) => <Lazy key={d}><Row kind="free" k={'d' + d} title={`Clásicos de los ${String(d).slice(2)}`} sub="De dominio público" /></Lazy>)}
         {row('cortos-autor')}
+        {row('youtube')}
+        {row('espanol')}
+        {row('mudo-comedia')}
+        {[1920, 1930, 1940, 1950].map((d) => <Lazy key={d}><Row kind="free" k={'d' + d} title={`Clásicos de los ${String(d).slice(2)}`} sub="De dominio público" /></Lazy>)}
       </Sec>
 
-      <Sec id="series" title="Series" sub="Populares, en español y anime">
+      <Sec id="autores" title="Autores" sub="Toda la obra de cada director y directora, en orden">
+        <Lazy><People kind="director" list={dirs} title="Directores y directoras" sub="Entrá y recorré su filmografía completa" /></Lazy>
+        <Lazy><People kind="actor" list={ACTORS} title="Actores y actrices" sub="Todas sus películas y series" /></Lazy>
+        <section className="nfx-row">
+          <div className="nfx-rowh"><div className="grow"><h3 className="h2">Productoras con identidad</h3><p className="muted">A24, Ghibli, Criterion, Hammer, Mubi…</p></div><a className="btn sm" href={bx('studio')}>Ver todas <Ico name="ChevronRight" size={14} /></a></div>
+          <div className="scroller nfx-studios">{STUDIOS.slice(0, 30).map((d) => <StudioCard key={d.key} d={d} logos={logos.data} />)}</div>
+        </section>
+        <SagaChips />
+      </Sec>
+
+      <Sec id="series" title="Series" sub="Las mejores, las de culto, en español y anime">
         {rest.filter((r) => r.kind === 'series').map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
         {row('populares')}
         {row('anime')}
-      </Sec>
-
-      <Sec id="sagas" title="Sagas, autores y estudios" sub="En orden, como hay que verlas">
-        <SagaChips />
-        <Lazy><People kind="director" list={dirs} title="Directores y directoras" sub="Toda la obra de cada autor y autora" /></Lazy>
-        <Lazy><People kind="actor" list={ACTORS} title="Actores y actrices" sub="Todas sus películas y series" /></Lazy>
-        <section className="nfx-row">
-          <div className="nfx-rowh"><div className="grow"><h3 className="h2">Productoras</h3><p className="muted">A24, Ghibli, Pixar, Hammer, Mubi…</p></div><a className="btn sm" href={bx('studio')}>Ver todas <Ico name="ChevronRight" size={14} /></a></div>
-          <div className="scroller nfx-studios">{STUDIOS.slice(0, 30).map((d) => <StudioCard key={d.key} d={d} logos={logos.data} />)}</div>
-        </section>
-      </Sec>
-
-      <Sec id="dibujos" title="Dibujos animados" sub="Por canal, estudio, época y técnica">
-        <Lazy><TopRow k="animacion" title="Top 10 animación" sub="Disney, Pixar, Ghibli y mucho más" /></Lazy>
-        <Chips kind="anim" list={TOONS} title="Por canal y estudio" sub="Nickelodeon, Cartoon Network, Disney, Hanna-Barbera, Pixar, Ghibli… ordenados por año" />
-        <Chips kind="anim" list={ANIM.filter((a) => ['d1930', 'd1990', 'tradicional', 'computadora', 'stop-motion', 'plastilina', 'anime', 'series-animadas', 'series-anime', 'cortos', 'cortos-gratis', 'familia'].includes(a.key))} title="Por época y técnica" sub="Dibujado a mano, por computadora, stop-motion, anime…" />
-      </Sec>
-
-      <Sec id="animo" title="Según tu ánimo y tu tiempo" sub="Para elegir rápido">
-        <Chips kind="mood" list={MOODS_ROOMS} title="¿Qué tenés ganas de sentir?" sub="Elegí según tu estado de ánimo" />
-        <Chips kind="format" list={FORMATS} title="Según el tiempo que tengas" sub="Por duración, cantidad de temporadas y sagas" />
-        {season && <Lazy><Row kind="holiday" k={season.key} title={`Especial ${season.name}`} sub={season.blurb} /></Lazy>}
-        <Chips kind="holiday" list={HOLIDAYS} title="Especiales por fiestas" sub="Películas y capítulos especiales de cada fecha" />
-      </Sec>
-
-      <Sec id="temas" title="Por tema y lugar" sub="Documentales, continentes, profesiones y premios">
-        <Lazy><Row kind="genre" k="documentary" title="Documentales" sub="Historia, naturaleza, música, ciencia y grandes personajes" /></Lazy>
-        <Lazy><Row kind="series" k="documentales" title="Series documentales" /></Lazy>
-        <Chips kind="continent" list={CONTINENTS} title="Por continente" sub="Cine y series de Latinoamérica, Europa, Asia, África…" />
-        <Chips kind="job" list={JOBS} title="Según su profesión" sub="Maestros, médicos, abogados, cocineros, futbolistas…" />
-        <Chips kind="award" list={AWARD_PICKS.map((k) => AWARDS.find((a) => a.key === k)).filter(Boolean)} title="Premios" sub="Ganadoras por año: actuación, dirección, banda sonora, cortos, festivales…" />
-        {row('oscar')}
-      </Sec>
-
-      <Sec id="explorar" title="Explorar todo" sub="Como en una filmoteca: por autor, país, productora…">
-        <section className="nfx-explore">
-          <div className="nfx-rowh"><div className="grow" /><a className="btn sm" href={bx(facet)}>Ver todas <Ico name="ChevronRight" size={14} /></a></div>
-          <div className="nfx-facets">{FACETS.map(([k, l]) => <button key={k} className={'nfx-facet' + (facet === k ? ' on' : '')} onClick={() => setFacet(k)}>{l}</button>)}</div>
-          <div className="nfx-tiles">{(cat?.list || []).slice(0, 12).map((d) => <Tile key={d.key} kind={facet} d={d} icon={cat.icon} />)}</div>
-        </section>
         {row('short')}
+      </Sec>
+
+      <Sec id="filmoteca" title="Filmoteca" sub="Explorá todo el archivo por país, década, género, premio, ánimo…">
+        <nav className="cx-grid2" aria-label="Explorar por">
+          {[['corriente', 'Corrientes', 'Compass'], ['director', 'Directores', 'Clapperboard'], ['actor', 'Actores', 'Star'], ['genre', 'Géneros', 'Film'], ['country', 'Países', 'Globe'], ['decade', 'Décadas', 'CalendarDays'], ['studio', 'Productoras', 'Building2'], ['award', 'Premios', 'Award'], ['language', 'Idiomas', 'Languages'], ['series', 'Series', 'Tv'], ['anim', 'Dibujos', 'Smile'], ['top', 'Rankings', 'Trophy'], ['saga', 'Sagas', 'Library'], ['mood', 'Ánimo', 'Heart'], ['format', 'Duración', 'Timer'], ['holiday', 'Fiestas', 'Gift'], ['continent', 'Continentes', 'Earth'], ['job', 'Profesiones', 'Briefcase']].map(([k, l, i]) => <a key={k} href={bx(k)}><Ico name={i} size={16} /><span>{l}</span></a>)}
+        </nav>
         {rest.filter((r) => r.kind !== 'series').map((r) => <Lazy key={r.kind + r.key}><Row {...r} k={r.key} /></Lazy>)}
       </Sec>
     </>
+  );
+}
+
+// ——— Corrientes del cine: tarjetas editoriales agrupadas por época ———
+let _cx;
+export const corrIndex = () => { _cx ||= fetch('seed/corriente/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return _cx; };
+function Corrientes() {
+  return (
+    <Sec id="corrientes" title="Corrientes y movimientos">
+      <Chips kind="corriente" list={CORRIENTES} title="Del cine mudo a hoy" sub="Cada corriente con sus películas, sus autores y sus actores" />
+    </Sec>
+  );
+}
+function CorrCard({ c, ix }) {
+  const p = ix?.posters || [];
+  return (
+    <a className="cx-card" href={bx('corriente', c.key)} style={{ '--a': c.c[0], '--b': c.c[1] }}>
+      <div className="cx-fan" aria-hidden="true">{p.slice(0, 3).map((u, i) => <img key={u} src={u} alt="" loading="lazy" style={{ '--i': i }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />)}</div>
+      <div className="cx-txt">
+        <small>{c.years} · {c.place}</small>
+        <b>{c.name}</b>
+        <p>{c.blurb}</p>
+        {ix?.directors?.length ? <em>{ix.directors.slice(0, 3).join(' · ')}</em> : null}
+      </div>
+    </a>
   );
 }
 
@@ -314,7 +321,7 @@ function CatCard({ kind, d, icon }) {
   // una portada distinta por tarjeta: no repetir la que ya mostró otra categoría
   const pic = useMemo(() => { const l = peek.data || []; if (!l.length) return null; const k = kind + d.key; if (USED.has(k)) return USED.get(k); const p = l.find((u) => ![...USED.values()].includes(u)) || l[0]; USED.set(k, p); return p; }, [peek.data]);
   const name = d.title || d.name;
-  if (!peek.loading && !pic && (kind === 'job' || kind === 'continent' || kind === 'holiday')) return null; // sala todavía sin generar: no mostrar vacía
+  if (!peek.loading && !pic && (kind === 'job' || kind === 'continent' || kind === 'holiday' || kind === 'corriente')) return null; // sala todavía sin generar: no mostrar vacía
   return (
     <a className="nfx-cat" href={bx(kind, d.key)} style={{ '--h': hue(name) }}>
       <div className="nfx-cat-txt"><Ico name={d.icon || icon} size={20} /><b>{kind === 'award' || kind === 'anim' ? shortAward(d.name) : d.name}</b>{(d.blurb || (d.title && d.title !== d.name && d.title)) && <small>{d.blurb || d.title}</small>}</div>
@@ -416,12 +423,13 @@ function People({ kind, list: all, title, sub }) {
 function Collection({ kind, k }) {
   const room = findRoom(kind, k);
   const onlyPlay = useStore((s) => !!s.settings.onlyPlay);
-  const [type, setType] = useState(onlyPlay ? 'play' : 'all'); const [sort, setSort] = useState(kind === 'saga' ? 'saga' : kind === 'top' ? 'rank' : kind === 'award' ? 'new' : kind === 'anim' && /^d\d/.test(k) ? 'old' : 'pop');
+  const [type, setType] = useState(onlyPlay ? 'play' : 'all'); const [sort, setSort] = useState(kind === 'saga' ? 'saga' : kind === 'top' ? 'rank' : 'crit');
   const d = useAsync(async () => {
     const [a, tv] = await Promise.all([loadRoom(kind, k), roomSeries(kind, k).catch(() => [])]);
     const seen = new Set(); return [...a, ...tv].filter((x) => (x.poster || kind === 'award' || x.wdId || x.tmdbId) && !seen.has(x.id) && seen.add(x.id));
   }, [kind, k]);
-  const all = d.data || [];
+  const scs = useAsync(() => Promise.all((d.data || []).map((x) => itemScores(x).then((r) => [x.id, r]))).then(Object.fromEntries), [d.data]);
+  const all = useMemo(() => (d.data || []).map((x) => { const r = scs.data?.[x.id]; return r ? { ...x, pts: r.pts, rtOnly: r.rt } : x; }), [d.data, scs.data]);
   const sm = useAsync(sagaMap, []);
   const pl = useAsync(playableIds, []);
   const canPlay = (x) => !!(x.free || x.watch || x.yt || x.iaId || x.src === 'ia' || pl.data?.has(x.id) || (x.wdId && pl.data?.has('wd-' + x.wdId)));
@@ -432,8 +440,8 @@ function Collection({ kind, k }) {
   const nSeen = all.filter(isSeen).length;
   const movies = all.filter((x) => x.type !== 'tv'), series = all.filter((x) => x.type === 'tv');
   let list = type === 'movie' ? movies : type === 'tv' ? series : type === 'play' ? all.filter(canPlay) : type === 'es' ? all.filter((x) => x.es) : type === 'seen' ? all.filter(isSeen) : type === 'unseen' ? all.filter((x) => !isSeen(x)) : all;
-  list = sort === 'saga' ? list : [...list].sort(sort === 'rank' ? (a, b) => (a.rank || 999) - (b.rank || 999) : sort === 'new' ? (a, b) => (b.year || 0) - (a.year || 0) : sort === 'old' ? (a, b) => (a.year || 9999) - (b.year || 9999) : (a, b) => (b.votes || b.links || b.downloads || 0) - (a.votes || a.links || a.downloads || 0));
-  if (sort !== 'rank' && sort !== 'saga') list = groupSagas(list, sm.data);
+  list = sort === 'saga' ? list : [...list].sort(sort === 'rank' ? (a, b) => (a.rank || 999) - (b.rank || 999) : sort === 'new' ? (a, b) => (b.year || 0) - (a.year || 0) : sort === 'old' ? (a, b) => (a.year || 9999) - (b.year || 9999) : sort === 'crit' ? (a, b) => quality(b) - quality(a) : (a, b) => (b.votes || b.links || b.downloads || 0) - (a.votes || a.links || a.downloads || 0));
+  if (sort !== 'rank' && sort !== 'saga' && sort !== 'crit') list = groupSagas(list, sm.data);
   const isPerson = kind === 'director' || kind === 'actor';
   const ph = useAsync(() => (isPerson ? photos([room.def.name]) : Promise.resolve({})), [k]);
   const cat = CATEGORIES.find((c) => c.key === kind);
@@ -446,12 +454,13 @@ function Collection({ kind, k }) {
         {logo ? <span className="nfx-collogo"><img src={logo} alt="" /></span> : isPerson && ph.data?.[room.def.name] ? <img className="nfx-colph" src={ph.data[room.def.name]} alt="" /> : <span className="nfx-colic"><Ico name={room.def.icon || cat?.icon || 'Film'} size={24} /></span>}
         <div className="grow"><small className="nfx-kicker">{cat?.name || 'Catálogo'}</small><h1 className="nfx-coltitle">{room.title}</h1>{!d.loading && all.length > 0 && <div className="nfx-seen"><span><b>Viste {nSeen} de {all.length}</b>{nSeen === all.length ? ' · ¡completo!' : ''}</span><i><u style={{ width: `${(nSeen / all.length) * 100}%` }} /></i></div>}{!d.loading && <p className="muted">{!movies.length ? `${series.length} series` : !series.length ? `${movies.length} ${movies.length === 1 ? 'película' : 'películas'}` : `${movies.length} películas · ${series.length} series`}</p>}</div>
       </div>
+      {kind === 'corriente' && <CorrHead k={k} />}
       <div className="nfx-filters">
-        <div className="nfx-tabs">{[['all', 'Todo'], ['movie', 'Películas'], ['tv', 'Series'], ['play', `▶ Se ven acá (${nPlay})`], ['es', `En español (${nEs})`], ['seen', `Vistas (${nSeen})`], ['unseen', 'Sin ver']].filter(([t]) => t === 'all' || (t === 'play' ? nPlay > 0 : t === 'es' ? nEs > 0 : (t === 'movie' ? movies.length && series.length : t === 'tv' ? series.length && movies.length : t === 'seen' ? nSeen > 0 : nSeen > 0))).map(([t, l]) => <button key={t} className={'nfx-tab' + (type === t ? ' on' : '')} onClick={() => setType(t)}>{l}</button>)}</div>
-        <label className="nfx-sort"><Ico name="SlidersHorizontal" size={15} /><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">{kind === 'top' && <option value="rank">Ranking</option>}{kind === 'saga' && <option value="saga">Orden de la saga</option>}<option value="pop">Populares</option><option value="new">Más nuevas</option><option value="old">Más antiguas</option></select><Ico name="ChevronDown" size={15} /></label>
+        <label className="nfx-sort"><Ico name="Film" size={15} /><select value={type} onChange={(e) => setType(e.target.value)} aria-label="Mostrar">{[['all', 'Todo'], ['movie', 'Películas'], ['tv', 'Series'], ['play', `▶ Se ven acá (${nPlay})`], ['es', `En español (${nEs})`], ['seen', `Vistas (${nSeen})`], ['unseen', 'Sin ver']].filter(([t]) => t === 'all' || (t === 'play' ? nPlay > 0 : t === 'es' ? nEs > 0 : (t === 'movie' ? movies.length && series.length : t === 'tv' ? series.length && movies.length : t === 'seen' ? nSeen > 0 : nSeen > 0))).map(([t, l]) => <option key={t} value={t}>{t === 'all' ? 'Mostrar todo' : l.replace('▶ ', '')}</option>)}</select><Ico name="ChevronDown" size={15} /></label>
+        <label className="nfx-sort"><Ico name="SlidersHorizontal" size={15} /><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">{kind === 'top' && <option value="rank">Ranking</option>}{kind === 'saga' && <option value="saga">Orden de la saga</option>}<option value="crit">Mejor puntaje</option><option value="pop">Populares</option><option value="new">Más nuevas</option><option value="old">Más antiguas</option></select><Ico name="ChevronDown" size={15} /></label>
       </div>
       {d.loading ? <div className="grid-posters">{Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '2/3' }} />)}</div>
-        : list.length && (kind === 'award' || kind === 'anim') && sort !== 'pop' ? byDecade(list).map(([dec, l]) => <section key={dec} className="nfx-dec"><h2 className="nfx-dech">{dec ? `Años ${dec}` : 'Sin fecha'}<small>{l.length}</small></h2><div className="grid-posters">{l.map((w) => <Tape key={w.id} item={w} />)}</div></section>)
+        : list.length && (kind === 'award' || kind === 'anim') && (sort === 'new' || sort === 'old') ? byDecade(list).map(([dec, l]) => <section key={dec} className="nfx-dec"><h2 className="nfx-dech">{dec ? `Años ${dec}` : 'Sin fecha'}<small>{l.length}</small></h2><div className="grid-posters">{l.map((w) => <Tape key={w.id} item={w} />)}</div></section>)
         : list.length && (kind === 'top' || (kind === 'saga' && sort === 'saga')) ? <div className="grid-posters nfx-ranked">{list.map((w, i) => <div key={w.id} className="nfx-rk"><span className="nfx-rkn">{kind === 'saga' ? i + 1 : w.rank}</span><Tape item={w} />{w.score ? <span className="nfx-rks">{w.metacritic != null ? `Metacritic ${w.metacritic}` : ''}{w.metacritic != null && w.rotten != null ? ' · ' : ''}{w.rotten != null ? `RT ${w.rotten}%` : ''}{w.rating ? `Nota ${w.rating}/10` : ''}</span> : null}</div>)}</div>
         : list.length ? <div className="grid-posters">{list.map((w) => <Tape key={w.id} item={w} />)}</div>
         : <div className="empty"><div className="big"><Ico name="Search" size={48} /></div><p>Todavía no hay títulos aquí.</p></div>}
@@ -519,4 +528,32 @@ function SagaChips() {
   const l = useAsync(loadSagas, []);
   if (!l.data?.length) return null;
   return <Chips kind="saga" list={l.data.slice(0, 24)} title="Sagas" sub="Todas las películas de cada saga, en orden: 1, 2, 3…" />;
+}
+
+// Encabezado de una corriente: época, país, qué fue, sus autores y sus actores
+function CorrHead({ k }) {
+  const c = CORRIENTES.find((x) => x.key === k);
+  const ix = useAsync(corrIndex, []);
+  const d = ix.data?.[k];
+  if (!c) return null;
+  const ppl = [...(d?.directors || []).slice(0, 6).map((n) => ['director', n]), ...(d?.actors || []).slice(0, 4).map((n) => ['actor', n])];
+  return (
+    <section className="cx-intro" style={{ '--a': c.c[0], '--b': c.c[1] }}>
+      <p className="cx-blurb"><span>{c.years} · {c.place}</span> {c.blurb}</p>
+      {ppl.length > 0 && <div className="cx-ppl">{ppl.map(([kd, n]) => <a key={kd + n} className={kd} href={bx(kd, n)}><Ico name={kd === 'director' ? 'Clapperboard' : 'Star'} size={13} />{n}</a>)}</div>}
+    </section>
+  );
+}
+
+// «Nuvel bag» encuentra «Nouvelle Vague»: comparar por cómo suena
+function snd(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ou/g, 'u').replace(/[vw]/g, 'b').replace(/gu(?=[ei])/g, 'g').replace(/qu/g, 'k').replace(/c(?=[aou])/g, 'k').replace(/z/g, 's').replace(/h/g, '').replace(/(.)\1+/g, '$1').replace(/e\b/g, '').replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+// Puntaje para ordenar: nota de la crítica (0–100) o la del público (0–10); si no hay, cuenta la fama
+function quality(x) {
+  const fame = Math.log10(1 + (x.votes || (x.links || 0) * 40 || x.downloads || 0)) / 10; // desempate
+  if (x.pts != null) return 2000 + x.pts * 100 + fame;   // con puntos: de mayor a menor
+  if (x.rtOnly != null) return 1000 + x.rtOnly + fame;   // solo Rotten Tomatoes: después
+  return fame;                                           // sin nota: al final, las más conocidas primero
 }

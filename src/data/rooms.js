@@ -1,3 +1,4 @@
+import { CORRIENTES } from './corrientes.js';
 // Definición de todas las salas del videoclub.
 import { THEMES, countryTheme, themeFor } from '../three/themes.js';
 
@@ -522,6 +523,7 @@ export const CATEGORIES = [
   { key: 'format', name: 'Duración y sagas', icon: 'Timer', desc: 'Por duración de la película, de los capítulos, temporadas y sagas.', list: FORMATS },
   { key: 'holiday', name: 'Fiestas', icon: 'Gift', desc: 'Navidad, Halloween, San Valentín… con películas y capítulos especiales.', list: HOLIDAYS },
   { key: 'saga', name: 'Sagas', icon: 'Film', desc: 'Harry Potter, Toy Story, Rápido y furioso… cada saga con sus películas en orden.', list: SAGAS },
+  { key: 'corriente', name: 'Corrientes y movimientos', icon: 'Compass', desc: 'Nouvelle Vague, neorrealismo, expresionismo, Cinema Novo, nuevas olas de Asia y Latinoamérica… cada corriente con sus películas, autores y actores.', list: CORRIENTES.map((c) => ({ ...c, title: c.name, theme: 'auteur' })) },
   { key: 'top', name: 'Ranking', icon: 'Trophy', desc: 'Las 100 mejores películas, series y animación por puntuación.', list: TOPS },
   { key: 'continent', name: 'Continentes', icon: 'Earth', desc: 'Cine y series de Latinoamérica, Europa, Asia, África…', list: CONTINENTS },
   { key: 'job', name: 'Profesiones', icon: 'Briefcase', desc: 'Maestros, médicos, abogados, cocineros… cine según el oficio.', list: JOBS },

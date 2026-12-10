@@ -55,6 +55,25 @@ const LIVE = [
   {"key": "vivo-canalsur", "cat": "Noticias y canales públicos", "name": "Canal Sur Andalucía", "es": "audio", "title": "Canal Sur: la televisión pública de Andalucía", "url": "https://dfk2a268yviz9.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-ddiii1m6jt6of/CanalSurAndaluciaES.m3u8"},
   {"key": "vivo-extremadura", "cat": "Noticias y canales públicos", "name": "Canal Extremadura", "es": "audio", "title": "Canal Extremadura: televisión pública", "url": "https://d2ymuyhevki1a1.cloudfront.net/wct-ddd2992e-86fc-4611-a491-7f392259e9ba/continuous/9be76611-d2cd-474d-bf19-ef702ba31b02/index.m3u8"},
   {"key": "vivo-etb2", "cat": "Noticias y canales públicos", "name": "ETB 2 (País Vasco)", "es": "audio", "title": "ETB 2: la televisión pública vasca en castellano", "url": "https://cdn1.etbon.eus/etb2/index.m3u8"},
+  {"key":"vivo-squirrel","cat":"Cine","name":"Squirrel (España) · cine","es":"audio","title":"Squirrel: películas y series en español","url":"https://squirrel.cdn.plenitas.pro/squirrel-es/hls/master.m3u8"},
+  {"key":"vivo-squirrel2","cat":"Series y clásicos","name":"Squirrel Series","es":"audio","title":"Squirrel 2: series en español","url":"https://squirrel.cdn.plenitas.pro/squirreldos/hls/master.m3u8"},
+  {"key":"vivo-bomcine","cat":"Cine","name":"Bom Cine","es":"audio","title":"Bom Cine: películas en español","url":"https://squirrel.cdn.plenitas.pro/bomcine/hls/master.m3u8"},
+  {"key":"vivo-mytime","cat":"Cine","name":"MyTime Movie Network","es":"audio","title":"MyTime: películas en español","url":"https://appletree-mytimespain-rakuten.amagi.tv/playlist.m3u8"},
+  {"key":"vivo-runtime","cat":"Cine","name":"Runtime en Español","es":"audio","title":"Runtime: películas dobladas al español","url":"https://run-rt-uh-roku.otteravision.com/run/rt_uh/rt_uh.m3u8"},
+  {"key":"vivo-popcorn","cat":"Cine","name":"Popcorn Central (México)","es":"audio","title":"Popcorn Central: cine en español","url":"https://oly-ftvpc.otteravision.com/oly/ftvpc/ftvpc.m3u8"},
+  {"key":"vivo-bbcdrama","cat":"Series y clásicos","name":"BBC Drama en español","es":"audio","title":"BBC Drama: series británicas en español","url":"https://amg00793-amg00793c40-rakuten-es-5444.playouts.now.amagi.tv/playlist.m3u8"},
+  {"key":"vivo-kanald","cat":"Series y clásicos","name":"Kanal D Drama","es":"audio","title":"Kanal D Drama: novelas turcas en español","url":"https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01602-themahqfrance-vivekanald-samsungspain/playlist.m3u8"},
+  {"key":"vivo-canal22","cat":"Cultura y documentales","name":"Canal 22 (México)","es":"audio","title":"Canal 22: cultura, cine y arte de México","url":"https://5fc584f3f19c9.streamlock.net/canal22/smil:canal22.smil/playlist.m3u8"},
+  {"key":"vivo-institucional","cat":"Cultura y documentales","name":"Canal Institucional (Colombia)","es":"audio","title":"Canal Institucional de RTVC","url":"https://streaming.rtvc.gov.co/TV_CanalInstitucional_live/smil:live.smil/playlist.m3u8"},
+  {"key":"vivo-ucv","cat":"Cultura y documentales","name":"UCV TV (Chile)","es":"audio","title":"UCV TV: cultura desde Valparaíso","url":"https://unlimited2-cl-isp.dps.live/ucvtv2/ucvtv2.smil/playlist.m3u8"},
+  {"key":"vivo-mexiquense","cat":"Cultura y documentales","name":"Mexiquense TV","es":"audio","title":"Mexiquense: televisión pública del Estado de México","url":"https://5e50264bd6766.streamlock.net/mexiquense/videomexiquense/playlist.m3u8"},
+  {"key":"vivo-mega","cat":"Noticias y canales públicos","name":"Mega (Chile)","es":"audio","title":"Mega: la señal en vivo desde Chile","url":"https://pantera1-100gb-cl-movistar.dps.live/mega/mega.smil/playlist.m3u8"},
+  {"key":"vivo-chv","cat":"Noticias y canales públicos","name":"Chilevisión","es":"audio","title":"Chilevisión en vivo","url":"https://redirector.dps.live/hls/chv/playlist.m3u8"},
+  {"key":"vivo-azteca","cat":"Noticias y canales públicos","name":"Azteca Uno (México)","es":"audio","title":"Azteca Uno en vivo","url":"https://azt-oo.otteravision.com/out/v1/da53d7d388be437e92bf8f464018eb48/index.m3u8"},
+  {"key":"vivo-latina","cat":"Noticias y canales públicos","name":"Latina (Perú)","es":"audio","title":"Latina Televisión en vivo","url":"https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/latina/latina.smil/playlist.m3u8"},
+  {"key":"vivo-ecuavisa","cat":"Noticias y canales públicos","name":"Ecuavisa (Ecuador)","es":"audio","title":"Ecuavisa en vivo","url":"https://dai.google.com/linear/hls/event/GyPkTVDZSXGhpOvxPK7m2g/master.m3u8"},
+  {"key":"vivo-multimedios","cat":"Noticias y canales públicos","name":"Multimedios (México)","es":"audio","title":"Multimedios Monterrey en vivo","url":"https://mdstrm.com/live-stream-playlist/57b4dbf5dbbfc8f16bb63ce1.m3u8"},
+  {"key":"vivo-milenio","cat":"Noticias y canales públicos","name":"Milenio Televisión","es":"audio","title":"Milenio: noticias de México","url":"https://mdstrm.com/live-stream-playlist/610178c7db32a4112d994650.m3u8"},
 ];
 const F = 'public/seed/tv/channels.json';
 const ch = JSON.parse(fs.readFileSync(F, 'utf8')).filter((c) => !c.live);
@@ -66,7 +85,7 @@ for (const l of LIVE) {
   console.log('✓', l.name);
 }
 // orden: en español, en vivo, sin palabras y subtitulados
-const rank = (c) => (c.es === 'audio' ? (c.live ? 2 : c.kids ? 0 : 1) : c.es === 'mute' ? (c.kids ? 3 : 4) : c.es === 'en' ? 5 : 6);
+const rank = (c) => (c.key.startsWith('fiesta-') ? -1 : c.es === 'audio' ? (c.live ? 2 : c.kids ? 0 : 1) : c.es === 'mute' ? (c.kids ? 3 : 4) : c.es === 'en' ? 5 : 6);
 const out = [...ch, ...ok].sort((a, b) => rank(a) - rank(b)).map((c, i) => ({ ...c, n: i + 1 }));
 fs.writeFileSync(F, JSON.stringify(out));
 console.log(`Total: ${out.length} canales (${ok.length} en vivo)`);

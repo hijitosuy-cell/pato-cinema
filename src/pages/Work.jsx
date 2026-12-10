@@ -8,7 +8,7 @@ import { toSpanish } from '../lib/subs.js';
 import { wikiPlot } from '../lib/wikidata.js';
 import { triviaFor, wdFacts, episodeArticle, wikiTrivia } from '../lib/trivia.js';
 import { useStore, toggleWatchlist, markWatched, rate, saveReview, addSource, removeSource, toggleInList, createList } from '../lib/store.js';
-import { LegalLinks, Icon, Poster, PersonCard, Score, Stars, Loader, useAsync, Row, Modal, toast, fmtMoney, fmtRuntime, Lazy } from '../components/ui.jsx';
+import { LegalLinks, Icon, Poster, PersonCard, Score, Stars, Loader, AllScores, useAsync, Row, Modal, toast, fmtMoney, fmtRuntime, Lazy } from '../components/ui.jsx';
 import { back, playPath, workPath, go, replace } from '../lib/router.js';
 import { roomPath, COUNTRIES, LANGUAGES, GENRES as G2 } from '../data/rooms.js';
 import { saga as sagaOf } from '../lib/catalog.js';
@@ -88,8 +88,7 @@ function WorkView({ w }) {
               {director && <span>· {w.type === 'tv' ? 'dirigida por' : 'de'} {directors.slice(0, w.type === 'tv' ? 2 : 1).map((p, i) => <React.Fragment key={p.id}>{i ? ' y ' : ''}<a className="link" href={p.id ? `#/persona/${encodeURIComponent(p.id)}` : '#'}>{p.name}</a></React.Fragment>)}</span>}
             </div>
             <div className="work-scores">
-              {w.rating ? <Score value={w.rating} label={<>Puntuación<br />{w.voteCount ? `${w.voteCount.toLocaleString('es')} votos` : w.src === 'tvm' ? 'TVMaze' : 'TMDB'}</>} /> : null}
-              {(x.scores || []).slice(0, 3).map((s, i) => <div key={i} className="ws-pill"><b>{s.value}</b><small>{s.by}</small></div>)}
+              <AllScores item={{ ...w, wdId: w.wdId || x.wdId }} votes={w.voteCount} />
               <div className="ws-mine"><small>TU NOTA</small><Stars value={entry.rating || 0} onChange={(v) => { rate(w, v); toast(v ? `Calificada con ${v / 2} ★` : 'Nota quitada', 'Star'); }} /></div>
             </div>
             <div className="work-actions">

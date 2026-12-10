@@ -59,7 +59,7 @@ async function loadRoomRaw(kind, key, type = 'movie') {
     return ids.map((i) => ({ ...lib[i].item, id: i })).filter((x) => x.title);
   }
   if (kind === 'award') return (await seed(kind, key)) || WD.discoverWD(d.tv ? 'tv' : 'movie', { award: d.wd }, 150);
-  if (kind === 'holiday' || kind === 'belief' || kind === 'job' || kind === 'continent' || kind === 'top' || kind === 'mood' || kind === 'format' || kind === 'series') return (await seed(kind, key)) || [];
+  if (kind === 'holiday' || kind === 'belief' || kind === 'job' || kind === 'continent' || kind === 'top' || kind === 'corriente' || kind === 'mood' || kind === 'format' || kind === 'series') return (await seed(kind, key)) || [];
 
   if (TM.hasTmdb()) {
     const dateKey = type === 'tv' ? 'first_air_date' : 'primary_release_date';
@@ -570,4 +570,57 @@ export function groupSagas(list, map) {
     bySaga.get(k[0]).forEach((y) => out.push({ ...y, saga: map.n[k[0]] || null, sagaN: key(y)[1] }));
   }
   return out;
+}
+
+// ——— Puntajes de todas las fuentes que guarda Wikidata (IMDb, Metacritic, Rotten Tomatoes, Letterboxd, AllMovie, Roger Ebert),
+// pedidos de a tandas y guardados ———
+export const SCORE_SRC = { Q37312: 'IMDb', Q150248: 'Metacritic', Q105584: 'Rotten Tomatoes', Q18709181: 'Letterboxd', Q477809: 'AllMovie', Q212173: 'Roger Ebert' };
+const _sc = new Map(); let _pend = new Map(); let _tm = null;
+export const SCORE_SHORT = { IMDb: 'IMDb', Metacritic: 'MC', 'Rotten Tomatoes': 'RT', Letterboxd: 'LB', TMDB: 'TMDB', TVMaze: 'TVM', AllMovie: 'AM', 'Roger Ebert': 'Ebert' };
+const _frac = (s) => { const m = String(s).replace(',', '.').match(/([\d.]+)\s*(?:\/\s*([\d.]+)|(%))/); if (!m) return null; const v = (+m[1] / (m[2] ? +m[2] : 100)) * 100; return v > 0 && v <= 100 ? v : null; };
+/** Texto del puntaje tal como lo muestra cada sitio */
+export const scoreText = (src, v) => (src === 'IMDb' ? (v / 10).toFixed(1).replace('.', ',') : src === 'Rotten Tomatoes' ? `${Math.round(v)}%` : src === 'Metacritic' ? String(Math.round(v)) : src === 'Letterboxd' || src === 'AllMovie' ? ((v / 100) * 5).toFixed(1).replace('.', ',') : src === 'Roger Ebert' ? ((v / 100) * 4).toFixed(1).replace('.', ',') : src === 'TMDB' || src === 'TVMaze' ? (v / 10).toFixed(1).replace('.', ',') : String(Math.round(v)));
+async function _flush() {
+  const batch = _pend; _pend = new Map(); _tm = null;
+  const ids = [...batch.keys()];
+  for (let i = 0; i < ids.length; i += 150) {
+    const part = ids.slice(i, i + 150);
+    const rows = await WD.sparql(`SELECT ?f ?src ?val WHERE { VALUES ?f { ${part.map((x) => 'wd:' + x).join(' ')} } ?f p:P444 ?st . ?st ps:P444 ?val ; pq:P447 ?src . VALUES ?src { ${Object.keys(SCORE_SRC).map((x) => 'wd:' + x).join(' ')} } }`, 24 * 30).catch(() => []);
+    const acc = {};
+    for (const r of rows) { const id = WD.qid(r.f), src = SCORE_SRC[WD.qid(r.src)], v = _frac(r.val); if (v == null || !src) continue; const a = (acc[id] ||= {}); a[src] = Math.max(a[src] || 0, v); }
+    for (const id of part) { const res = acc[id] ? scoreSummary(acc[id]) : null; _sc.set(id, res); batch.get(id).forEach((f) => f(res)); }
+  }
+}
+/** { all: [{src, v (0–100), txt}], pts (0–10, promedio de las notas de verdad), rt (% de Rotten Tomatoes si no hay otra), tags, raw } */
+export function scoreSummary(m) {
+  const order = ['IMDb', 'Metacritic', 'Letterboxd', 'TMDB', 'TVMaze', 'AllMovie', 'Roger Ebert', 'Rotten Tomatoes'];
+  const all = order.filter((k) => m[k] != null).map((k) => ({ src: k, v: m[k], txt: scoreText(k, m[k]) }));
+  if (!all.length) return null;
+  const real = all.filter((x) => x.src !== 'Rotten Tomatoes');
+  const pts = real.length ? Math.round(real.reduce((a, b) => a + b.v, 0) / real.length) / 10 : null;
+  return { all, raw: m, pts, rt: pts == null ? m['Rotten Tomatoes'] : null, tags: (real.length ? real : all).map((x) => x.src) };
+}
+/** Puntajes de una obra de Wikidata (o null si nadie la puntuó) */
+export function wdScore(id) {
+  if (!id) return Promise.resolve(null);
+  if (_sc.has(id)) return Promise.resolve(_sc.get(id));
+  return new Promise((ok) => { if (!_pend.has(id)) _pend.set(id, []); _pend.get(id).push(ok); _tm ||= setTimeout(_flush, 80); });
+}
+/** Lo que ya trae la obra (TMDB, o Metacritic/RT de las listas) */
+export function ownScores(x) {
+  const m = {};
+  if (x.metacritic != null) m.Metacritic = x.metacritic;
+  if (x.rotten != null) m['Rotten Tomatoes'] = x.rotten;
+  if (x.rating && String(x.id).startsWith('tm-')) m.TMDB = x.rating * 10;
+  else if (x.rating && String(x.id).startsWith('tvm-')) m.TVMaze = x.rating * 10;
+  return Object.keys(m).length ? m : null;
+}
+
+/** Todos los puntajes de una obra: los que trae + los de Wikidata */
+export async function itemScores(x) {
+  const own = ownScores(x) || {};
+  const wd = x.wdId ? await wdScore(x.wdId) : null;
+  const m = { ...(wd?.raw || {}), ...own };
+  if (!Object.keys(m).length && x.rating) m.TMDB = x.rating * 10;
+  return scoreSummary(m);
 }

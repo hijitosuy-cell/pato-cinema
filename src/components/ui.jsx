@@ -102,7 +102,7 @@ export function Tape({ item, sub, href }) {
     <a className="tape fade-in" href={href || itemWork(item)} title={item.show ? `${item.show}: ${item.title}` : item.title}>
       <div className="case">
         <Poster item={item} />
-        {item.rating ? <span className="badge r">★ {Number(item.rating).toFixed(1)}</span> : null}
+        <ScoreBadge item={item} />
         {item.type === 'tv' && <span className={'kind-badge' + (item.tag === 'episode' ? ' ep' : '')}>{item.tag === 'episode' ? 'CAPÍTULO' : 'SERIE'}</span>}
         {item.es ? <span className="es-badge" title="En español o con subtítulos en español">ESP</span> : item.lang === 'mute' ? <span className="es-badge mute" title="Cine mudo o sin diálogos: se entiende sin idioma">MUDO</span> : item.lang === 'en' ? <span className="es-badge en" title="En inglés y sin subtítulos en español">INGLÉS</span> : null}
         {(home || mine) && <span className="own-badge" title={home ? 'Descargada: se ve sin internet' : 'La cargaste tú'}><Ico name={home ? 'HardDriveDownload' : 'FolderOpen'} size={12} /> {home ? 'EN CASA' : 'TUYA'}</span>}
@@ -258,4 +258,52 @@ export function SubLines({ text, className = '', lines }) {
     fit();
   }, [parts.join('\n')]);
   return <div ref={ref} className={className} aria-live="off">{parts.map((l, i) => <span key={i}>{l}</span>)}</div>;
+}
+
+// Puntaje en la portada: puntos del 1 al 10 (promedio de IMDb, Metacritic, Letterboxd, TMDB…) y de dónde salen.
+// Rotten Tomatoes (% de críticas a favor) solo si no hay ninguna otra nota.
+let _cat = null; const cat = () => (_cat ||= import('../lib/catalog.js'));
+export function useScores(item) {
+  const [sc, setSc] = useState(null);
+  useEffect(() => { let on = true; cat().then((m) => m.itemScores(item)).then((r) => on && setSc(r)); return () => { on = false; }; }, [item.id, item.wdId]);
+  return sc;
+}
+export function ScoreBadge({ item }) {
+  const sc = useScores(item);
+  const [short, setShort] = useState(null);
+  useEffect(() => { cat().then((m) => setShort(m.SCORE_SHORT)); }, []);
+  if (!sc || !short) return null;
+  const isPts = sc.pts != null; const v10 = isPts ? sc.pts : sc.rt / 10;
+  const tag = sc.tags.slice(0, 2).map((t) => short[t] || t).join('·');
+  return (
+    <span className={'score-badge ' + (v10 >= 7.5 ? 'hi' : v10 >= 6 ? 'mid' : 'lo')} title={sc.all.map((x) => `${x.src}: ${x.txt}${x.src === 'Rotten Tomatoes' ? ' de críticas a favor' : ''}`).join(' · ')}>
+      <i>{tag}</i>{isPts ? sc.pts.toFixed(1).replace('.', ',') : `${Math.round(sc.rt)}%`}
+    </span>
+  );
+}
+
+// En la ficha: los puntos de cada sitio, tal como los da cada uno, y el promedio en puntos del 1 al 10
+const SC_MAX = { IMDb: '/10', Metacritic: '/100', 'Rotten Tomatoes': '', Letterboxd: '/5', TMDB: '/10', TVMaze: '/10', AllMovie: '/5', 'Roger Ebert': '/4' };
+export function AllScores({ item, votes }) {
+  const sc = useScores(item);
+  if (!sc) return null;
+  const c = sc.pts == null ? '#9aa' : sc.pts >= 7.5 ? '#34d399' : sc.pts >= 6 ? '#ffb627' : '#ff5c7a';
+  return (
+    <div className="sc-board">
+      {sc.pts != null && (
+        <div className="sc-main" style={{ '--c': c, '--p': sc.pts * 10 }}>
+          <span className="sc-ring"><b>{sc.pts.toFixed(1).replace('.', ',')}</b></span>
+          <span className="sc-main-t"><b>Puntos</b><small>promedio de {sc.tags.length} {sc.tags.length === 1 ? 'sitio' : 'sitios'}</small></span>
+        </div>
+      )}
+      <div className="sc-sites">
+        {sc.all.map((s) => (
+          <div key={s.src} className="sc-site" title={s.src === 'Rotten Tomatoes' ? 'Porcentaje de críticos a los que les gustó' : undefined}>
+            <b>{s.txt}<small>{SC_MAX[s.src] || ''}</small></b>
+            <span>{s.src}{s.src === 'TMDB' && votes ? ` · ${votes.toLocaleString('es')}` : ''}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
