@@ -2,6 +2,7 @@
 // (nada de retransmisiones piratas). Se agregan o actualizan en public/seed/tv/channels.json.
 // Uso: node scripts/tv-live.mjs
 import fs from 'node:fs';
+import { check } from './tv-live-check.mjs';
 const LIVE = [
   { key: 'vivo-once', name: 'Canal Once (México) · en vivo', es: 'audio', title: 'Canal Once en vivo: cultura, documentales y programas infantiles', url: 'https://vivo.canaloncelive.tv/securepkgr3/oncemexico/playlist.m3u8' },
   { key: 'vivo-dw', name: 'DW Español · en vivo', es: 'audio', title: 'DW Español en vivo: documentales y noticias', url: 'https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8' },
@@ -40,7 +41,10 @@ const LIVE = [
   {"key": "vivo-a24py", "cat": "Noticias y canales públicos", "name": "A24 (Paraguay)", "es": "audio", "title": "A24 Paraguay: noticias", "url": "https://a24-live.argosworkspace.com/a24/index.m3u8"},
   // más señales oficiales (canales gratis con publicidad de las propias cadenas y canales públicos)
   {"key": "vivo-metvtoons", "cat": "Infantil", "name": "MeTV Toons · dibujos clásicos en inglés", "es": "en", "title": "MeTV Toons: Looney Tunes, Popeye, Los Picapiedra y dibujos clásicos", "url": "https://sr-live-weigel1.akamaized.net/out/v1/0d1dbf29e64e47bc991796cc24fbeb97/index_2.m3u8"},
-  {"key": "vivo-mrbean", "cat": "Infantil", "name": "Mr. Bean animado", "es": "mute", "title": "Mr. Bean, la serie animada, todo el día", "url": "https://d2t1w90tnft92.cloudfront.net/Mr_Bean_Animated.m3u8"},
+  {"key": "vivo-mrbean", "cat": "Infantil", "name": "Mr. Bean animado", "es": "mute", "title": "Mr. Bean, la serie animada, todo el día", "url": "https://amg00627-amg00627c30-rakuten-es-3990.playouts.now.amagi.tv/playlist/amg00627-banijayfast-mrbeanescc-rakutenes/playlist.m3u8"},
+  {"key": "vivo-azteca-int", "cat": "Series y clásicos", "name": "Azteca Internacional", "es": "audio", "title": "Azteca Internacional: novelas, series y entretenimiento de TV Azteca", "url": "https://azt-mun.otteravision.com/azt/mun/mun.m3u8"},
+  {"key": "vivo-zaz", "cat": "Series y clásicos", "name": "ZAZ (México)", "es": "audio", "title": "ZAZ: series y entretenimiento en español", "url": "https://cloud.fastchannel.es/mic/manifiest/hls/zaztv/zaztv.m3u8"},
+  {"key": "vivo-mascotas", "cat": "Infantil", "name": "The Pet Collective · mascotas", "es": "mute", "title": "Videos de mascotas y animales todo el día", "url": "https://the-pet-collective-international-es.samsung.wurl.tv/playlist.m3u8"},
   {"key": "vivo-amc", "cat": "Cine", "name": "AMC en Español", "es": "audio", "title": "AMC en Español: películas y series dobladas", "url": "https://amc-amcespanol-1-us.plex.wurl.tv/playlist.m3u8"},
   {"key": "vivo-canela", "cat": "Cine", "name": "Canela TV", "es": "audio", "title": "Canela TV: películas, series y novelas en español", "url": "https://d3cx6yargdnl7q.cloudfront.net/canelatv.m3u8"},
   {"key": "vivo-rcnmas", "cat": "Series y clásicos", "name": "RCN Más (Colombia)", "es": "audio", "title": "RCN Más: novelas y series clásicas de Colombia", "url": "https://rcntv-rcnmas-1-us.roku.wurl.tv/3000.m3u8"},
@@ -109,8 +113,9 @@ const F = 'public/seed/tv/channels.json';
 const ch = JSON.parse(fs.readFileSync(F, 'utf8')).filter((c) => !c.live);
 const ok = [];
 for (const l of LIVE) {
-  const r = await fetch(l.url, { signal: AbortSignal.timeout(15000) }).catch(() => null);
-  if (!r?.ok) { console.log('✗', l.name, r?.status); continue; }
+  // prueba completa (lista, calidad, video y permiso para verse en la app): si no, quedaría gris
+  let e = await check(l.url); if (e) e = await check(l.url);
+  if (e) { console.log('✗', l.name, e); continue; }
   ok.push({ key: l.key, name: l.name, es: l.es, live: true, cat: l.cat || 'Noticias y canales públicos', ads: Boolean(l.cat), items: [{ live: true, title: l.title, url: l.url, dur: 86400, year: null }] });
   console.log('✓', l.name);
 }
