@@ -76,7 +76,8 @@ async function grab(handle, lang, { n, re, qs }) {
     list.push({ yt: v.id, title: v.title, dur: v.dur, ch: i.author, es: 'audio', ...(lang === 'dub' ? { dub: true } : {}), hd: i.h, ads: true });
   }
   console.log(`  @${handle}: ${list.length}${list[0] ? ' · ' + list[0].title.slice(0, 60) : ''}`);
-  return list;
+  // mejor calidad primero: lo que está en 1080p o más va adelante
+  return [...list.filter((x) => x.hd >= 1080), ...list.filter((x) => x.hd < 1080)];
 }
 const mix = (by) => { const out = []; for (let i = 0; by.some((l) => l[i]); i++) by.forEach((l) => l[i] && out.push(l[i])); return out; };
 const made = [];

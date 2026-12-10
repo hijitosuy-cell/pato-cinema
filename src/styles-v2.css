@@ -2075,3 +2075,72 @@ button.vt-cover { padding: 0; border: 0; cursor: pointer; }
 @keyframes canPlayGlow { 50% { box-shadow: 0 0 0 2px rgba(125,255,138,1), 0 0 26px 4px rgba(125,255,138,.6), 0 0 56px 10px rgba(255,210,90,.3); } }
 @keyframes canPlaySheen { 0%, 55% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .tape.can-play .case, .tape.can-play .case::after { animation: none; } }
+/* barra rápida de Pato TV: nada cortado; en pantallas angostas pasa a dos filas (canal arriba, botones abajo) */
+.ptv-quick { box-sizing: border-box; flex-wrap: wrap; justify-content: center; overflow: visible; }
+.ptv-qch { flex: 1 1 120px; }
+.ptv-qch b { flex: none; }
+@media (max-width: 640px) {
+  .ptv-quick { gap: 6px; padding: 8px; }
+  .ptv-quick .rk { flex: 1 1 0; min-width: 0; width: auto; height: 42px; }
+  .ptv-quick > .rk:nth-of-type(1), .ptv-quick > .rk:nth-of-type(2) { flex: 0 0 48px; }
+  .ptv-qch { flex: 1 1 calc(100% - 120px); order: 0; }
+  .ptv-quick > .rk:nth-of-type(n+3) { order: 2; }
+  .ptv-quick::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+  .ptv-qch small { display: block !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset; }
+  .ptv-quick .rk.wide small { display: none; }
+}
+/* guía de canales en el celular: la tele sigue a la vista y la guía muestra dos filas de canales a la vez */
+@media (max-width: 640px) {
+  .dock { background: linear-gradient(transparent 30%, rgba(0,0,0,.6)); }
+  .dock-head { flex-wrap: wrap; row-gap: 10px; }
+  .dock-head > b { flex: 1; }
+  .dock-cats { order: 3; flex: 1 1 100%; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
+  .dock-row { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: calc((100vw - 40px) / 2.25); gap: 12px 10px; }
+  .dock-card { width: auto; gap: 5px; }
+  .dock-img { border-radius: 12px; }
+  .dock-meta > b { font-size: 19px; }
+  .dock-meta strong { font-size: 12.5px; }
+  .dock-meta small { font-size: 11px; }
+}
+/* guía debajo de la tele (sin tapar los botones) */
+.dock.inline { position: static; inset: auto; z-index: auto; display: block; background: none; animation: none; margin-top: 12px; }
+.dock.inline .dock-sheet { width: 100%; margin: 0; border-radius: 22px; padding-bottom: 12px; animation: dockUp .3s cubic-bezier(.2,.9,.3,1.2); }
+@media (max-width: 640px) {
+  .dock.inline .dock-sheet { padding: 10px 0; }
+  .dock.inline .dock-row { grid-auto-columns: calc((100vw - 48px) / 2.4); gap: 10px 9px; }
+  .dock.inline .dock-head { padding-bottom: 8px; }
+}
+/* celular con la guía abierta: tele, botones y guía entran juntos en la pantalla, sin deslizar */
+@media (max-width: 640px) {
+  .ptv-set:has(.dock.inline) .crt-feet i { height: 14px; }
+  .ptv-set:has(.dock.inline) .ptv-quick { margin-top: 8px; }
+  .dock.inline { margin-top: 8px; }
+  .dock.inline .dock-head > b { display: none; }
+  .dock.inline .dock-head { flex-wrap: nowrap; padding: 0 10px 8px; gap: 8px; }
+  .dock.inline .dock-cats { order: 0; flex: 1 1 auto; }
+  .dock.inline .dock-row { grid-template-rows: auto; grid-auto-columns: calc((100vw - 52px) / 2.5); }
+  .dock.inline .dock-meta small { display: none; }
+}
+.dock.inline .dock-sheet { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(160deg, #2e2e34, #18181c 75%); box-shadow: 0 14px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); }
+.dock.inline { width: 100%; max-width: 1180px; min-width: 0; align-self: stretch; }
+.dock.inline .dock-sheet { min-width: 0; max-width: 100%; overflow: hidden; box-sizing: border-box; }
+@media (max-width: 1020px) { .dock.inline { max-width: 640px; align-self: center; } }
+/* portada de los canales en vivo: su logo oficial sobre un fondo de estudio con el color del canal */
+.dock-img .dock-logo { position: relative; z-index: 1; width: 72%; height: 62%; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
+.dock-img .dock-glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.22), transparent 60%), repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 2px, transparent 2px 4px); }
+/* logo del canal: placa clara para que cualquier logo se lea bien; «EN VIVO» abajo, sin taparlo */
+.dock-img.has-logo { background: radial-gradient(circle at 50% 35%, #ffffff, #e6e8ef 60%, #c9ccd8); }
+.dock-img.has-logo .dock-glow { display: none; }
+.dock-img.has-logo .dock-logo { width: 70%; height: 56%; margin-bottom: 14px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
+.dock-img.has-logo i { color: #1b1b22; }
+.dock-img.has-logo em { top: auto; bottom: 6px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 9.5px; letter-spacing: .3px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+/* celular: la tele se apoya sobre un mueble de madera (la barra de canales es la tapa del mueble), no queda flotando */
+@media (max-width: 1020px) {
+  .ptv-set .crt-feet { position: relative; z-index: 1; }
+  .look-consola50 .crt-feet i { height: 30px; }
+  .ptv-quick { position: relative; margin-top: 0 !important; border-radius: 10px 10px 18px 18px; padding-top: 14px;
+    background: linear-gradient(180deg, #8a5a32 0 6px, #5e3a1f 6px 8px, transparent 8px), repeating-linear-gradient(92deg, rgba(0,0,0,.08) 0 3px, transparent 3px 11px), linear-gradient(180deg, #6e4526, #4a2c16 60%, #3a2210);
+    box-shadow: 0 18px 30px rgba(0,0,0,.55), inset 0 -3px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,220,170,.35); }
+  .ptv-quick .ptv-qch { background: rgba(10,8,6,.55); border-radius: 12px; padding: 6px 10px; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+  .look-moderna ~ .ptv-quick, .look-oled ~ .ptv-quick, .look-plasma ~ .ptv-quick { background: linear-gradient(180deg, #4a4a52 0 6px, #2a2a30 6px 8px, transparent 8px), linear-gradient(180deg, #303036, #18181c); }
+}

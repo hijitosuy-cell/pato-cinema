@@ -21,6 +21,7 @@ const CH = [
   { key: 'yt-musica-reggaeton', name: 'Reggaetón', cat: 'Música', per: 50, min: 2, max: 8, artist: true, from: [{ q: ['reggaeton video oficial', 'reggaeton', 'perreo video oficial', 'reggaeton 2025 video oficial'] }] },
   { key: 'yt-musica-trap', name: 'Trap latino', cat: 'Música', per: 50, min: 2, max: 8, artist: true, from: [{ q: ['trap latino video oficial', 'trap argentino video oficial', 'trap español video oficial', 'trap latino'] }] },
   { key: 'yt-musica-rap', name: 'Rap en español', cat: 'Música', per: 50, min: 2, max: 9, artist: true, from: [{ q: ['rap en español video oficial', 'hip hop en español video oficial', 'rap argentino video oficial', 'rap mexicano video oficial', 'freestyle sesión rap'] }] },
+  { key: 'yt-musica-rap-en', name: 'Rap en inglés', cat: 'Música', per: 50, min: 2, max: 9, artist: true, lang: 'any', from: [{ q: ['rap official music video', 'hip hop official music video', '90s hip hop official video', 'old school rap official video', 'rap official video 2024'] }] },
   { key: 'yt-musica-pop', name: 'Pop latino', cat: 'Música', per: 50, min: 2, max: 8, artist: true, from: [{ q: ['pop latino video oficial', 'pop en español video oficial', 'baladas pop en español video oficial'] }] },
   { key: 'yt-musica-rock', name: 'Rock en español', cat: 'Música', per: 50, min: 2, max: 9, artist: true, from: [{ q: ['rock en español video oficial', 'rock nacional argentino video oficial', 'rock uruguayo video oficial', 'rock latino video oficial'] }] },
   { key: 'yt-musica-cumbia', name: 'Cumbia y cuarteto', cat: 'Música', per: 50, min: 2, max: 8, artist: true, from: [{ q: ['cumbia video oficial', 'cumbia villera video oficial', 'cuarteto video oficial', 'cumbia uruguaya video oficial', 'cumbia 420 video oficial'] }] },
@@ -68,10 +69,11 @@ async function grab(c, src) {
     const i = await info(v.id); await sleep(400);
     if (!i || i.h < 720 || (src.dub && !i.es)) continue;
     byOwner.set(v.owner, (byOwner.get(v.owner) || 0) + 1);
-    list.push({ yt: v.id, title: v.title, dur: v.dur, ch: i.author || v.owner, es: 'audio', ...(src.dub ? { dub: true } : {}), hd: i.h, ads: true });
+    list.push({ yt: v.id, title: v.title, dur: v.dur, ch: i.author || v.owner, es: c.lang === 'any' ? 'music' : 'audio', ...(src.dub ? { dub: true } : {}), hd: i.h, ads: true });
   }
   console.log(`  ${src.owner || src.q[0]}: ${list.length}${list[0] ? ' · ' + list[0].title.slice(0, 60) : ''}`);
-  return list;
+  // mejor calidad primero: lo que está en 1080p o más va adelante
+  return [...list.filter((x) => x.hd >= 1080), ...list.filter((x) => x.hd < 1080)];
 }
 const mix = (by) => { const out = []; for (let i = 0; by.some((l) => l[i]); i++) by.forEach((l) => l[i] && out.push(l[i])); return out; };
 const only = process.argv.slice(2);
@@ -80,7 +82,7 @@ for (const c of CH.filter((x) => !only.length || only.includes(x.key))) {
   const by = []; for (const s of c.from) by.push(await grab(c, s));
   const items = mix(by);
   console.log(`✓ ${c.name}: ${items.length} videos, ${(items.reduce((a, b) => a + b.dur, 0) / 3600).toFixed(1)} h`);
-  if (items.length >= 6) made.push({ key: c.key, name: c.name, es: 'audio', kids: false, ads: true, cat: c.cat, items });
+  if (items.length >= 6) made.push({ key: c.key, name: c.name, es: c.lang === 'any' ? 'music' : 'audio', kids: false, ads: true, cat: c.cat, items });
 }
 const F = 'public/seed/tv/channels.json';
 const all0 = JSON.parse(fs.readFileSync(F, 'utf8'));

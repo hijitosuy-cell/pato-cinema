@@ -62,3 +62,6 @@ const nav = cur.find((c) => c.key === 'fiesta-navidad'); if (nav) nav.name = 'Pe
 const fiestas = cur.filter((c) => c.key.startsWith('fiesta-')), rest = cur.filter((c) => !c.key.startsWith('fiesta-'));
 fs.writeFileSync(F, JSON.stringify([...fiestas, ...rest].map((c, i) => ({ ...c, n: i + 1 }))));
 console.log('Total canales:', fiestas.length + rest.length);
+
+// al final, repaso: solo programas que nombran la fiesta
+await import('./tv-fiestas-clean.mjs');

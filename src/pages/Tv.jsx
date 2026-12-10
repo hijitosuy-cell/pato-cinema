@@ -34,13 +34,13 @@ const CATS = [
   ['Creadores y viajes', (c) => c.cat === 'Creadores'],
   ['Documentales y ciencia', (c) => !c.live && c.cat === 'Cultura y documentales'],
   ['Música', (c) => c.cat === 'Música'],
-  ['Partidos completos', (c) => !c.live && c.cat === 'Deportes'],
+  ['Fútbol y deportes', (c) => !c.live && c.cat === 'Deportes'],
   ['Dibujos y series', (c) => !c.live && c.ads && c.es === 'audio'],
   ['Infantil', (c) => c.kids || c.cat === 'Infantil'],
   ['Cine en español', (c) => !c.live && c.es === 'audio'],
   ['Series y clásicos', (c) => c.cat === 'Series y clásicos'],
   ['Cine', (c) => c.cat === 'Cine'],
-  ['Deportes', (c) => c.cat === 'Deportes'],
+  ['Deportes en vivo', (c) => c.cat === 'Deportes'],
   ['Noticias', (c) => c.cat === 'Noticias y canales públicos'],
   ['Cultura', (c) => c.cat === 'Cultura y documentales'],
   ['Sin palabras', (c) => c.es === 'mute'],
@@ -52,7 +52,7 @@ const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 const shortName = (n) => n.replace(/\s*[—–-]\s*(en vivo|subtitulado|en inglés|dibujos|series)\s*$/i, '');
 // Canalera flotante: todos los canales en miniatura sobre la tele, sin dejar de ver
-function Dock({ channels, ci, onPick, onClose }) {
+function Dock({ channels, ci, onPick, onClose, inline }) {
   const groups = useMemo(() => { const m = new Map(); channels.forEach((c, i) => { const g = catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push(i); }); return [['Todos', channels.map((_, i) => i)], ...m]; }, [channels]);
   const [g, setG] = useState('Todos');
   const list = (groups.find(([n]) => n === g) || groups[0])[1];
@@ -60,7 +60,7 @@ function Dock({ channels, ci, onPick, onClose }) {
   useEffect(() => { cur.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, []);
   useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
   return (
-    <div className="dock" role="dialog" aria-label="Canales" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
+    <div className={'dock' + (inline ? ' inline' : '')} role={inline ? 'region' : 'dialog'} aria-label="Canales" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
       <div className="dock-sheet">
         <div className="dock-head">
           <b>Canales</b>
@@ -70,7 +70,7 @@ function Dock({ channels, ci, onPick, onClose }) {
         <div className="dock-row">
           {list.map((i) => { const c = channels[i]; const a = onAir(c); const t = thumb(a?.it); return (
             <button key={c.key} ref={i === ci ? cur : undefined} className={'dock-card' + (i === ci ? ' on' : '')} onClick={() => onPick(i)}>
-              <span className="dock-img" style={{ '--h': hue(c.name) }}>{t ? <img src={t} alt="" loading="lazy" /> : <i>{shortName(c.name)}</i>}{c.live && <em>● EN VIVO</em>}</span>
+              <span className={'dock-img' + (!t && c.logo ? ' has-logo' : '')} style={{ '--h': hue(c.name) }}>{t ? <img src={t} alt="" loading="lazy" /> : c.logo ? <><img className="dock-logo" src={c.logo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.replaceWith(Object.assign(document.createElement('i'), { textContent: shortName(c.name) })); }} /><span className="dock-glow" /></> : <i>{shortName(c.name)}</i>}{c.live && <em>● EN VIVO</em>}</span>
               <span className="dock-meta"><b>{pad(c.n)}</b><span><strong>{shortName(c.name)}</strong><small>{a?.it.title || ''}</small></span></span>
             </button>); })}
         </div>
@@ -280,7 +280,7 @@ function TvSet({ channels }) {
       const st = d?.info?.playerState ?? (d?.event === 'onStateChange' ? d.info : undefined);
       if (st !== undefined) ytState.current = st;
       // los programas de YouTube ya están en español (o sin palabras): fuera los subtítulos que YouTube pone solo
-      if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); ytCmd('setOption', ['captions', 'track', {}]); ytCmd('unloadModule', ['captions']); ytCmd('unloadModule', ['cc']); }
+      if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); ytCmd('setOption', ['captions', 'track', {}]); ytCmd('unloadModule', ['captions']); ytCmd('unloadModule', ['cc']); ytCmd('setPlaybackQuality', ['hd1080']); }
       if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) setNeedTap(false); }
       // video que YouTube no deja ver (borrado, bloqueado en el país…): se pasa solo al programa siguiente
       if (d?.event === 'onError') { const a = onAir(ch, now2()); shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
@@ -308,7 +308,7 @@ function TvSet({ channels }) {
   useEffect(() => {
     try { localStorage.setItem('patotv:cc', cc ? '1' : '0'); } catch {}
     if (!cc || !air) { setSub(null); setCcMsg(null); return; }
-    if (air.it.yt || air.it.live || air.it.es === 'audio' && !air.it.iaId) { setSub(null); setCcMsg(air.it.yt ? 'Este programa ya está en español' : null); return; }
+    if (air.it.yt || air.it.live || air.it.es === 'audio' && !air.it.iaId) { setSub(null); setCcMsg(air.it.yt && air.it.es !== 'music' ? 'Este programa ya está en español' : null); return; }
     let off = false;
     (async () => {
       const pre = await seedSpanish(air.it.iaId); if (off) return;
@@ -351,8 +351,10 @@ function TvSet({ channels }) {
   // Teclado: flechas para canal, números, M silencio, F pantalla completa, C subtítulos
   useEffect(() => {
     const k = (e) => {
-      if (e.target.tagName === 'INPUT') return;
-      if (e.key === 'ArrowUp' || e.key === 'PageUp') tune(ci + 1); else if (e.key === 'ArrowDown' || e.key === 'PageDown') tune(ci - 1);
+      if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
+      const nav = { ArrowUp: 1, ArrowRight: 1, PageUp: 1, ArrowDown: -1, ArrowLeft: -1, PageDown: -1 }[e.key];
+      // con la guía abierta las flechas se mueven por la guía; si no, cambian de canal
+      if (nav && !document.querySelector('.dock')) { e.preventDefault(); tune(ci + nav); }
       else if (e.key === 'm') setMuted((m) => !m); else if (e.key === 'f') full('screen'); else if (e.key === 't') full('tv'); else if (e.key === 'c') setCc((c) => !c); else if (e.key === 'g') setDock((d) => !d);
       else if (/^[0-9]$/.test(e.key)) press(e.key);
     };
@@ -395,7 +397,7 @@ function TvSet({ channels }) {
                 onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
                 onTouchEnd={(e) => { const s0 = swipe.current; if (!s0) return; const t = e.changedTouches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; swipe.current = null; if (Math.max(Math.abs(dx), Math.abs(dy)) > 50) tune(ci + ((Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0) ? 1 : -1)); }}>
                 {yt && <iframe key={yt.k} ref={ytRef} className="crt-yt" title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen}
-                  src={`https://www.youtube-nocookie.com/embed/${yt.id}?autoplay=1&start=${yt.start}&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}`} />}
+                  src={`https://www.youtube-nocookie.com/embed/${yt.id}?autoplay=1&start=${yt.start}&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}`} />}
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
                 <div className="crt-lines" /><div className="crt-glare" />
@@ -432,11 +434,13 @@ function TvSet({ channels }) {
             <button className="rk" onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronRight" size={22} /></button>
             <button className={'rk' + (cc ? ' on' : '')} onClick={() => setCc((c) => !c)} aria-label="Subtítulos en español"><b>CC</b></button>
             <button className={'rk red' + (muted ? ' on' : '')} onClick={() => (muted ? unmute() : setMuted(true))} aria-label={muted ? 'Activar sonido' : 'Silenciar'}><Ico name={muted ? 'VolumeX' : 'Volume2'} size={18} /></button>
-            <button className="rk wide" onClick={() => setDock(true)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
+            <button className={'rk wide' + (dock ? ' on' : '')} onClick={() => setDock((d) => !d)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
             <button className="rk" onClick={() => setRemoteOpen(true)} aria-label="Abrir el mando a distancia" title="Mando"><Ico name="LayoutGrid" size={18} /></button>
             <button className="rk" onClick={() => full('tv')} aria-label="Pantalla completa con el marco de la tele" title="Pantalla completa con la tele"><Ico name="Tv" size={18} /></button>
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>
           </div>
+          {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}
+          {dock && !fs && <Dock inline channels={channels} ci={ci} onPick={(i) => tune(i)} onClose={() => setDock(false)} />}
           <div className="ptv-console" aria-hidden="true"><span className="vcr"><i>{hm(new Date(now))}</i></span><span className="ptv-tapes"><i /><i /><i /><i /></span></div>
         </section>
 
@@ -468,7 +472,7 @@ function TvSet({ channels }) {
             <label className="rm-looks"><Ico name="Tv" size={14} /><select aria-label="Estilo de la tele" value={look} onChange={(e) => { setLook(e.target.value); try { localStorage.setItem('patotv:look', e.target.value); } catch {} }}>{STYLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <div className="rm-pad">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <button key={n} className="rk num" onClick={() => press(String(n))}>{n}</button>)}
-              <button className="rk num" onClick={() => setDock(true)} aria-label="Canales"><Ico name="LayoutGrid" size={16} /></button>
+              <button className="rk num" onClick={() => { setDock(true); setRemoteOpen(false); }} aria-label="Canales"><Ico name="LayoutGrid" size={16} /></button>
               <button className="rk num" onClick={() => press('0')}>0</button>
               <button className="rk num" onClick={() => tune(ci)} aria-label="Volver a sintonizar"><Ico name="RotateCcw" size={16} /></button>
             </div>
@@ -481,7 +485,6 @@ function TvSet({ channels }) {
         </aside>
       </div>
 
-      {dock && !fs && <Dock channels={channels} ci={ci} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
       <section className="ptv-guide" aria-label="Guía de canales">
         <Epg channels={channels} ci={ci} now={now} onPick={(k) => { tune(k); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
       </section>
