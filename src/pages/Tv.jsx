@@ -33,6 +33,7 @@ const CATS = [
   ['Fiestas', (c) => !!c.months],
   ['Creadores y viajes', (c) => c.cat === 'Creadores'],
   ['Documentales y ciencia', (c) => !c.live && c.cat === 'Cultura y documentales'],
+  ['Cristianos', (c) => c.cat === 'Cristianos en vivo' || /alabanza|biblia/.test(c.key)],
   ['Música', (c) => c.cat === 'Música'],
   ['Fútbol y deportes', (c) => !c.live && c.cat === 'Deportes'],
   ['Dibujos y series', (c) => !c.live && c.ads && c.es === 'audio'],

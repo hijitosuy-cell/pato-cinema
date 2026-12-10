@@ -20,6 +20,7 @@ const CH = [
   { key: 'yt-buenos', name: 'Youtubers con buen contenido', cat: 'Creadores', per: 8, min: 6, from: [['Jaime Altozano'], ['Ter'], ['Date un Vlog'], ['Bully Magnets'], ['Pero eso es otra historia'], ['Memorias de Pez'], ['CdeCiencia'], ['En Pocas Palabras Kurzgesagt'], ['QuantumFracture'], ['Academia Play'], ['Nate Gentile']] },
   { key: 'yt-viajeros', name: 'Viajeros por descubrir', cat: 'Creadores', per: 8, min: 8, from: [['Jabiertzo'], ['Diario de un Mochilero'], ['Salvador Raya'], ['Mochileros TV'], ['Viajando con Mirko'], ['Los Viajes de Ali'], ['Expedición Mundo'], ['Un Mundo Inmenso']] },
   { key: 'yt-misterios2', name: 'Misterios e historias ocultas', cat: 'Creadores', per: 8, min: 8, from: [['Lord Draugr'], ['Tenebris'], ['El Abismo'], ['Archivo Oscuro'], ['Misterios del Mundo'], ['Detrás de la Leyenda'], ['Proyecto Ñ'], ['Hilo Negro']] },
+  { key: 'yt-biblia', name: 'Superlibro y la Biblia', cat: 'Cultura y documentales', per: 30, min: 5, from: [['Superlibro', ['episodio completo', 'Superlibro']], ['BibleProject Español']] },
 ];
 const page = (u) => fetch(u, { headers: UA }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
 const data = (html) => { const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s); try { return m ? JSON.parse(m[1]) : null; } catch { return null; } };
