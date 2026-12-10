@@ -105,7 +105,10 @@ function WorkView({ w }) {
               {vtPlay && createPortal(<Suspense fallback={null}><VtPlayer start={vtPlay} queue={mine} onClose={() => setVtPlay(null)} /></Suspense>, document.body)}
               {mine.length > 0 ? null : w.type === 'tv'
                 ? <a className="btn primary wa-play" href={playPath(w.id, `?s=${entry.progress?.s || 1}&e=${entry.progress?.e || 1}`)}><Icon.play /> {entry.progress?.s ? `Continuar T${entry.progress.s} · E${entry.progress.e}` : 'Ver T1 · E1'}</a>
-                : <a className="btn primary wa-play" href={playPath(w.id)}><Icon.play /> {prog > 0.02 && prog < 0.95 ? 'Continuar' : canPlay || free.data?.length ? 'Reproducir' : 'Ver'}</a>}
+                : (canPlay || free.data?.length || (prog > 0.02 && prog < 0.95)
+                  ? <a className="btn primary wa-play" href={playPath(w.id)}><Icon.play /> {prog > 0.02 && prog < 0.95 ? 'Continuar' : 'Reproducir'}</a>
+                  // sin copia para verla acá: no se promete reproducir, se muestra dónde verla
+                  : <a className="btn wa-play wa-where" href={playPath(w.id)}><Ico name="MapPin" size={18} /> Dónde verla</a>)}
               <div className="wa-grid">
                 <button className={'wa' + (entry.review?.text ? ' on' : '')} onClick={() => { setTab('reviews'); setTimeout(() => { document.querySelector('.my-review')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.querySelector('.my-review textarea')?.focus(); }, 150); }}><Ico name="PenLine" size={19} /><span>Opinar</span></button>
                 <button className={'wa' + (entry.watchlist ? ' on' : '')} onClick={() => { toggleWatchlist(w); toast(entry.watchlist ? 'Quitada de pendientes' : 'Añadida a pendientes', 'Ticket'); }}><Ico name={entry.watchlist ? 'Check' : 'Plus'} size={19} /><span>Pendiente</span></button>
