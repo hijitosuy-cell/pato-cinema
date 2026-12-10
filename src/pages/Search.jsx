@@ -53,10 +53,19 @@ const ROWS = [
 // Todo se abre dentro de Buscar (catálogo en cuadrícula), no en las salas 3D del videoclub
 const bx = (kind, key) => (key == null ? `#/buscar?k=${kind}` : `#/buscar?k=${kind}&v=${encodeURIComponent(key)}`);
 let _logos;
-const studioLogos = () => { _logos ||= fetch('seed/studio-logos.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return _logos; };
+const studioLogos = () => { _logos ||= fetch('seed/studio-logos.json?v=3').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return _logos; };
+// logo en blanco (como en las plataformas) solo si la imagen es transparente y calada; si no, va sobre placa clara
+function mono(e) {
+  const im = e.currentTarget;
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 40, 40);
+    const p = x.getImageData(0, 0, 40, 40).data; let n = 0; for (let i = 3; i < p.length; i += 4) if (p[i] > 128) n++;
+    if (n / 1600 < 0.5 && n > 20) im.parentElement.classList.add('mono');
+  } catch {}
+}
 function StudioCard({ d, logos }) {
   const logo = logos?.[d.name];
-  return <a className={'nfx-studio' + (logo ? ' logo' : '')} href={bx('studio', d.key)} style={{ '--h': hue(d.name) }} title={d.name}>{logo ? <img src={logo} alt={d.name} loading="lazy" onError={(e) => { e.currentTarget.parentElement.classList.remove('logo'); e.currentTarget.replaceWith(Object.assign(document.createElement('b'), { textContent: d.name })); }} /> : <b>{d.name}</b>}</a>;
+  return <a className={'nfx-studio' + (logo ? ' logo' : '')} href={bx('studio', d.key)} style={{ '--h': hue(d.name) }} title={d.name}>{logo ? <img src={logo} alt={d.name} loading="lazy" crossOrigin={/(upload|thumb)\.wikimedia/.test(logo) ? 'anonymous' : undefined} onLoad={mono} onError={(e) => { e.currentTarget.parentElement.classList.remove('logo'); e.currentTarget.replaceWith(Object.assign(document.createElement('b'), { textContent: d.name })); }} /> : <b>{d.name}</b>}</a>;
 }
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 360; };
 
@@ -94,11 +103,11 @@ function SearchMain({ q }) {
     <div className="nfx fade-in">
       <form className="nfx-search glass strong" onSubmit={(e) => e.preventDefault()}>
         <Icon.search />
-        <input autoFocus={!q} value={text} onChange={(e) => setText(e.target.value)} placeholder="Película, serie, corto, director, actor, país, productora…" />
+        <input autoFocus={!q} value={text} onChange={(e) => setText(e.target.value)} placeholder="Título, director, actor o género" />
         {text && <button type="button" className="btn icon" onClick={() => setText('')} aria-label="Borrar"><Icon.close /></button>}
       </form>
 
-      {!q && <PlayToggle />}
+      {!q && <div className="sx-h"><h1>Explorar</h1><PlayToggle /></div>}
       {!q && !onlyPlay && <QuickBar />}
       {!q && (onlyPlay ? <PlayDiscover /> : <Discover />)}
 
@@ -127,9 +136,9 @@ function QuickBar() {
   useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && setOpen(false); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [open]);
   return (
     <>
-      <nav className="nfx-quick" aria-label="Accesos rápidos">
-        {QUICK.slice(0, 6).map(([l, i, h]) => <a key={l} className="nfx-q" href={h}><Ico name={i} size={16} />{l}</a>)}
-        <button className="nfx-q more" onClick={() => setOpen(true)}><Ico name="SlidersHorizontal" size={16} /><span className="rb-long">Más filtros</span><span className="rb-short">Más</span></button>
+      <nav className="sx-btns" aria-label="Accesos rápidos">
+        {[['Películas', 'Film', bx('genre')], ['Series', 'Tv', bx('series')], ['Animación', 'Palette', bx('anim')], ['Documentales', 'Newspaper', bx('genre', 'documentary')], ['Top 100', 'Trophy', bx('top')]].map(([l, i, h]) => <a key={l} className="sx-btn" href={h}><Ico name={i} size={26} />{l}</a>)}
+        <button className="sx-btn" onClick={() => setOpen(true)}><Ico name="LayoutGrid" size={26} />Ver todo</button>
       </nav>
       {open && (
         <div className="nfx-modal" onClick={() => setOpen(false)}>
@@ -171,9 +180,10 @@ function Discover() {
   const rest = ROWS.filter((r) => !['oscar', 'palme', 'espanol', 'mudo-comedia', 'feature_films', 'youtube', 'populares', 'anime', 'cortos-autor', 'short'].includes(r.key) || (r.kind === 'series' && r.key === 'espanol'));
   return (
     <>
-      <Hero />
+      <Colecciones />
+      <Marcas logos={logos.data} />
       <ContinueRow />
-
+      <Hero />
       <Corrientes />
 
       <Sec id="top" title="Lo mejor según la crítica" sub="Metacritic y Rotten Tomatoes, sin algoritmos de moda">
@@ -195,10 +205,6 @@ function Discover() {
       <Sec id="autores" title="Autores" sub="Toda la obra de cada director y directora, en orden">
         <Lazy><People kind="director" list={dirs} title="Directores y directoras" sub="Entrá y recorré su filmografía completa" /></Lazy>
         <Lazy><People kind="actor" list={ACTORS} title="Actores y actrices" sub="Todas sus películas y series" /></Lazy>
-        <section className="nfx-row">
-          <div className="nfx-rowh"><div className="grow"><h3 className="h2">Productoras con identidad</h3><p className="muted">A24, Ghibli, Criterion, Hammer, Mubi…</p></div><a className="btn sm" href={bx('studio')}>Ver todas <Ico name="ChevronRight" size={14} /></a></div>
-          <div className="scroller nfx-studios">{STUDIOS.slice(0, 30).map((d) => <StudioCard key={d.key} d={d} logos={logos.data} />)}</div>
-        </section>
         <SagaChips />
       </Sec>
 
@@ -224,9 +230,7 @@ let _cx;
 export const corrIndex = () => { _cx ||= fetch('seed/corriente/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return _cx; };
 function Corrientes() {
   return (
-    <Sec id="corrientes" title="Corrientes y movimientos">
-      <Chips kind="corriente" list={CORRIENTES} title="Del cine mudo a hoy" sub="Cada corriente con sus películas, sus autores y sus actores" />
-    </Sec>
+    <Chips kind="corriente" list={CORRIENTES} title="Corrientes y movimientos" sub="Cada corriente con sus películas, sus autores y sus actores" />
   );
 }
 function CorrCard({ c, ix }) {
@@ -251,6 +255,22 @@ function Sec({ id, title, sub, children }) {
       <div className="nfx-sech"><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
       {children}
     </div>
+  );
+}
+
+// Mosaico de colecciones, como la portada de búsqueda de las plataformas
+const COLS = [['genre', /^terror|horror/i], ['corriente', /noir|negro/i], ['genre', /ciencia/i], ['studio', /ghibli/i], ['corriente', /nouvelle|nueva ola/i], ['genre', /comedia/i], ['country', /argentina/i], ['genre', /western/i], ['corriente', /expresionismo/i], ['genre', /animaci/i]];
+function Colecciones() {
+  const l = useMemo(() => COLS.map(([k, re]) => { const c = CATEGORIES.find((x) => x.key === k); const d = c?.list.find((x) => re.test(x.name || x.title || '')); return d && { k, d, icon: c.icon }; }).filter(Boolean), []);
+  return <section className="sx-cols" aria-label="Colecciones">{l.map(({ k, d, icon }) => <CatCard key={k + d.key} kind={k} d={d} icon={icon} />)}</section>;
+}
+function Marcas({ logos }) {
+  if (!logos) return null;
+  return (
+    <section className="nfx-row" style={{ marginTop: 26 }}>
+      <div className="nfx-rowh"><div className="grow"><h2 className="h2">Estudios</h2></div><a className="btn sm" href={bx('studio')}>Ver todos <Ico name="ChevronRight" size={16} /></a></div>
+      <div className="scroller nfx-studios">{STUDIOS.filter((d) => logos[d.name]).slice(0, 24).map((d) => <StudioCard key={d.key} d={d} logos={logos} />)}</div>
+    </section>
   );
 }
 
@@ -303,7 +323,7 @@ function ToonCard({ d }) {
   const logo = lg.data?.[d.key];
   return (
     <a className={'nfx-studio nfx-toon' + (logo ? ' logo' : '')} href={bx('anim', d.key)} style={{ '--h': hue(d.name) }} title={d.blurb || d.name}>
-      {logo ? <img src={logo} alt={d.name} loading="lazy" onError={(e) => { e.currentTarget.parentElement.classList.remove('logo'); e.currentTarget.replaceWith(Object.assign(document.createElement('b'), { textContent: d.name })); }} /> : <b>{d.name}</b>}
+      {logo ? <img src={logo} alt={d.name} loading="lazy" crossOrigin={/(upload|thumb)\.wikimedia/.test(logo) ? 'anonymous' : undefined} onLoad={mono} onError={(e) => { e.currentTarget.parentElement.classList.remove('logo'); e.currentTarget.replaceWith(Object.assign(document.createElement('b'), { textContent: d.name })); }} /> : <b>{d.name}</b>}
     </a>
   );
 }
@@ -502,7 +522,7 @@ function PlayToggle() {
   return (
     <button className={'play-toggle' + (on ? ' on' : '')} onClick={() => setSetting('onlyPlay', !on)} aria-pressed={on}>
       <span className="pt-sw"><i /></span>
-      <span className="pt-txt"><b>▶ Solo lo que se ve acá</b><small>{on ? 'Mostrando solo películas, series y cortos completos dentro de la app' : 'Activalo para ver solo lo que se reproduce en la app'}</small></span>
+      <span className="pt-txt"><b>Se ve acá</b><small>{on ? 'Mostrando solo películas, series y cortos completos dentro de la app' : 'Activalo para ver solo lo que se reproduce en la app'}</small></span>
     </button>
   );
 }
