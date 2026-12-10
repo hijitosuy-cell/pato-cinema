@@ -20,8 +20,8 @@ const CH = [
     from: [{ q: ['partido completo', 'LALIGA partido completo', 'El Clásico partido completo', 'Real Madrid partido completo', 'Barcelona partido completo', 'Atlético partido completo'], owner: 'LALIGA EA SPORTS' }] },
   { key: 'yt-musica-reggaeton', name: 'Reggaetón', cat: 'Música', per: 50, min: 2, max: 8, artist: true, from: [{ q: ['reggaeton video oficial', 'reggaeton', 'perreo video oficial', 'reggaeton 2025 video oficial'] }] },
   { key: 'yt-musica-trap', name: 'Trap latino', cat: 'Música', per: 50, min: 2, max: 8, artist: true, from: [{ q: ['trap latino video oficial', 'trap argentino video oficial', 'trap español video oficial', 'trap latino'] }] },
-  { key: 'yt-musica-rap', name: 'Rap en español', cat: 'Música', per: 50, min: 2, max: 9, artist: true, from: [{ q: ['rap en español video oficial', 'hip hop en español video oficial', 'rap argentino video oficial', 'rap mexicano video oficial', 'freestyle sesión rap'] }] },
-  { key: 'yt-musica-rap-en', name: 'Rap en inglés', cat: 'Música', per: 50, min: 2, max: 9, artist: true, lang: 'any', from: [{ q: ['rap official music video', 'hip hop official music video', '90s hip hop official video', 'old school rap official video', 'rap official video 2024'] }] },
+  { key: 'yt-musica-rap', name: 'Rap en español', cat: 'Música', per: 3, min: 2, max: 10, artists: ['Canserbero', 'Residente', 'Calle 13', 'Porta', 'Nach', 'Kase.O', 'Violadores del Verso', 'SFDK', 'Mala Rodríguez', 'Ana Tijoux', 'Akapellah', 'Cartel de Santa', 'C-Kan', 'Santa Fe Klan', 'Duki', 'Paulo Londra', 'Trueno', 'Wos', 'Nicki Nicole', 'Bizarrap', 'Natos y Waor', 'Tiago PZK', 'Lefty SM', 'Alemán', 'Gera MX'] },
+  { key: 'yt-musica-rap-en', name: 'Rap en inglés', cat: 'Música', per: 3, min: 2, max: 10, lang: 'any', artists: ['Eminem', '2Pac', 'Notorious BIG', 'Dr. Dre', 'Snoop Dogg', '50 Cent', 'Ice Cube', 'Nas', 'Jay-Z', 'Kanye West', 'Kendrick Lamar', 'Drake', 'J. Cole', 'Travis Scott', 'Lil Wayne', 'Nicki Minaj', 'Outkast', 'Wu-Tang Clan', 'Missy Elliott', 'Busta Rhymes', 'Run DMC', 'Beastie Boys', 'Cypress Hill', 'Coolio', 'Mac Miller', 'ASAP Rocky'] },
   { key: 'yt-musica-pop', name: 'Pop latino', cat: 'Música', per: 50, min: 2, max: 8, artist: true, from: [{ q: ['pop latino video oficial', 'pop en español video oficial', 'baladas pop en español video oficial'] }] },
   { key: 'yt-musica-rock', name: 'Rock en español', cat: 'Música', per: 50, min: 2, max: 9, artist: true, from: [{ q: ['rock en español video oficial', 'rock nacional argentino video oficial', 'rock uruguayo video oficial', 'rock latino video oficial'] }] },
   { key: 'yt-musica-cumbia', name: 'Cumbia y cuarteto', cat: 'Música', per: 50, min: 2, max: 8, artist: true, from: [{ q: ['cumbia video oficial', 'cumbia villera video oficial', 'cuarteto video oficial', 'cumbia uruguaya video oficial', 'cumbia 420 video oficial'] }] },
@@ -64,6 +64,7 @@ async function grab(c, src) {
     if (seen.has(v.id)) continue; seen.add(v.id);
     if (v.dur < c.min * 60 || v.dur > c.max * 60 || BAD.test(v.title) || isAdult(v.title) || (c.re && !c.re.test(v.title))) continue;
     if (src.owner && v.owner !== src.owner) continue;
+    if (src.ownerLike) { const o = nrm(v.owner), core = o.replace(/vevo$|official$|oficial$|music$/, ''); if (/ - topic$/i.test(v.owner) || !(o.includes(src.ownerLike) || (core.length >= 4 && src.ownerLike.includes(core)))) continue; }
     if (c.artist && !/VERIFIED_ARTIST/.test(v.badges)) continue;
     if (c.artist && (byOwner.get(v.owner) || 0) >= 3) continue; // variedad: hasta 3 por artista
     const i = await info(v.id); await sleep(400);
@@ -78,8 +79,11 @@ async function grab(c, src) {
 const mix = (by) => { const out = []; for (let i = 0; by.some((l) => l[i]); i++) by.forEach((l) => l[i] && out.push(l[i])); return out; };
 const only = process.argv.slice(2);
 const made = [];
+const nrm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 for (const c of CH.filter((x) => !only.length || only.includes(x.key))) {
-  const by = []; for (const s of c.from) by.push(await grab(c, s));
+  const by = [];
+  if (c.artists) for (const a of c.artists) by.push(await grab(c, { q: [`${a} video oficial`, `${a} official video`], ownerLike: nrm(a) }));
+  else for (const s of c.from) by.push(await grab(c, s));
   const items = mix(by);
   console.log(`✓ ${c.name}: ${items.length} videos, ${(items.reduce((a, b) => a + b.dur, 0) / 3600).toFixed(1)} h`);
   if (items.length >= 6) made.push({ key: c.key, name: c.name, es: c.lang === 'any' ? 'music' : 'audio', kids: false, ads: true, cat: c.cat, items });
