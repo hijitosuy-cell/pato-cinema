@@ -31,11 +31,16 @@ function onAir(ch, now = Date.now()) {
 const CATS = [
   ['Mi videoteca', (c) => c.key === 'mi-videoteca'],
   ['Fiestas', (c) => !!c.months],
-  ['Creadores y viajes', (c) => c.cat === 'Creadores'],
+  ['Programas de fútbol', (c) => c.cat === 'Programas de fútbol'],
+  ['Streamers y streaming', (c) => c.cat === 'Streamers y streaming'],
+  ['Youtubers', (c) => c.cat === 'Youtubers'],
+  ['Viajes', (c) => c.cat === 'Viajes'],
+  ['Misterio y terror', (c) => c.cat === 'Misterio y terror'],
+  ['Ciencia e historia', (c) => c.cat === 'Ciencia e historia'],
   ['Documentales y ciencia', (c) => !c.live && c.cat === 'Cultura y documentales'],
   ['Cristianos', (c) => c.cat === 'Cristianos en vivo' || /alabanza|biblia/.test(c.key)],
   ['Música', (c) => c.cat === 'Música'],
-  ['Fútbol y deportes', (c) => !c.live && c.cat === 'Deportes'],
+  ['Fútbol: partidos y goles', (c) => !c.live && c.cat === 'Deportes'],
   ['Dibujos y series', (c) => !c.live && c.ads && c.es === 'audio'],
   ['Infantil', (c) => c.kids || c.cat === 'Infantil'],
   ['Cine en español', (c) => !c.live && c.es === 'audio'],
@@ -48,6 +53,8 @@ const CATS = [
   ['En inglés', (c) => c.es === 'en' && !/subtitulado/i.test(c.name)],
   ['Subtitulados', () => true],
 ];
+// orden de las pestañas de la canalera, por tema
+const DOCK_ORDER = ['Mi videoteca', 'Fiestas', 'Programas de fútbol', 'Fútbol: partidos y goles', 'Deportes en vivo', 'Streamers y streaming', 'Youtubers', 'Viajes', 'Misterio y terror', 'Ciencia e historia', 'Documentales y ciencia', 'Dibujos y series', 'Infantil', 'Cine en español', 'Cine', 'Series y clásicos', 'Música', 'Noticias', 'Cultura', 'Cristianos', 'Sin palabras', 'Subtitulados', 'En inglés'];
 const catOf = (c) => CATS.find(([, f]) => f(c))[0];
 const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
@@ -86,7 +93,7 @@ function Strip({ cls, resetKey, small, children }) {
 }
 // Canalera flotante: todos los canales en miniatura sobre la tele, sin dejar de ver
 function Dock({ channels, ci, onPick, onTune, onClose, inline }) {
-  const groups = useMemo(() => { const m = new Map(); channels.forEach((c, i) => { const g = catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push(i); }); return [['Todos', channels.map((_, i) => i)], ...m]; }, [channels]);
+  const groups = useMemo(() => { const m = new Map(); channels.forEach((c, i) => { const g = catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push(i); }); return [['Todos', channels.map((_, i) => i)], ...[...m].sort((x, y) => DOCK_ORDER.indexOf(x[0]) - DOCK_ORDER.indexOf(y[0]))]; }, [channels]);
   const [g, setG] = useState('Todos');
   const list = (groups.find(([n]) => n === g) || groups[0])[1];
   const cur = useRef();
