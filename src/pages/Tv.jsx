@@ -52,29 +52,73 @@ const catOf = (c) => CATS.find(([, f]) => f(c))[0];
 const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 const shortName = (n) => n.replace(/\s*[—–-]\s*(en vivo|subtitulado|en inglés|dibujos|series)\s*$/i, '');
+// Tira horizontal cómoda con mouse: flechas a los costados, rueda y arrastrar (en el celular, el dedo de siempre)
+function Strip({ cls, resetKey, small, children }) {
+  const box = useRef(); const [can, setCan] = useState([false, false]);
+  const upd = () => { const el = box.current; if (el) setCan((p) => { const n = [el.scrollLeft > 4, el.scrollLeft < el.scrollWidth - el.clientWidth - 4]; return p[0] === n[0] && p[1] === n[1] ? p : n; }); };
+  const go = (d) => box.current?.scrollBy({ left: d * box.current.clientWidth * 0.8, behavior: 'smooth' });
+  useEffect(() => {
+    const el = box.current; let drag = null;
+    const wheel = (e) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.ctrlKey) return;
+      const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? el.clientWidth : 1);
+      const end = px > 0 ? el.scrollLeft >= el.scrollWidth - el.clientWidth - 2 : el.scrollLeft <= 1;
+      if (end) return; // en la punta, la rueda sigue moviendo la página
+      e.preventDefault(); el.scrollLeft += px;
+    };
+    const down = (e) => { if (e.pointerType === 'mouse' && e.button === 0) drag = { x: e.clientX, s: el.scrollLeft, moved: false }; };
+    const move = (e) => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) { drag.moved = true; el.classList.add('dragging'); } if (drag.moved) el.scrollLeft = drag.s - dx; };
+    const up = () => { if (!drag) return; const m = drag.moved; drag = null; if (m) { const stop = (e) => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => { removeEventListener('click', stop, true); el.classList.remove('dragging'); }, 60); } };
+    const nodrag = (e) => e.preventDefault();
+    el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('pointerdown', down); el.addEventListener('dragstart', nodrag); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    const ro = new ResizeObserver(upd); ro.observe(el);
+    return () => { el.removeEventListener('wheel', wheel); el.removeEventListener('pointerdown', down); el.removeEventListener('dragstart', nodrag); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); ro.disconnect(); };
+  }, []);
+  const first = useRef(true);
+  useEffect(() => { if (first.current) first.current = false; else if (box.current) box.current.scrollLeft = 0; upd(); }, [resetKey]);
+  return (
+    <div className={'dock-strip' + (small ? ' small' : '')}>
+      {can[0] && <button className="dock-arr l" tabIndex={-1} onClick={() => go(-1)} aria-label="Anteriores"><Ico name="ChevronLeft" size={small ? 16 : 26} /></button>}
+      <div className={cls} ref={box} onScroll={upd}>{children}</div>
+      {can[1] && <button className="dock-arr r" tabIndex={-1} onClick={() => go(1)} aria-label="Siguientes"><Ico name="ChevronRight" size={small ? 16 : 26} /></button>}
+    </div>
+  );
+}
 // Canalera flotante: todos los canales en miniatura sobre la tele, sin dejar de ver
-function Dock({ channels, ci, onPick, onClose, inline }) {
+function Dock({ channels, ci, onPick, onTune, onClose, inline }) {
   const groups = useMemo(() => { const m = new Map(); channels.forEach((c, i) => { const g = catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push(i); }); return [['Todos', channels.map((_, i) => i)], ...m]; }, [channels]);
   const [g, setG] = useState('Todos');
   const list = (groups.find(([n]) => n === g) || groups[0])[1];
   const cur = useRef();
-  useEffect(() => { cur.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, []);
+  const root = useRef();
+  useEffect(() => { if (inline && innerWidth > 1020) root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []);
+  const once = useRef(true);
+  useEffect(() => { const b = cur.current, row = b?.parentElement; if (!row) return; const a = b.getBoundingClientRect(), w = row.getBoundingClientRect(); row.scrollBy({ left: a.left + a.width / 2 - (w.left + w.width / 2), behavior: once.current ? 'auto' : 'smooth' }); once.current = false; }, [ci]);
+  // ← → recorren los canales de la categoría abierta
+  useEffect(() => {
+    const k = (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!d || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault(); const p = list.indexOf(ci); onTune(list[p < 0 ? 0 : (p + d + list.length) % list.length]);
+    };
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
+  }, [ci, list, onTune]);
   useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
   return (
-    <div className={'dock' + (inline ? ' inline' : '')} role={inline ? 'region' : 'dialog'} aria-label="Canales" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
+    <div ref={root} className={'dock' + (inline ? ' inline' : '')} role={inline ? 'region' : 'dialog'} aria-label="Canales" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
       <div className="dock-sheet">
         <div className="dock-head">
           <b>Canales</b>
-          <div className="dock-cats">{groups.map(([n, l]) => <button key={n} className={g === n ? 'on' : ''} onClick={() => setG(n)}>{n}<small>{l.length}</small></button>)}</div>
+          <Strip cls="dock-cats" small>{groups.map(([n, l]) => <button key={n} className={g === n ? 'on' : ''} onClick={() => setG(n)}>{n}<small>{l.length}</small></button>)}</Strip>
           <button className="dock-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
         </div>
-        <div className="dock-row">
+        <Strip cls="dock-row" resetKey={g}>
           {list.map((i) => { const c = channels[i]; const a = onAir(c); const t = thumb(a?.it); return (
             <button key={c.key} ref={i === ci ? cur : undefined} className={'dock-card' + (i === ci ? ' on' : '')} onClick={() => onPick(i)}>
               <span className={'dock-img' + (!t && c.logo ? ' has-logo' : '')} style={{ '--h': hue(c.name) }}>{t ? <img src={t} alt="" loading="lazy" /> : c.logo ? <><img className="dock-logo" src={c.logo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.replaceWith(Object.assign(document.createElement('i'), { textContent: shortName(c.name) })); }} /><span className="dock-glow" /></> : <i>{shortName(c.name)}</i>}{c.live && <em>● EN VIVO</em>}</span>
               <span className="dock-meta"><b>{pad(c.n)}</b><span><strong>{shortName(c.name)}</strong><small>{a?.it.title || ''}</small></span></span>
             </button>); })}
-        </div>
+        </Strip>
       </div>
     </div>
   );
@@ -355,7 +399,7 @@ function TvSet({ channels }) {
       if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
       const nav = { ArrowUp: 1, ArrowRight: 1, PageUp: 1, ArrowDown: -1, ArrowLeft: -1, PageDown: -1 }[e.key];
       // con la guía abierta las flechas se mueven por la guía; si no, cambian de canal
-      if (nav && !document.querySelector('.dock')) { e.preventDefault(); tune(ci + nav); }
+      if (nav && !(document.querySelector('.dock') && /Left|Right/.test(e.key))) { e.preventDefault(); tune(ci + nav); }
       else if (e.key === 'm') setMuted((m) => !m); else if (e.key === 'f') full('screen'); else if (e.key === 't') full('tv'); else if (e.key === 'c') setCc((c) => !c); else if (e.key === 'g') setDock((d) => !d);
       else if (/^[0-9]$/.test(e.key)) press(e.key);
     };
@@ -407,7 +451,7 @@ function TvSet({ channels }) {
                 {osd && air && <div className="crt-info"><b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
                 {needTap && !ytWait && <button className={'crt-tap' + (yt ? ' top' : '')} onClick={(e) => { e.stopPropagation(); unmute(); }}><Ico name="Volume2" size={18} /> Toca para activar el sonido</button>}
-                {dock && fs && <Dock channels={channels} ci={ci} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
+                {dock && fs && <Dock channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
                 {fs && <div className="crt-fsbar" onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => tune(ci - 1)} aria-label="Canal anterior"><Ico name="ChevronDown" size={20} /></button>
                   <span>CH {pad(ch.n)} · {ch.name}</span>
@@ -441,7 +485,7 @@ function TvSet({ channels }) {
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>
           </div>
           {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}
-          {dock && !fs && <Dock inline channels={channels} ci={ci} onPick={(i) => tune(i)} onClose={() => setDock(false)} />}
+          {dock && !fs && <Dock inline channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => tune(i)} onClose={() => setDock(false)} />}
           <div className="ptv-console" aria-hidden="true"><span className="vcr"><i>{hm(new Date(now))}</i></span><span className="ptv-tapes"><i /><i /><i /><i /></span></div>
         </section>
 

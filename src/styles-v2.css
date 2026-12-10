@@ -2285,3 +2285,24 @@ body:has(.nfx) .main { padding-left: calc(var(--rail) + 40px); padding-right: 40
 .pe-title b, .pe-pb b, .mc-top b, .mc-row b { font-weight: 800; letter-spacing: -.01em; } .pe-title b { font-size: 20px; } .pe-pb b { font-size: 16px; } .mc-top b { font-size: 24px; } .mc-row b { font-size: 24px; }
 .nfx .nfx-studio.logo:not(.mono):not(.nfx-toon) { background: linear-gradient(180deg, #30323e, #1e1f2a); isolation: isolate; }
 .nfx .nfx-studio.logo:not(.mono):not(.nfx-toon) img { filter: grayscale(1) invert(1) contrast(1.5); mix-blend-mode: screen; }
+/* canalera con mouse: flechas a los costados, rueda y arrastrar */
+.dock-strip { position: relative; min-width: 0; }
+.dock-strip.small { flex: 1; display: flex; align-items: center; }
+.dock-strip.small .dock-cats { width: 100%; }
+.dock-arr { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .dock-row { scroll-snap-type: none; cursor: grab; }
+  .dock-row.dragging, .dock-cats.dragging { cursor: grabbing; user-select: none; }
+  .dragging .dock-card, .dragging button { pointer-events: none; }
+  .dock-arr { position: absolute; z-index: 4; display: grid; place-items: center; color: #fff; cursor: pointer; transition: background .2s, transform .2s; }
+  .dock-strip:not(.small) > .dock-arr { top: 0; bottom: 0; width: 58px; background: linear-gradient(90deg, rgba(14,14,18,.95) 30%, transparent); }
+  .dock-strip:not(.small) > .dock-arr svg { width: 44px; height: 44px; padding: 9px; border-radius: 50%; background: rgba(255,255,255,.16); transition: background .2s, color .2s; }
+  .dock-strip:not(.small) > .dock-arr:hover svg { background: #fff; color: #111; }
+  .dock-strip:not(.small) > .dock-arr.l { left: 0; } .dock-strip:not(.small) > .dock-arr.r { right: 0; transform: scaleX(-1); }
+  .dock-strip:not(.small) > .dock-arr.r svg { transform: scaleX(-1); }
+  .dock-strip.small > .dock-arr { width: 30px; height: 30px; border-radius: 50%; background: #3a3a42; box-shadow: 0 0 10px 6px rgba(26,26,31,.85); }
+  .dock-strip.small > .dock-arr:hover { background: #fff; color: #111; }
+  .dock-strip.small > .dock-arr.l { left: 0; } .dock-strip.small > .dock-arr.r { right: 0; }
+}
+@media (max-width: 1020px) { .dock-strip.small { order: 3; flex: 1 1 100%; } .dock.inline .dock-strip.small { order: 0; flex: 1 1 0; } }
+.dock.inline { scroll-margin: 16px; }
