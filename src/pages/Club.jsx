@@ -9,8 +9,9 @@ import { roomPath } from '../data/rooms.js';
 import { workPath } from '../lib/router.js';
 import { listDownloads, removeDownload, onDownloads, activeDownloads, cancelDownload } from '../lib/offline.js';
 
+const Videoteca = React.lazy(() => import('./Videoteca.jsx'));
 const TABS = [
-  ['alquileres', 'Alquileres', 'Ticket'], ['descargas', 'En casa', 'HardDriveDownload'], ['diario', 'Diario', 'BookOpen'], ['listas', 'Listas', 'ListChecks'],
+  ['videoteca', 'Videoteca', 'Disc3'], ['alquileres', 'Alquileres', 'Ticket'], ['descargas', 'En casa', 'HardDriveDownload'], ['diario', 'Diario', 'BookOpen'], ['listas', 'Listas', 'ListChecks'],
   ['resenas', 'Reseñas', 'PenLine'], ['retos', 'Retos', 'Trophy'], ['stats', 'Resumen', 'BarChart3'], ['ajustes', 'Ajustes', 'Settings'],
 ];
 
@@ -71,6 +72,7 @@ export default function Club({ tab = 'alquileres' }) {
             {tab === 'retos' && <Challenges s={s} />}
             {tab === 'stats' && <Stats watched={watched} entries={entries} />}
             {tab === 'descargas' && <Downloads />}
+            {tab === 'videoteca' && <React.Suspense fallback={null}><Videoteca /></React.Suspense>}
           </div>
         </section>
       </div>
