@@ -47,8 +47,13 @@ export async function lobbyUnits() {
   base.push({ kind: 'free', key: 'ia', title: 'Cine hecho con IA', subtitle: 'Cortos de festivales y concursos', color: '#0891b2', href: '#/sala/free/ia', icon: 'Sparkles' });
   base.push({ kind: 'free', key: 'cortos-autor', title: 'Cortos de autor', subtitle: 'Vimeo, NFB y archivos de cine', color: '#7c3aed', href: '#/sala/free/cortos-autor', icon: 'Scissors' });
   base.push({ kind: 'free', key: 'cortos', title: 'Cortos libres', subtitle: 'Cortos y dibujos clásicos gratis', color: '#0ea5e9', href: '#/sala/free/cortos', icon: 'Scissors' });
+  // tu propia sala: lo que subiste a Mi videoteca
+  const vt = await import('./videoteca.js').then((m) => m.listVideos()).catch(() => []);
+  const vtw = vt.filter((v) => v.workId); const vtn = new Set(vtw.map((v) => v.workId)).size;
+  const pins = Object.values(lib).filter((e) => e.shelf && e.item);
+  if (vt.length || pins.length) base.splice(2, 0, { kind: 'free', key: 'mi-videoteca', title: 'Mi sala', subtitle: `${vtn + pins.length} en tu estantería${vtn ? ` · ${vtn} subidas por vos` : ''}`, color: '#22c55e', href: '#/sala/free/mi-videoteca', icon: 'Disc3', posters: [...vtw.map((v) => v.poster), ...pins.map((e) => e.item.poster)].filter(Boolean).slice(0, 6) });
   base.push({ kind: 'mine', key: 'watchlist', title: 'Mis alquileres', subtitle: rented.length ? `${rented.length} en casa` : 'Lo que te llevaste', color: '#f59e0b', href: '#/club/alquileres', icon: 'Ticket' });
-  await Promise.all(base.map(async (u) => { u.style = DOOR[u.kind === 'category' ? u.key : u.kind] || DOOR.director; u.posters = null; if (u.sample) u.poster = (await seedPeek(...u.sample, 1).catch(() => []))[0] || null; }));
+  await Promise.all(base.map(async (u) => { u.style = DOOR[u.kind === 'category' ? u.key : u.kind] || DOOR.director; if (u.key === 'mi-videoteca') u.poster = u.posters?.[0] || null; u.posters = null; if (u.sample) u.poster = (await seedPeek(...u.sample, 1).catch(() => []))[0] || null; }));
   return base;
 }
 

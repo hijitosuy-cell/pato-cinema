@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom';
 import { Ico } from '../components/icons.jsx';
 import { toast } from '../components/ui.jsx';
 import { toVtt } from '../lib/subs.js';
-import { listVideos, onVideoteca, addVideo, removeVideo, updateVideo, videoUrl, saveProgress, usage, fmtSize, newCover } from '../lib/videoteca.js';
+import { listVideos, getVideo, onVideoteca, removeVideo, updateVideo, videoUrl, saveProgress, usage, fmtSize, newCover, enqueueUploads, onUploads, pauseUpload, resumeUpload, cancelUpload, findWorks, linkToWork, unlinkWork } from '../lib/videoteca.js';
+import { workPath } from '../lib/router.js';
+import { Tape } from '../components/ui.jsx';
 
 const KINDS = [['pelicula', 'Película', 'Film'], ['serie', 'Serie', 'Tv'], ['corto', 'Corto', 'Clapperboard']];
 const fmtDur = (s) => { const m = Math.round((s || 0) / 60); if (!m) return ''; return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -14,25 +16,23 @@ const epLabel = (v) => (v.season != null && v.episode != null ? `T${v.season} ·
 export default function Videoteca() {
   const [list, setList] = useState(null);
   const [space, setSpace] = useState(null);
-  const [queue, setQueue] = useState([]); // { name, p, err }
+  const [queue, setQueue] = useState([]); // cargas: { id, name, p, state, err }
   const [playing, setPlaying] = useState(null);
   const [editing, setEditing] = useState(null);
   const [openSeries, setOpenSeries] = useState(null);
   const [drag, setDrag] = useState(false);
   const refresh = () => { listVideos().then(setList).catch(() => setList([])); usage().then(setSpace); };
-  useEffect(() => { refresh(); return onVideoteca(refresh); }, []);
+  // lo que subiste antes y todavía no tiene ficha: se busca su obra una vez, en segundo plano
+  useEffect(() => { if (!list) return; const todo = list.filter((v) => !v.workId && !v.linkTried); if (!todo.length) return; let off = false;
+    (async () => { const done = new Set(); for (const v of todo) { if (off) return; const k = v.series || v.title; if (done.has(k)) continue; done.add(k); await linkToWork(v).catch(() => null); await updateVideo(v.id, { linkTried: true }); } })();
+    return () => { off = true; }; }, [list?.length]);
+  useEffect(() => { refresh(); const a = onVideoteca(refresh); const b = onUploads(setQueue); return () => { a(); b(); }; }, []);
 
-  const upload = async (files) => {
+  const upload = (files) => {
     const vids = [...files].filter((f) => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mkv|mov|ogv)$/i.test(f.name));
     if (!vids.length) { toast('Elegí archivos de vídeo (MP4, WebM…)', 'AlertTriangle'); return; }
-    setQueue((q) => [...q, ...vids.map((f) => ({ name: f.name, p: 0 }))]);
-    for (const f of vids) {
-      try {
-        const v = await addVideo(f, (p) => setQueue((q) => q.map((x) => (x.name === f.name ? { ...x, p } : x))));
-        setQueue((q) => q.filter((x) => x.name !== f.name));
-        toast(`«${v.series ? `${v.series} ${epLabel(v)}` : v.title}» guardada en tu videoteca`, 'CheckCircle2');
-      } catch (e) { setQueue((q) => q.map((x) => (x.name === f.name ? { ...x, err: e.message } : x))); }
-    }
+    enqueueUploads(vids);
+    toast(vids.length > 1 ? `Subiendo ${vids.length} vídeos (de a dos a la vez)` : `Subiendo «${vids[0].name}»`, 'Upload');
   };
 
   const groups = useMemo(() => {
@@ -51,24 +51,29 @@ export default function Videoteca() {
         <div className="vt-disc" aria-hidden="true"><i /></div>
         <div className="vt-hero-t">
           <h2>Mi videoteca</h2>
-          <p>Subí tus películas, series y cortos y miralos acá cuando quieras, incluso sin internet, como tus DVD de antes. Se guardan solo en este dispositivo.</p>
-          <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
-            <label className="btn primary"><Ico name="Upload" size={18} /> Subir vídeos<input type="file" accept="video/*,.mkv,.m4v,.mov" multiple hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} /></label>
-            <span className="vt-tip"><Ico name="Info" size={14} /> En la PC también podés arrastrar los archivos acá. Las series se ordenan solas si el archivo se llama, por ejemplo, «Serie S01E02».</span>
-          </div>
-          {space?.quota > 0 && <div className="vt-space"><div className="vt-bar"><i style={{ width: `${Math.min(100, (space.used / space.quota) * 100)}%` }} /></div><small>Lugar libre para tus vídeos: <b>{fmtSize(Math.max(0, space.quota - space.used))}</b> · ocupados {fmtSize(space.used)}</small></div>}
+          <small>Tus películas y series en este dispositivo, con su ficha y sin internet{space?.quota > 0 ? ` · libre ${fmtSize(Math.max(0, space.quota - space.used))}` : ''}</small>
+          {space?.quota > 0 && <div className="vt-bar"><i style={{ width: `${Math.min(100, (space.used / space.quota) * 100)}%` }} /></div>}
         </div>
+        <label className="btn primary" title="También podés arrastrar los archivos acá. Las series se ordenan solas si el archivo dice, por ejemplo, «Serie S01E02»."><Ico name="Upload" size={18} /> Subir vídeos<input type="file" accept="video/*,.mkv,.m4v,.mov" multiple hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} /></label>
       </section>
 
       {queue.length > 0 && (
         <section className="vt-queue">
+          <div className="vt-qhead"><b><Ico name="Upload" size={16} /> Cargas</b>
+            {queue.some((q) => q.state === 'running' || q.state === 'queued') ? <button className="btn sm" onClick={() => queue.forEach((q) => pauseUpload(q.id))}><Ico name="Pause" size={14} /> Pausar todo</button>
+              : queue.some((q) => q.state === 'paused' || q.state === 'held') ? <button className="btn sm" onClick={() => queue.forEach((q) => resumeUpload(q.id))}><Ico name="Play" size={14} /> Reanudar todo</button> : null}</div>
           {queue.map((q) => (
-            <div key={q.name} className={'vt-q' + (q.err ? ' err' : '')}>
-              <Ico name={q.err ? 'AlertTriangle' : 'HardDriveDownload'} size={18} />
-              <div className="grow"><b>{q.name}</b>{q.err ? <small>{q.err}</small> : <div className="vt-bar"><i style={{ width: `${Math.round(q.p * 100)}%` }} /></div>}</div>
-              {q.err ? <button className="btn icon sm" onClick={() => setQueue((x) => x.filter((y) => y.name !== q.name))} aria-label="Cerrar"><Ico name="X" size={16} /></button> : <small>{Math.round(q.p * 100)}%</small>}
+            <div key={q.id} className={'vt-q ' + q.state}>
+              <Ico name={q.state === 'error' ? 'AlertTriangle' : q.state === 'done' ? 'CheckCircle2' : q.state === 'paused' || q.state === 'held' ? 'Pause' : 'HardDriveDownload'} size={18} />
+              <div className="grow"><b>{q.state === 'done' ? q.title || q.name : q.name}</b>
+                {q.state === 'error' ? <small>{q.err}</small> : <div className="vt-bar"><i style={{ width: `${Math.round(q.p * 100)}%` }} /></div>}
+                <small>{q.state === 'queued' ? 'En espera' : q.state === 'held' ? 'Pausada (en espera)' : q.state === 'paused' ? `Pausada · ${Math.round(q.p * 100)}%` : q.state === 'done' ? 'Guardada y asociada a su ficha' : q.state === 'running' ? `${Math.round(q.p * 100)}% · ${fmtSize(q.size)}` : ''}</small></div>
+              {(q.state === 'running' || q.state === 'queued') && <button className="btn icon sm" onClick={() => pauseUpload(q.id)} aria-label="Pausar"><Ico name="Pause" size={16} /></button>}
+              {(q.state === 'paused' || q.state === 'held') && <button className="btn icon sm" onClick={() => resumeUpload(q.id)} aria-label="Reanudar"><Ico name="Play" size={16} /></button>}
+              {q.state !== 'done' && <button className="btn icon sm" onClick={() => cancelUpload(q.id)} aria-label={q.state === 'error' ? 'Quitar' : 'Cancelar'}><Ico name="X" size={16} /></button>}
             </div>
           ))}
+          <small className="vt-qnote"><Ico name="Info" size={13} /> Las cargas siguen aunque cambies de pantalla dentro de la app; no cierres la pestaña hasta que terminen.</small>
         </section>
       )}
 
@@ -82,12 +87,12 @@ export default function Videoteca() {
       )}
 
       {keepWatching.length > 0 && <Shelf title="Seguir viendo" icon="RotateCcw">{keepWatching.map((v) => <Card key={v.id} v={v} onPlay={() => play(v)} onEdit={() => setEditing(v)} />)}</Shelf>}
-      {groups.pelicula.length > 0 && <Shelf title="Películas" icon="Film">{groups.pelicula.map((v) => <Card key={v.id} v={v} onPlay={() => play(v)} onEdit={() => setEditing(v)} />)}</Shelf>}
+      {groups.pelicula.length > 0 && <Shelf title="Películas" icon="Film" tapes>{groups.pelicula.map((v) => v.workId ? <MyTape key={v.id} v={v} onEdit={() => setEditing(v)} /> : <Card key={v.id} v={v} onPlay={() => play(v)} onEdit={() => setEditing(v)} />)}</Shelf>}
       {groups.serie.length > 0 && (
-        <Shelf title="Series" icon="Tv">
-          {groups.serie.map(([name, eps]) => (
+        <Shelf title="Series" icon="Tv" tapes>
+          {groups.serie.map(([name, eps]) => eps[0].workId ? <MyTape key={name} v={eps[0]} n={eps.length} onEdit={() => setOpenSeries(openSeries === name ? null : name)} /> : (
             <button key={name} className={'vt-card series' + (openSeries === name ? ' on' : '')} onClick={() => setOpenSeries(openSeries === name ? null : name)}>
-              <span className="vt-cover">{eps[0].thumb ? <img src={eps[0].thumb} alt="" /> : <Ico name="Tv" size={30} />}<em>{eps.length} cap.</em></span>
+              <span className="vt-cover">{eps[0].poster || eps[0].thumb ? <img src={eps[0].poster || eps[0].thumb} alt="" className={eps[0].poster ? 'poster' : ''} /> : <Ico name="Tv" size={30} />}<em>{eps.length} cap.</em></span>
               <b>{name}</b><small>{[...new Set(eps.map((e) => e.season).filter((x) => x != null))].length > 1 ? `${new Set(eps.map((e) => e.season)).size} temporadas` : 'Ver capítulos'}</small>
             </button>
           ))}
@@ -117,32 +122,61 @@ export default function Videoteca() {
   );
 }
 
-function Shelf({ title, icon, children }) {
-  return <section className="vt-shelf"><h3><Ico name={icon} size={18} /> {title}</h3><div className="vt-row">{children}</div></section>;
+function Shelf({ title, icon, children, tapes }) {
+  return <section className="vt-shelf"><h3><Ico name={icon} size={18} /> {title}</h3><div className={tapes ? 'grid-posters vt-grid' : 'vt-row'}>{children}</div></section>;
+}
+// con ficha: igual que en los estantes del videoclub (afiche, puntaje, «Se ve aquí»); al abrirla, «Ver tu copia»
+function MyTape({ v, n, onEdit }) {
+  const item = { id: v.workId, title: (v.kind === 'serie' ? v.series : null) || v.workTitle || v.title, poster: v.poster, year: v.year, wdId: v.wdId, type: v.kind === 'serie' ? 'tv' : 'movie' };
+  return (
+    <div className="vt-tapewrap">
+      <Tape item={item} sub={n ? `Tu copia · ${n} cap.` : `Tu copia · ${fmtDur(v.dur)}`} />
+      <button className="vt-tape-edit" onClick={onEdit} aria-label={n ? 'Ver capítulos' : 'Editar'} title={n ? 'Capítulos' : 'Editar'}><Ico name={n ? 'ListChecks' : 'PenLine'} size={15} /></button>
+    </div>
+  );
 }
 function Card({ v, onPlay, onEdit }) {
   const pct = v.prog?.d ? (v.prog.t / v.prog.d) * 100 : 0;
   return (
     <div className="vt-card">
       <button className="vt-cover" onClick={onPlay} aria-label={`Ver ${v.title}`}>
-        {v.thumb ? <img src={v.thumb} alt="" /> : <Ico name="Film" size={30} />}
+        {v.poster || v.thumb ? <img src={v.poster || v.thumb} alt="" className={v.poster ? 'poster' : ''} /> : <Ico name="Film" size={30} />}
         <span className="vt-play"><Ico name="Play" size={22} /></span>
         {v.dur ? <em>{fmtDur(v.dur)}</em> : null}
         {pct > 1 && <i style={{ width: `${pct}%` }} />}
       </button>
-      <div className="vt-card-t"><span><b>{v.series ? `${v.series} ${epLabel(v)}` : v.title}</b><small>{[v.year, fmtSize(v.size)].filter(Boolean).join(' · ')}</small></span>
+      <div className="vt-card-t"><span><b>{v.series ? `${v.series} ${epLabel(v)}` : v.title}</b><small>{v.workId ? <a href={workPath(v.workId)}>Ver ficha</a> : 'Sin ficha'}{[v.year, fmtSize(v.size)].filter(Boolean).map((x) => ` · ${x}`).join('')}</small></span>
         <button className="btn icon sm" onClick={onEdit} aria-label="Editar"><Ico name="PenLine" size={15} /></button></div>
     </div>
   );
 }
 
-function Editor({ v, onClose }) {
+// Obra de la app asociada: portada, ficha y «Se ve aquí» en estantes y búsquedas
+function WorkLink({ v, q, year, kind }) {
+  const [res, setRes] = useState(null); const [busy, setBusy] = useState(false); const [term, setTerm] = useState(q);
+  const look = async () => { setBusy(true); setRes(await findWorks(term, { year: +year || null, type: kind === 'serie' ? 'tv' : kind === 'pelicula' ? 'movie' : null }).catch(() => [])); setBusy(false); };
+  return (
+    <div className="vt-link">
+      {v.workId ? <div className="vt-linked">{v.poster && <img src={v.poster} alt="" />}<span className="grow"><small>Asociada a</small><b>{v.workTitle}</b><a href={workPath(v.workId)}>Abrir la ficha</a></span><button className="btn sm ghost" onClick={() => unlinkWork(v.id)}>Quitar</button></div>
+        : <small className="faint">Todavía no está asociada a ninguna obra de la app.</small>}
+      <div className="row" style={{ gap: 6 }}><input className="input grow" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Buscar la película o serie" onKeyDown={(e) => e.key === 'Enter' && look()} /><button className="btn sm" onClick={look} disabled={busy}><Ico name="Search" size={15} /> {v.workId ? 'Cambiar' : 'Buscar'}</button></div>
+      {res && (res.length ? <div className="vt-results">{res.slice(0, 6).map((w) => (
+        <button key={w.id} onClick={async () => { await linkToWork(v, w); setRes(null); toast(`Asociada a «${w.title}»`, 'CheckCircle2'); }}>
+          {w.poster ? <img src={w.poster} alt="" /> : <i />}<span><b>{w.title}</b><small>{[w.year, w.type === 'tv' ? 'Serie' : 'Película'].filter(Boolean).join(' · ')}</small></span>
+        </button>))}</div> : <small className="faint">No encontré nada con ese nombre.</small>)}
+    </div>
+  );
+}
+
+function Editor({ v: v0, onClose }) {
+  const [v, setV] = useState(v0);
+  useEffect(() => onVideoteca(() => getVideo(v0.id).then((x) => x && setV(x))), [v0.id]);
   const [f, setF] = useState({ title: v.title || '', kind: v.kind, series: v.series || '', season: v.season ?? '', episode: v.episode ?? '', year: v.year ?? '' });
   const [busy, setBusy] = useState(false); const [ask, setAsk] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const save = async () => {
     const n = (x) => (x === '' || x == null ? null : +x);
-    await updateVideo(v.id, { title: f.title.trim() || v.title, kind: f.kind, series: f.kind === 'serie' ? (f.series.trim() || f.title.trim()) : null, season: f.kind === 'serie' ? n(f.season) ?? 1 : null, episode: f.kind === 'serie' ? n(f.episode) : null, year: n(f.year) });
+    await updateVideo(v.id, { titleSet: (f.title.trim() || v.title) !== v.title || v.titleSet, title: f.title.trim() || v.title, kind: f.kind, series: f.kind === 'serie' ? (f.series.trim() || f.title.trim()) : null, season: f.kind === 'serie' ? n(f.season) ?? 1 : null, episode: f.kind === 'serie' ? n(f.episode) : null, year: n(f.year) });
     toast('Cambios guardados', 'CheckCircle2'); onClose();
   };
   const subs = (file) => { const r = new FileReader(); r.onload = async () => { await updateVideo(v.id, { subs: { name: file.name, vtt: toVtt(file.name, String(r.result)) } }); toast('Subtítulos agregados', 'Subtitles'); }; r.readAsText(file); };
@@ -154,6 +188,7 @@ function Editor({ v, onClose }) {
         <label>Título<input className="input" value={f.title} onChange={set('title')} /></label>
         {f.kind === 'serie' && <div className="vt-3"><label>Serie<input className="input" value={f.series} onChange={set('series')} placeholder="Nombre de la serie" /></label><label>Temporada<input className="input" inputMode="numeric" value={f.season} onChange={set('season')} /></label><label>Capítulo<input className="input" inputMode="numeric" value={f.episode} onChange={set('episode')} /></label></div>}
         <label>Año<input className="input" inputMode="numeric" value={f.year} onChange={set('year')} placeholder="Opcional" /></label>
+        <WorkLink v={v} q={f.kind === 'serie' ? f.series || f.title : f.title} year={f.year} kind={f.kind} />
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <label className="btn sm"><Ico name="Subtitles" size={15} /> {v.subs ? 'Cambiar subtítulos' : 'Agregar subtítulos (.srt)'}<input type="file" accept=".srt,.vtt" hidden onChange={(e) => e.target.files[0] && subs(e.target.files[0])} /></label>
           <button className="btn sm" disabled={busy} onClick={async () => { setBusy(true); await newCover(v, { t: Math.random() * (v.dur || 60) * 0.8 + (v.dur || 60) * 0.05 }); setBusy(false); toast('Portada nueva', 'ImagePlus'); }}><Ico name="Shuffle" size={15} /> Otra portada</button>
@@ -169,7 +204,7 @@ function Editor({ v, onClose }) {
   );
 }
 
-function VtPlayer({ start, queue, onClose }) {
+export function VtPlayer({ start, queue, onClose }) {
   const [cur, setCur] = useState(start);
   const [url, setUrl] = useState(null); const [sub, setSub] = useState(null); const [err, setErr] = useState(null);
   const [nextIn, setNextIn] = useState(null);

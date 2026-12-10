@@ -2007,3 +2007,71 @@ button.vt-cover { padding: 0; border: 0; cursor: pointer; }
   .remote .rm-logo { font-size: 12px; }
 }
 @media (min-width: 1021px) and (max-height: 820px) { .ptv-now .faint, .ptv-now .ptv-ccmsg { display: none; } .remote .rm-ir { display: none; } }
+
+/* ===== Canalera flotante (estilo iOS): miniaturas de todos los canales sin dejar de ver ===== */
+.dock { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; background: linear-gradient(transparent 35%, rgba(0,0,0,.55)); animation: dockFade .25s ease; }
+.crt-screen .dock { position: absolute; z-index: 30; cursor: default; }
+@keyframes dockFade { from { opacity: 0; } }
+@keyframes dockUp { from { transform: translateY(40px); opacity: 0; } }
+.dock-sheet { width: min(1180px, calc(100% - 24px)); margin-bottom: calc(14px + var(--safe-b, 0px)); padding: 12px 0 14px; border-radius: 26px; background: rgba(28, 28, 32, .62); backdrop-filter: blur(28px) saturate(1.6); -webkit-backdrop-filter: blur(28px) saturate(1.6); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18); animation: dockUp .32s cubic-bezier(.2,.9,.25,1); }
+.dock-head { display: flex; align-items: center; gap: 12px; padding: 0 14px 10px; }
+.dock-head > b { font-size: 17px; letter-spacing: .2px; flex: none; }
+.dock-cats { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.dock-cats::-webkit-scrollbar, .dock-row::-webkit-scrollbar { display: none; }
+.dock-cats button { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 650; color: rgba(255,255,255,.85); background: rgba(255,255,255,.1); transition: background .2s; }
+.dock-cats button small { font-size: 11px; opacity: .6; }
+.dock-cats button.on { color: #1a0f00; background: linear-gradient(135deg, #ffd25a, var(--beak2)); }
+.dock-x { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.12); }
+.dock-row { display: flex; gap: 12px; padding: 4px 14px 2px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 14px; scrollbar-width: none; overscroll-behavior: contain; }
+.dock-card { flex: none; width: 196px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 7px; text-align: left; color: #fff; transition: transform .2s; }
+.dock-card:hover { transform: translateY(-3px); }
+.dock-img { position: relative; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 60% 16%)); box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+.dock-img img { width: 100%; height: 100%; object-fit: cover; }
+.dock-img i { font-style: normal; font-weight: 800; font-size: 15px; padding: 0 10px; text-align: center; }
+.dock-img em { position: absolute; top: 6px; left: 6px; font-style: normal; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: #d62839; }
+.dock-card.on .dock-img { box-shadow: 0 0 0 3px var(--beak), 0 8px 24px rgba(0,0,0,.5); }
+.dock-meta { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
+.dock-meta > b { flex: none; font-family: 'VT323', monospace; font-size: 22px; line-height: 1; color: #7dff8a; }
+.dock-meta > span { min-width: 0; display: flex; flex-direction: column; }
+.dock-meta strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock-meta small { font-size: 11.5px; color: rgba(255,255,255,.65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk.wide { width: auto; padding: 0 12px; flex-direction: row; gap: 6px; }
+.rk.wide small { font-size: 12px; letter-spacing: 0; opacity: 1; font-weight: 700; }
+@media (max-width: 640px) { .dock-card { width: 150px; } .dock-sheet { border-radius: 22px 22px 0 0; width: 100%; margin-bottom: 0; padding-bottom: calc(14px + var(--safe-b, 0px)); } .rk.wide small { display: none; } .rk.wide { padding: 0; width: 46px; } }
+/* Mi videoteca: cabecera compacta y tus películas como en los estantes */
+.vt .vt-hero { gap: 14px; padding: 12px 16px; border-radius: 18px; align-items: center; flex-direction: row; }
+.vt .vt-disc { width: 52px; height: 52px; }
+.vt .vt-disc i { box-shadow: 0 0 0 4px rgba(255,255,255,.55); }
+.vt .vt-hero h2 { font-size: 26px; margin: 0; }
+.vt .vt-hero-t { display: flex; flex-direction: column; gap: 4px; }
+.vt .vt-hero-t small { color: rgba(255,255,255,.7); font-size: 12.5px; }
+.vt .vt-hero-t .vt-bar { max-width: 320px; height: 5px; }
+.vt .vt-hero .btn { flex: none; }
+.vt-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.vt-tapewrap { position: relative; min-width: 0; }
+.vt-tape-edit { position: absolute; top: 8px; right: 8px; z-index: 3; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(10,10,14,.7); backdrop-filter: blur(6px); opacity: 0; transition: opacity .2s; }
+.vt-tapewrap:hover .vt-tape-edit, .vt-tape-edit:focus-visible { opacity: 1; }
+@media (pointer: coarse) { .vt-tape-edit { opacity: .9; } }
+.vt-qhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.vt-qnote { display: flex; gap: 6px; align-items: center; color: rgba(255,255,255,.55); font-size: 12px; }
+.vt-q small { display: block; color: rgba(255,255,255,.6); font-size: 12px; }
+.vt-q.paused, .vt-q.held { opacity: .8; }
+.vt-q.done { color: #7dff8a; }
+.vt-cover img.poster { object-fit: contain; background: #000; }
+.vt-link { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.vt-linked { display: flex; gap: 10px; align-items: center; }
+.vt-linked img { width: 42px; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; }
+.vt-linked span { display: flex; flex-direction: column; } .vt-linked small { color: rgba(255,255,255,.6); font-size: 11px; } .vt-linked a { font-size: 12.5px; color: var(--beak); }
+.vt-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.vt-results button { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 10px; text-align: left; color: #fff; background: rgba(255,255,255,.06); }
+.vt-results button:hover { background: rgba(255,255,255,.12); }
+.vt-results img, .vt-results i { width: 34px; aspect-ratio: 2/3; object-fit: cover; border-radius: 5px; background: rgba(255,255,255,.1); flex: none; }
+.vt-results span { display: flex; flex-direction: column; min-width: 0; } .vt-results b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .vt-results small { font-size: 11.5px; color: rgba(255,255,255,.6); }
+.wa-mine { background: linear-gradient(135deg, #7dff8a, #2bbf55); color: #04120a; margin-bottom: 8px; }
+@media (max-width: 560px) { .vt .vt-hero { flex-wrap: wrap; } .vt .vt-hero-t { flex: 1 1 60%; } .vt .vt-hero .btn { width: 100%; justify-content: center; } }
+/* obras que se pueden ver dentro de la app (disponibles o subidas por vos): resplandor que las distingue */
+.tape.can-play .case { box-shadow: 0 0 0 2px rgba(125,255,138,.85), 0 0 18px 2px rgba(125,255,138,.45), 0 0 42px 6px rgba(255,210,90,.22); animation: canPlayGlow 3.2s ease-in-out infinite; }
+.tape.can-play .case::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.28) 48%, transparent 60%) no-repeat; background-size: 250% 100%; animation: canPlaySheen 4.5s ease-in-out infinite; }
+@keyframes canPlayGlow { 50% { box-shadow: 0 0 0 2px rgba(125,255,138,1), 0 0 26px 4px rgba(125,255,138,.6), 0 0 56px 10px rgba(255,210,90,.3); } }
+@keyframes canPlaySheen { 0%, 55% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .tape.can-play .case, .tape.can-play .case::after { animation: none; } }

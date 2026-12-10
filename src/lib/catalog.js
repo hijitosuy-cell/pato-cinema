@@ -28,6 +28,15 @@ async function loadRoomRaw(kind, key, type = 'movie') {
   const room = findRoom(kind, key);
   const d = room.def;
   if (kind === 'free' && key === 'youtube') { const [a, b] = await Promise.all([ytAll(), watchAll()]); const seen = new Set(); return [...a, ...b].filter((x) => !x.short && !seen.has(x.id) && seen.add(x.id)).sort((x, y) => (y.links || 0) - (x.links || 0)); }
+  if (kind === 'free' && key === 'mi-videoteca') {
+    // tu sala: lo que subiste a Mi videoteca, con su obra (una cinta por película o serie)
+    const l = await import('./videoteca.js').then((m) => m.listVideos()).catch(() => []); const seen = new Set();
+    const up = l.filter((v) => v.workId && !seen.has(v.workId) && seen.add(v.workId)).map((v) => ({ id: v.workId, title: (v.kind === 'serie' ? v.series : null) || v.workTitle || v.title, poster: v.poster, year: v.year, wdId: v.wdId, type: v.kind === 'serie' ? 'tv' : 'movie', mine: true }));
+    // y las que pusiste en tu sala desde cualquier estante o el buscador
+    const { getState } = await import('./store.js');
+    const pinned = Object.entries(getState().library || {}).filter(([id, e]) => e.shelf && e.item && !seen.has(id)).sort((a, b) => String(b[1].shelfAt).localeCompare(String(a[1].shelfAt))).map(([id, e]) => ({ ...e.item, id }));
+    return [...up, ...pinned];
+  }
   if (kind === 'free' && key === 'cortos-autor') return (await watchAll()).filter((x) => x.short);
   if (kind === 'free' && /^d\d{4}$/.test(key)) {
     const from = +key.slice(1);

@@ -89,7 +89,10 @@ export function Poster({ item, big, className = '', style }) {
 }
 
 const PLAY = { set: new Set(), subs: new Set() };
-import('../lib/catalog.js').then((m) => m.playableIds()).then((s) => { PLAY.set = s; PLAY.subs.forEach((f) => f()); }).catch(() => {});
+// lo que se puede ver en la app, más lo que subiste a tu videoteca (asociado a su obra)
+const loadPlay = () => Promise.all([import('../lib/catalog.js').then((m) => m.playableIds()), import('../lib/videoteca.js').then((m) => m.ownedIds()).catch(() => new Set())])
+  .then(([a, b]) => { PLAY.set = new Set([...a, ...b]); PLAY.subs.forEach((f) => f()); }).catch(() => {});
+loadPlay(); import('../lib/videoteca.js').then((m) => m.onVideoteca(loadPlay)).catch(() => {});
 const usePlayable = (item) => useSyncExternalStore((f) => { PLAY.subs.add(f); return () => PLAY.subs.delete(f); }, () => !!((item.iaId && (item.es || item.lang === 'es' || PLAY.set.has('ia:' + item.iaId))) || (item.free && !item.iaId) || item.yt?.length || item.watch?.length || PLAY.set.has(item.id) || (item.wdId && PLAY.set.has('wd-' + item.wdId))));
 
 export function Tape({ item, sub, href }) {
@@ -99,7 +102,7 @@ export function Tape({ item, sub, href }) {
   const mine = useStore((s) => (s.sources[item.id] || []).length > 0);
   const home = useMemo(() => !!findDownload(item.id), [item.id]);
   return (
-    <a className="tape fade-in" href={href || itemWork(item)} title={item.show ? `${item.show}: ${item.title}` : item.title}>
+    <a className={"tape fade-in" + (canPlay ? " can-play" : "")} href={href || itemWork(item)} title={item.show ? `${item.show}: ${item.title}` : item.title}>
       <div className="case">
         <Poster item={item} />
         <ScoreBadge item={item} />

@@ -70,6 +70,10 @@ function patchEntry(id, item, fn) {
 export function toggleWatchlist(item) {
   patchEntry(item.id, item, (e) => ({ ...e, watchlist: !e.watchlist, rentedAt: !e.watchlist ? new Date().toISOString() : e.rentedAt }));
 }
+/** Mi sala: obras que ponés en tu propia estantería (junto a lo que subiste a Mi videoteca) */
+export function toggleMyShelf(item) {
+  patchEntry(item.id, item, (e) => ({ ...e, shelf: !e.shelf, shelfAt: !e.shelf ? new Date().toISOString() : null }));
+}
 export function markWatched(item, on = true) {
   patchEntry(item.id, item, (e) => ({
     ...e,

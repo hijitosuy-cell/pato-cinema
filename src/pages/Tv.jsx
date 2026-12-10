@@ -29,9 +29,12 @@ function onAir(ch, now = Date.now()) {
 
 // Guía al estilo de las teles gratis en línea: categorías, imagen de cada canal, línea de tiempo y raya de «ahora»
 const CATS = [
+  ['Mi videoteca', (c) => c.key === 'mi-videoteca'],
   ['Fiestas', (c) => !!c.months],
   ['Creadores y viajes', (c) => c.cat === 'Creadores'],
   ['Documentales y ciencia', (c) => !c.live && c.cat === 'Cultura y documentales'],
+  ['Música', (c) => c.cat === 'Música'],
+  ['Partidos completos', (c) => !c.live && c.cat === 'Deportes'],
   ['Dibujos y series', (c) => !c.live && c.ads && c.es === 'audio'],
   ['Infantil', (c) => c.kids || c.cat === 'Infantil'],
   ['Cine en español', (c) => !c.live && c.es === 'audio'],
@@ -45,9 +48,36 @@ const CATS = [
   ['Subtitulados', () => true],
 ];
 const catOf = (c) => CATS.find(([, f]) => f(c))[0];
-const thumb = (it) => (it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
+const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 const shortName = (n) => n.replace(/\s*[—–-]\s*(en vivo|subtitulado|en inglés|dibujos|series)\s*$/i, '');
+// Canalera flotante: todos los canales en miniatura sobre la tele, sin dejar de ver
+function Dock({ channels, ci, onPick, onClose }) {
+  const groups = useMemo(() => { const m = new Map(); channels.forEach((c, i) => { const g = catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push(i); }); return [['Todos', channels.map((_, i) => i)], ...m]; }, [channels]);
+  const [g, setG] = useState('Todos');
+  const list = (groups.find(([n]) => n === g) || groups[0])[1];
+  const cur = useRef();
+  useEffect(() => { cur.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, []);
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
+  return (
+    <div className="dock" role="dialog" aria-label="Canales" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
+      <div className="dock-sheet">
+        <div className="dock-head">
+          <b>Canales</b>
+          <div className="dock-cats">{groups.map(([n, l]) => <button key={n} className={g === n ? 'on' : ''} onClick={() => setG(n)}>{n}<small>{l.length}</small></button>)}</div>
+          <button className="dock-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
+        </div>
+        <div className="dock-row">
+          {list.map((i) => { const c = channels[i]; const a = onAir(c); const t = thumb(a?.it); return (
+            <button key={c.key} ref={i === ci ? cur : undefined} className={'dock-card' + (i === ci ? ' on' : '')} onClick={() => onPick(i)}>
+              <span className="dock-img" style={{ '--h': hue(c.name) }}>{t ? <img src={t} alt="" loading="lazy" /> : <i>{shortName(c.name)}</i>}{c.live && <em>● EN VIVO</em>}</span>
+              <span className="dock-meta"><b>{pad(c.n)}</b><span><strong>{shortName(c.name)}</strong><small>{a?.it.title || ''}</small></span></span>
+            </button>); })}
+        </div>
+      </div>
+    </div>
+  );
+}
 const SPAN = 2 * 3600 * 1000; const PX = 6; // px por minuto
 const PLUTO = [['Nickelodeon Clásico', '6824cda00101510f9eeaa011'], ['Hey Arnold!', '66c79221b1a34600087e264d'], ['Kenan y Kel', '5fcea93ffcf94500071c4b2f'], ['Los Padrinos Mágicos', '6322099c822bbc00074857db'], ['Bob Esponja', '6254598f5083f800076d8563'], ['Las Tortugas Ninja', '63dd5d7a4e83e700088fbca8'], ['Los Pitufos', '68a3a97fd8f7693ae3f8575f'], ['Hechizada', '631fb6be21b7440007b9f606'], ['Mi Bella Genio', '68ffc086a530e036bc8f0305'], ['Daria', '62d0895ebe7a970008785244'], ['Series Retro', '5de802659167b10009e7deba'], ['Cine Clásico', '609059dc63be6e0007b4eca6']];
 function ChLogo({ c, air }) {
@@ -134,7 +164,15 @@ function Epg({ channels, ci, now, onPick }) {
 }
 
 export default function Tv() {
-  const { data: channels, loading, error } = useAsync(() => fetch('seed/tv/channels.json').then((r) => { if (!r.ok) throw new Error('Sin programación'); return r.json(); }).then((l) => l.filter((c) => c.items.length && (!c.months || c.months.includes(new Date().getMonth() + 1))).map((c, i) => ({ ...c, n: i + 1 }))), []);
+  const { data: channels, loading, error } = useAsync(async () => {
+    const l = await fetch('seed/tv/channels.json').then((r) => { if (!r.ok) throw new Error('Sin programación'); return r.json(); });
+    const out = l.filter((c) => c.items.length && (!c.months || c.months.includes(new Date().getMonth() + 1)));
+    // tu canal: todo lo que subiste a Mi videoteca, las series en orden de capítulos
+    const vt = await import('../lib/videoteca.js').then((m) => m.listVideos()).catch(() => []);
+    const ok = vt.filter((v) => isFinite(v.dur) && v.dur > 20).sort((a, b) => (a.series || a.title).localeCompare(b.series || b.title, 'es') || (a.season ?? 0) - (b.season ?? 0) || (a.episode ?? 0) - (b.episode ?? 0));
+    if (ok.length) out.push({ key: 'mi-videoteca', name: 'Mi videoteca', es: 'audio', mine: true, items: ok.map((v) => ({ local: v.id, title: v.series ? `${v.series}${v.season != null ? ` T${v.season}·E${v.episode}` : ''} — ${v.title}` : v.title, dur: Math.round(v.dur), year: v.year || null, img: v.thumb || v.poster || null })) });
+    return out.map((c, i) => ({ ...c, n: i + 1 }));
+  }, []);
   if (loading) return <div className="ptv"><div className="ptv-center"><Loader text="Encendiendo la tele…" /></div></div>;
   if (error || !channels?.length) return <div className="ptv"><div className="ptv-center"><Ico name="Tv" size={44} /><p>No hay programación disponible ahora.</p><a className="btn" href="#/">Volver</a></div></div>;
   return <TvSet channels={channels} />;
@@ -157,6 +195,7 @@ function TvSet({ channels }) {
   const [ytWait, setYtWait] = useState(false); // YouTube no arrancó solo: hay que tocar su ▶
   const [ytOn, setYtOn] = useState(false);     // YouTube está reproduciendo
   const [remoteOpen, setRemoteOpen] = useState(false);
+  const [dock, setDock] = useState(false);
   const [fs, setFs] = useState(false);
   const [digits, setDigits] = useState('');
   const [cc, setCc] = useState(() => { try { return localStorage.getItem('patotv:cc') !== '0'; } catch { return true; } });
@@ -205,7 +244,10 @@ function TvSet({ channels }) {
       const stallL = setTimeout(() => { if (v.readyState < 2) { toast('Esta señal en vivo tarda en cargar. Cambiando…', 'Tv'); tune(ci + 1); } }, 20000);
       return () => { clearTimeout(stallL); v.removeEventListener('playing', onPlayingL); hls?.destroy(); v.removeAttribute('src'); v.load(); };
     }
-    v.src = `${a.it.url}#t=${Math.floor(a.offset)}`; v.load();
+    // tu videoteca: el archivo guardado en este dispositivo
+    let blobUrl = null, gone = false;
+    if (a.it.local) import('../lib/videoteca.js').then(async (m) => { const meta = await m.getVideo(a.it.local); if (gone) return; if (!meta) { setProg((x) => x + 1); return; } blobUrl = await m.videoUrl(meta); if (gone) { URL.revokeObjectURL(blobUrl); return; } v.src = blobUrl; v.load(); }).catch(() => setProg((x) => x + 1));
+    else { v.src = `${a.it.url}#t=${Math.floor(a.offset)}`; v.load(); }
     const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.play().then(() => setNeedTap(false)).catch(() => { autoMuted.current = true; v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); }); };
     const onPlaying = () => { setStatic(false); skipRef.current = 0; };
     const onEnded = () => setProg((x) => x + 1);
@@ -213,7 +255,7 @@ function TvSet({ channels }) {
     v.addEventListener('loadedmetadata', onMeta); v.addEventListener('playing', onPlaying); v.addEventListener('ended', onEnded); v.addEventListener('error', onErr);
     // si en 12 s no arrancó (servidor lento), se pasa al siguiente programa como si fuera un error
     const stall = setTimeout(() => { if (v.readyState < 2) onErr(); }, 12000);
-    return () => { clearTimeout(stall); v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); };
+    return () => { gone = true; if (blobUrl) URL.revokeObjectURL(blobUrl); clearTimeout(stall); v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); };
   }, [ci, prog]);
   // Precarga de los canales vecinos (anterior y siguiente): al cambiar, la imagen aparece casi al instante
   const pre = useRef([]);
@@ -311,7 +353,7 @@ function TvSet({ channels }) {
     const k = (e) => {
       if (e.target.tagName === 'INPUT') return;
       if (e.key === 'ArrowUp' || e.key === 'PageUp') tune(ci + 1); else if (e.key === 'ArrowDown' || e.key === 'PageDown') tune(ci - 1);
-      else if (e.key === 'm') setMuted((m) => !m); else if (e.key === 'f') full('screen'); else if (e.key === 't') full('tv'); else if (e.key === 'c') setCc((c) => !c);
+      else if (e.key === 'm') setMuted((m) => !m); else if (e.key === 'f') full('screen'); else if (e.key === 't') full('tv'); else if (e.key === 'c') setCc((c) => !c); else if (e.key === 'g') setDock((d) => !d);
       else if (/^[0-9]$/.test(e.key)) press(e.key);
     };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
@@ -362,10 +404,12 @@ function TvSet({ channels }) {
                 {osd && air && <div className="crt-info"><b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
                 {needTap && !ytWait && <button className={'crt-tap' + (yt ? ' top' : '')} onClick={(e) => { e.stopPropagation(); unmute(); }}><Ico name="Volume2" size={18} /> Toca para activar el sonido</button>}
+                {dock && fs && <Dock channels={channels} ci={ci} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
                 {fs && <div className="crt-fsbar" onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => tune(ci - 1)} aria-label="Canal anterior"><Ico name="ChevronDown" size={20} /></button>
                   <span>CH {pad(ch.n)} · {ch.name}</span>
                   <button onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronUp" size={20} /></button>
+                  <button onClick={() => setDock(true)} aria-label="Ver los canales" title="Canales"><Ico name="Rows3" size={19} /></button>
                   <button onClick={() => setCc((c) => !c)} aria-label="Subtítulos" className={cc ? 'on' : ''}><Ico name="Subtitles" size={19} /></button>
                   <button onClick={() => full(fs === 'tv' ? 'screen' : 'tv')} aria-label={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'} title={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'}><Ico name={fs === 'tv' ? 'Maximize' : 'Tv'} size={19} /></button>
                   <button onClick={nextLook} aria-label="Cambiar el estilo de la tele" title="Estilo de la tele"><Ico name="Palette" size={19} /></button>
@@ -388,6 +432,7 @@ function TvSet({ channels }) {
             <button className="rk" onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronRight" size={22} /></button>
             <button className={'rk' + (cc ? ' on' : '')} onClick={() => setCc((c) => !c)} aria-label="Subtítulos en español"><b>CC</b></button>
             <button className={'rk red' + (muted ? ' on' : '')} onClick={() => (muted ? unmute() : setMuted(true))} aria-label={muted ? 'Activar sonido' : 'Silenciar'}><Ico name={muted ? 'VolumeX' : 'Volume2'} size={18} /></button>
+            <button className="rk wide" onClick={() => setDock(true)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
             <button className="rk" onClick={() => setRemoteOpen(true)} aria-label="Abrir el mando a distancia" title="Mando"><Ico name="LayoutGrid" size={18} /></button>
             <button className="rk" onClick={() => full('tv')} aria-label="Pantalla completa con el marco de la tele" title="Pantalla completa con la tele"><Ico name="Tv" size={18} /></button>
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>
@@ -423,7 +468,7 @@ function TvSet({ channels }) {
             <label className="rm-looks"><Ico name="Tv" size={14} /><select aria-label="Estilo de la tele" value={look} onChange={(e) => { setLook(e.target.value); try { localStorage.setItem('patotv:look', e.target.value); } catch {} }}>{STYLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <div className="rm-pad">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <button key={n} className="rk num" onClick={() => press(String(n))}>{n}</button>)}
-              <button className="rk num" onClick={() => document.querySelector('.ptv-guide')?.scrollIntoView({ behavior: 'smooth' })} aria-label="Guía"><Ico name="LayoutGrid" size={16} /></button>
+              <button className="rk num" onClick={() => setDock(true)} aria-label="Canales"><Ico name="LayoutGrid" size={16} /></button>
               <button className="rk num" onClick={() => press('0')}>0</button>
               <button className="rk num" onClick={() => tune(ci)} aria-label="Volver a sintonizar"><Ico name="RotateCcw" size={16} /></button>
             </div>
@@ -436,6 +481,7 @@ function TvSet({ channels }) {
         </aside>
       </div>
 
+      {dock && !fs && <Dock channels={channels} ci={ci} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
       <section className="ptv-guide" aria-label="Guía de canales">
         <Epg channels={channels} ci={ci} now={now} onPick={(k) => { tune(k); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
       </section>

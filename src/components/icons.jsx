@@ -1,7 +1,7 @@
 // Iconos (lucide) usados en toda la app — sin emojis.
 import React from 'react';
 import {
-  Ghost, Rocket, Sunset, Search, Laugh, Drama, Heart, Palette, Siren, Fingerprint, Shield, Music, Newspaper, Wand2, Compass, KeyRound, Landmark, Baby, Zap,
+  Rows3, Ghost, Rocket, Sunset, Search, Laugh, Drama, Heart, Palette, Siren, Fingerprint, Shield, Music, Newspaper, Wand2, Compass, KeyRound, Landmark, Baby, Zap,
   Award, Globe, Leaf, Crown, Medal, Star, Trophy, Gem, Sparkles, Globe2, Shell, CalendarDays, Hourglass, Clapperboard, Languages, Building2,
   Film, Tv, Popcorn, Ticket, Video, Disc3, Library, BookOpen, PenLine, ListChecks, BarChart3, Download, Target, Flame, Footprints, FolderKanban,
   Timer, MapPin, Cake, Cross, KeyRound as Key, Clock, Flag, Eye, Check, Plus, X, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Menu, Map, LayoutGrid,
@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 export const ICONS = {
-  Ghost, Rocket, Sunset, Search, Laugh, Drama, Heart, Palette, Siren, Fingerprint, Shield, Music, Newspaper, Wand2, Compass, KeyRound, Landmark, Baby, Zap,
+  Rows3, Ghost, Rocket, Sunset, Search, Laugh, Drama, Heart, Palette, Siren, Fingerprint, Shield, Music, Newspaper, Wand2, Compass, KeyRound, Landmark, Baby, Zap,
   Award, Globe, Leaf, Crown, Medal, Star, Trophy, Gem, Sparkles, Globe2, Shell, CalendarDays, Hourglass, Clapperboard, Languages, Building2,
   Film, Tv, Popcorn, Ticket, Video, Disc3, Library, BookOpen, PenLine, ListChecks, BarChart3, Download, Target, Flame, Footprints, FolderKanban,
   Timer, MapPin, Cake, Cross, Key, Clock, Flag, Eye, Check, Plus, X, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Menu, Map, LayoutGrid,

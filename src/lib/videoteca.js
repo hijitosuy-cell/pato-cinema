@@ -75,22 +75,27 @@ export function probe(file, at) {
     const done = (r) => { if (own) URL.revokeObjectURL(url); v.removeAttribute('src'); v.load(); ok(r); };
     const timer = setTimeout(() => done({ playable: false }), 20000);
     v.onerror = () => { clearTimeout(timer); done({ playable: false }); };
+    let dur = 0, fixing = false;
+    const goThumb = () => { v.currentTime = at != null ? at : Math.min(Math.max(dur * 0.12, 1), 240); };
     v.onloadedmetadata = () => {
-      const dur = v.duration && isFinite(v.duration) ? v.duration : 0;
+      dur = v.duration && isFinite(v.duration) ? v.duration : 0;
+      // algunos WebM no dicen cuánto duran hasta llegar al final: se salta al final para averiguarlo
+      if (v.duration === Infinity) { fixing = true; v.currentTime = 1e101; return; }
       if (!v.videoWidth) { clearTimeout(timer); return done({ playable: !!dur, dur, audioOnly: true }); }
-      v.currentTime = at != null ? at : Math.min(Math.max(dur * 0.12, 1), 240);
+      goThumb();
     };
     v.onseeked = () => {
+      if (fixing) { fixing = false; dur = isFinite(v.duration) ? v.duration : 0; goThumb(); return; }
       clearTimeout(timer);
       const w = 480, h = Math.round((v.videoHeight / v.videoWidth) * w) || 270;
       const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h);
-      done({ playable: true, dur: v.duration, w: v.videoWidth, h: v.videoHeight, thumb: c.toDataURL('image/jpeg', 0.78) });
+      done({ playable: true, dur: isFinite(v.duration) ? v.duration : dur, w: v.videoWidth, h: v.videoHeight, thumb: c.toDataURL('image/jpeg', 0.78) });
     };
   });
 }
 
-/** Guarda un archivo de vídeo. onProgress(0..1). Devuelve la ficha creada. */
-export async function addVideo(file, onProgress = () => {}) {
+/** Guarda un archivo de vídeo. onProgress(0..1). job (opcional) permite pausar: job.paused + job.wait(). Devuelve la ficha creada. */
+export async function addVideo(file, onProgress = () => {}, job = null) {
   const info = await probe(file);
   if (!info.playable) throw new Error(`«${file.name}» está en un formato que el navegador no puede reproducir. Probá con MP4 o WebM.`);
   navigator.storage?.persist?.().catch(() => {});
@@ -100,18 +105,86 @@ export async function addVideo(file, onProgress = () => {}) {
   if (hasOpfs()) {
     try {
       const fh = await (await opfsDir()).getFileHandle(id, { create: true }); const w = await fh.createWritable();
-      const r = file.stream().getReader(); let got = 0;
-      for (;;) { const { done, value } = await r.read(); if (done) break; await w.write(value); got += value.byteLength; onProgress(got / file.size); }
+      // se copia de a pedazos de 8 MB: entre pedazo y pedazo se puede pausar, reanudar o cancelar
+      const CH = 8 * 1024 * 1024; let got = 0;
+      while (got < file.size) {
+        if (job?.canceled) { await w.abort?.().catch(() => {}); throw new Error('Carga cancelada'); }
+        if (job?.paused) await job.wait();
+        if (job?.canceled) { await w.abort?.().catch(() => {}); throw new Error('Carga cancelada'); }
+        const part = file.slice(got, got + CH); await w.write(part); got += part.size; onProgress(got / file.size);
+      }
       await w.close(); store = 'opfs';
-    } catch (e) { try { (await opfsDir()).removeEntry(id); } catch {} if (/quota/i.test(String(e))) throw new Error('No hay espacio libre en el dispositivo para este vídeo.'); }
+    } catch (e) { try { (await opfsDir()).removeEntry(id); } catch {} if (job?.canceled) throw e; if (/quota/i.test(String(e))) throw new Error('No hay espacio libre en el dispositivo para este vídeo.'); }
   }
-  if (store === 'idb') { onProgress(0.5); await tx(BLOBS, 'readwrite', (s) => s.put(file, id)); onProgress(1); }
+  if (store === 'idb') { if (job?.paused) await job.wait(); if (job?.canceled) throw new Error('Carga cancelada'); onProgress(0.5); await tx(BLOBS, 'readwrite', (s) => s.put(file, id)); onProgress(1); }
   const g = guessFromName(file.name);
   const kind = g.series ? 'serie' : info.dur && info.dur < 40 * 60 ? 'corto' : 'pelicula';
-  const meta = { id, store, name: file.name, size: file.size, mime: file.type, added: Date.now(), dur: info.dur || 0, thumb: info.thumb || null, kind, title: g.title, series: g.series || null, season: g.season, episode: g.episode, year: g.year, prog: null, subs: null };
+  const meta = { id, store, name: file.name, size: file.size, mime: file.type, added: Date.now(), dur: info.dur || 0, thumb: info.thumb || null, frame: info.thumb || null, kind, title: g.title, series: g.series || null, season: g.season, episode: g.episode, year: g.year, prog: null, subs: null };
   await tx(META, 'readwrite', (s) => s.put(meta)); emit();
+  // se busca sola su obra en la app (portada, ficha y año); si no aparece, queda con el fotograma
+  linkToWork(meta).catch(() => {});
   return meta;
 }
+
+// ——— cargas: varias a la vez, con pausa, reanudación y cancelación; siguen aunque cambies de pantalla ———
+const jobs = []; const jsubs = new Set(); const MAX_AT_ONCE = 2;
+const jemit = () => { const snap = jobs.map(({ file, resolve, ...j }) => ({ ...j })); jsubs.forEach((f) => f(snap)); };
+export function onUploads(f) { jsubs.add(f); f(jobs.map(({ file, resolve, ...j }) => ({ ...j }))); return () => jsubs.delete(f); }
+function pump() {
+  while (jobs.filter((j) => j.state === 'running' || j.state === 'paused').length < MAX_AT_ONCE) {
+    const j = jobs.find((x) => x.state === 'queued'); if (!j) break;
+    j.state = 'running'; jemit();
+    addVideo(j.file, (p) => { j.p = p; jemit(); }, j)
+      .then((v) => { j.state = 'done'; j.p = 1; j.title = v.series ? `${v.series}${v.season != null ? ` T${v.season}·E${v.episode}` : ''}` : v.title; j.file = null; setTimeout(() => { const i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1); jemit(); }, 6000); })
+      .catch((e) => { if (j.canceled) { const i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1); } else { j.state = 'error'; j.err = e.message; } j.file = null; })
+      .finally(() => { jemit(); pump(); });
+  }
+}
+export function enqueueUploads(files) {
+  for (const file of files) {
+    const j = { id: 'up-' + Math.random().toString(36).slice(2, 9), name: file.name, size: file.size, p: 0, state: 'queued', paused: false, canceled: false, file, resolve: null };
+    j.wait = () => new Promise((r) => { j.resolve = r; });
+    jobs.push(j);
+  }
+  jemit(); pump();
+}
+export function pauseUpload(id) { const j = jobs.find((x) => x.id === id); if (!j) return; if (j.state === 'queued') { j.state = 'held'; } else if (j.state === 'running') { j.paused = true; j.state = 'paused'; } jemit(); }
+export function resumeUpload(id) { const j = jobs.find((x) => x.id === id); if (!j) return; if (j.state === 'held') j.state = 'queued'; else if (j.state === 'paused') { j.paused = false; j.state = 'running'; j.resolve?.(); j.resolve = null; } jemit(); pump(); }
+export function cancelUpload(id) { const j = jobs.find((x) => x.id === id); if (!j) return; if (j.state === 'running' || j.state === 'paused') { j.canceled = true; j.paused = false; j.resolve?.(); } else { jobs.splice(jobs.indexOf(j), 1); } jemit(); }
+export function pauseAll(on) { jobs.forEach((j) => (on ? pauseUpload(j.id) : resumeUpload(j.id))); }
+
+// ——— asociar con la obra de la app: así la ficha, los estantes y el buscador saben que la tenés ———
+const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(the|el|la|los|las|le|les|a|an)\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+export async function findWorks(q, { year, type } = {}) {
+  const { search } = await import('./catalog.js');
+  const r = (await search(q).catch(() => [])).filter((x) => x.kind === 'work');
+  const nq = norm(q);
+  const score = (x) => (norm(x.title) === nq || norm(x.originalTitle) === nq ? 100 : norm(x.title).startsWith(nq) || nq.startsWith(norm(x.title)) ? 40 : 0)
+    + (year && x.year ? (Math.abs(x.year - year) <= 1 ? 60 : -40) : 0) + (type && x.type === type ? 30 : type ? -20 : 0) + (x.poster ? 5 : 0);
+  return r.map((x) => ({ x, s: score(x) })).sort((a, b) => b.s - a.s).map((o) => ({ ...o.x, _s: o.s }));
+}
+export async function linkToWork(meta, work = null) {
+  if (!work) {
+    const q = meta.series || meta.title; if (!q || q.length < 2) return null;
+    const l = await findWorks(q, { year: meta.series ? null : meta.year, type: meta.kind === 'serie' ? 'tv' : meta.kind === 'pelicula' ? 'movie' : null });
+    work = l[0] && l[0]._s >= 70 ? l[0] : null; if (!work) return null;
+  }
+  const w = { workId: work.id, workTitle: work.title, poster: work.poster || null, wdId: work.wdId || null, year: meta.series ? meta.year : (work.year || meta.year) };
+  // a todos los capítulos de la misma serie
+  const all = meta.kind === 'serie' ? (await listVideos()).filter((v) => v.kind === 'serie' && (v.series || v.title) === (meta.series || meta.title)) : [meta];
+  const kindOf = (v) => (work.type === 'tv' ? 'serie' : work.type === 'movie' && v.kind === 'corto' && !/corto|short/i.test(work.genres?.join?.(' ') || '') ? 'pelicula' : v.kind);
+  for (const v of all) await tx(META, 'readwrite', (s) => s.put({ ...v, ...w, kind: kindOf(v), title: v.kind === 'serie' || v.titleSet ? v.title : work.title, series: kindOf(v) === 'serie' ? (v.series || work.title) : null }));
+  emit(); return w;
+}
+export async function unlinkWork(id) { const v = await getVideo(id); if (!v) return; const { workId, workTitle, poster, wdId, ...rest } = v; await tx(META, 'readwrite', (s) => s.put(rest)); emit(); }
+/** Tus vídeos de una obra (por su id de la app o de Wikidata), en orden de capítulos */
+export async function videosForWork(w) {
+  const ids = new Set([w?.id, w?.wdId && 'wd-' + w.wdId].filter(Boolean));
+  const l = (await listVideos().catch(() => [])).filter((v) => ids.has(v.workId) || (v.wdId && ids.has('wd-' + v.wdId)));
+  return l.sort((a, b) => (a.season ?? 0) - (b.season ?? 0) || (a.episode ?? 0) - (b.episode ?? 0));
+}
+/** Ids de obras que tenés subidas (para marcar «Se ve aquí» en estantes y búsquedas) */
+export async function ownedIds() { const s = new Set(); (await listVideos().catch(() => [])).forEach((v) => { if (v.workId) s.add(v.workId); if (v.wdId) s.add('wd-' + v.wdId); }); return s; }
 
 /** Nueva portada: otro fotograma del vídeo (en el segundo t) o una imagen que elijas */
 export async function newCover(v, { t, image } = {}) {

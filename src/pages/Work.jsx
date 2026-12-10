@@ -1,13 +1,16 @@
 import { findDownload } from '../lib/offline.js';
 import { jfConfigured } from '../lib/jellyfin.js';
 import { Ico } from '../components/icons.jsx';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
+import { videosForWork, onVideoteca } from '../lib/videoteca.js';
+const VtPlayer = lazy(() => import('./Videoteca.jsx').then((m) => ({ default: m.VtPlayer })));
 import { getWork, wdExtras, freeMatches, seasonEpisodes, seasonsFor, saga, hasTmdb, providersFor, spanishIndex, wikiTitles, deepLinks } from '../lib/catalog.js';
 import { fallbackOverview, englishReviews } from '../lib/tmdb.js';
 import { toSpanish } from '../lib/subs.js';
 import { wikiPlot } from '../lib/wikidata.js';
 import { triviaFor, wdFacts, episodeArticle, wikiTrivia } from '../lib/trivia.js';
-import { useStore, toggleWatchlist, markWatched, rate, saveReview, addSource, removeSource, toggleInList, createList } from '../lib/store.js';
+import { useStore, toggleMyShelf, toggleWatchlist, markWatched, rate, saveReview, addSource, removeSource, toggleInList, createList } from '../lib/store.js';
 import { LegalLinks, Icon, Poster, PersonCard, Score, Stars, Loader, AllScores, useAsync, Row, Modal, toast, fmtMoney, fmtRuntime, Lazy } from '../components/ui.jsx';
 import { back, playPath, workPath, go, replace } from '../lib/router.js';
 import { roomPath, COUNTRIES, LANGUAGES, GENRES as G2 } from '../data/rooms.js';
@@ -53,6 +56,10 @@ function WorkView({ w }) {
   // la copia libre solo cuenta si se ve en español (hablada en español o con subtítulos en español)
   const esOk = useAsync(() => (w.free && w.iaId && w.lang !== 'es' ? spanishIndex().then((s) => s.has(w.iaId)) : Promise.resolve(true)), [w.id]);
   const canPlay = (w.free && esOk.data) || sources.length > 0;
+  // tu copia: lo que subiste a Mi videoteca asociado a esta obra
+  const [mine, setMine] = useState([]); const [vtPlay, setVtPlay] = useState(null);
+  useEffect(() => { const f = () => videosForWork({ id: w.id, wdId: w.wdId || x.wdId }).then(setMine).catch(() => {}); f(); return onVideoteca(f); }, [w.id, x.wdId]);
+  const mineNext = mine.find((v) => !(v.prog && v.prog.d && v.prog.t > v.prog.d - 60)) || mine[0];
   // en series manda quien la creó; la dirección de capítulos va aparte (p. ej. Merlina: creada por Gough y Millar, dirigida por Tim Burton)
   const pick = (k) => (w[k]?.length ? w[k] : x[k] || []);
   const creators = w.type === 'tv' ? pick('creators') : [];
@@ -94,13 +101,16 @@ function WorkView({ w }) {
               <div className="ws-mine"><small>TU NOTA</small><Stars value={entry.rating || 0} onChange={(v) => { rate(w, v); toast(v ? `Calificada con ${v / 2} ★` : 'Nota quitada', 'Star'); }} /></div>
             </div>
             <div className="work-actions">
-              {w.type === 'tv'
+              {mine.length > 0 && <button className="btn primary wa-play wa-mine" onClick={() => setVtPlay(mineNext)}><Ico name="Disc3" size={18} /> {mineNext.prog?.t > 30 ? 'Seguir viendo tu copia' : 'Ver tu copia'}{mineNext.season != null ? ` · T${mineNext.season} E${mineNext.episode}` : ''}</button>}
+              {vtPlay && createPortal(<Suspense fallback={null}><VtPlayer start={vtPlay} queue={mine} onClose={() => setVtPlay(null)} /></Suspense>, document.body)}
+              {mine.length > 0 ? null : w.type === 'tv'
                 ? <a className="btn primary wa-play" href={playPath(w.id, `?s=${entry.progress?.s || 1}&e=${entry.progress?.e || 1}`)}><Icon.play /> {entry.progress?.s ? `Continuar T${entry.progress.s} · E${entry.progress.e}` : 'Ver T1 · E1'}</a>
                 : <a className="btn primary wa-play" href={playPath(w.id)}><Icon.play /> {prog > 0.02 && prog < 0.95 ? 'Continuar' : canPlay || free.data?.length ? 'Reproducir' : 'Ver'}</a>}
               <div className="wa-grid">
                 <button className={'wa' + (entry.review?.text ? ' on' : '')} onClick={() => { setTab('reviews'); setTimeout(() => { document.querySelector('.my-review')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.querySelector('.my-review textarea')?.focus(); }, 150); }}><Ico name="PenLine" size={19} /><span>Opinar</span></button>
                 <button className={'wa' + (entry.watchlist ? ' on' : '')} onClick={() => { toggleWatchlist(w); toast(entry.watchlist ? 'Quitada de pendientes' : 'Añadida a pendientes', 'Ticket'); }}><Ico name={entry.watchlist ? 'Check' : 'Plus'} size={19} /><span>Pendiente</span></button>
                 <button className={'wa' + (entry.watched?.length ? ' on' : '')} onClick={() => { markWatched(w, !entry.watched?.length); toast(entry.watched?.length ? 'Marcada como no vista' : '¡Vista! Anotada en tu diario', 'CheckCircle2'); }}><Ico name="Eye" size={19} /><span>{entry.watched?.length > 1 ? `Vista ×${entry.watched.length}` : 'Vista'}</span></button>
+                <button className={'wa' + (entry.shelf ? ' on' : '')} onClick={() => { toggleMyShelf(w); toast(entry.shelf ? 'Sacada de tu sala' : 'Puesta en tu sala «Mi videoteca»', 'Disc3'); }} title="Ponela en tu propia sala del videoclub"><Ico name={entry.shelf ? 'Check' : 'Disc3'} size={19} /><span>Mi sala</span></button>
                 <button className="wa" onClick={() => setShowLists(true)}><Ico name="ListChecks" size={19} /><span>Listas</span></button>
                 <DvdButton w={w} />
                 {(w.videos?.length > 0 || x.videos?.length > 0) && <button className="wa" onClick={() => setTrailer((w.videos?.length ? w.videos : x.videos)[0])}><Ico name="Film" size={19} /><span>Tráiler</span></button>}
