@@ -1930,3 +1930,4 @@ button.vt-cover { padding: 0; border: 0; cursor: pointer; }
   .work-scores { align-items: center; }
   .sc-board, .work-scores .ws-mine { margin: 0 auto; }
 }
+.tape .meta .s-play { color: #34d399; font-weight: 800; }

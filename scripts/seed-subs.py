@@ -104,7 +104,8 @@ def safe(ia):
 
 if __name__ == '__main__':
     from concurrent.futures import ThreadPoolExecutor
-    chans = json.load(open(CH, encoding='utf8'))
+    # con una lista de identificadores solo se hacen esas obras (Pato TV ya no se toca: tiene canales en vivo)
+    chans = [] if len(sys.argv) > 1 else json.load(open(CH, encoding='utf8'))
     extra = [l.strip() for l in open(sys.argv[1], encoding='utf8') if l.strip()] if len(sys.argv) > 1 else []
     t0 = time.time()
     with ThreadPoolExecutor(6) as pool:
@@ -121,7 +122,7 @@ if __name__ == '__main__':
             print(f"Canal {ch['n']} {ch['name']}: {len(keep)} en español  ({int(time.time() - t0)} s)", flush=True)
             ch['items'] = keep
         chans = [c for c in chans if len(c['items']) >= 5]
-        json.dump(chans, open(CH, 'w', encoding='utf8'), ensure_ascii=False)
+        if chans: json.dump(chans, open(CH, 'w', encoding='utf8'), ensure_ascii=False)
         print(f'Pato TV: {len(chans)} canales en español', flush=True)
         n = 0
         for m in pool.map(safe, extra):

@@ -50,7 +50,9 @@ function WorkView({ w }) {
   const [plotOpen, setPlotOpen] = useState(false);
   const awards = x.awards || []; const noms = x.nominations || [];
   const prog = entry.progress?.d ? entry.progress.t / entry.progress.d : 0;
-  const canPlay = w.free || sources.length > 0;
+  // la copia libre solo cuenta si se ve en español (hablada en español o con subtítulos en español)
+  const esOk = useAsync(() => (w.free && w.iaId && w.lang !== 'es' ? spanishIndex().then((s) => s.has(w.iaId)) : Promise.resolve(true)), [w.id]);
+  const canPlay = (w.free && esOk.data) || sources.length > 0;
   // en series manda quien la creó; la dirección de capítulos va aparte (p. ej. Merlina: creada por Gough y Millar, dirigida por Tim Burton)
   const pick = (k) => (w[k]?.length ? w[k] : x[k] || []);
   const creators = w.type === 'tv' ? pick('creators') : [];

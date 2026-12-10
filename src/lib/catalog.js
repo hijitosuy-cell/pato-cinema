@@ -30,14 +30,14 @@ async function loadRoomRaw(kind, key, type = 'movie') {
   if (kind === 'free' && key === 'youtube') { const [a, b] = await Promise.all([ytAll(), watchAll()]); const seen = new Set(); return [...a, ...b].filter((x) => !x.short && !seen.has(x.id) && seen.add(x.id)).sort((x, y) => (y.links || 0) - (x.links || 0)); }
   if (kind === 'free' && key === 'cortos-autor') return (await watchAll()).filter((x) => x.short);
   if (kind === 'free' && /^d\d{4}$/.test(key)) {
-    const from = +key.slice(1); const [l, es] = await Promise.all([IA.iaList({ collection: 'feature_films OR silent_films OR comedy_films OR Film_Noir OR sci-fi_horror OR classic_cartoons', from, to: from + 9, rows: 480 }), spanishIndex()]);
-    return l.map((x) => (es.has(x.iaId) ? { ...x, es: true } : x)).sort((a, b) => (b.es ? 1 : 0) - (a.es ? 1 : 0));
+    const from = +key.slice(1);
+    return onlySpanish(await IA.iaList({ collection: 'feature_films OR silent_films OR comedy_films OR Film_Noir OR sci-fi_horror OR classic_cartoons', from, to: from + 9, rows: 480 }));
   }
   if (kind === 'free' && key === 'ia') return aiAll();
   if (kind === 'saga') return (await seed('saga', String(key).toLowerCase())) || [];
   if (kind === 'anim') { const a = findRoom('anim', key).def; if (a.alias) return loadRoomRaw(...a.alias); return (await seed(kind, key)) || WD.discoverWD('movie', a.f || {}, 240); }
-  if (kind === 'free' && key === 'docs') return IA.iaList({ collection: 'feature_films OR documentaries OR opensource_movies OR prelinger OR ephemera', q: 'subject:(documental OR documentary OR documentales OR documentaire)', rows: 480 });
-  if (kind === 'free' && key === 'mudo-comedia') return IA.iaList({ collection: 'feature_films OR silent_films OR comedy_films', q: 'title:(keaton OR "harold lloyd" OR chaplin OR "laurel and hardy" OR "laurel & hardy") OR subject:("buster keaton" OR "harold lloyd" OR "charlie chaplin" OR "laurel and hardy")', rows: 300 });
+  if (kind === 'free' && key === 'docs') return onlySpanish(await IA.iaList({ collection: 'feature_films OR documentaries OR opensource_movies OR prelinger OR ephemera', q: 'subject:(documental OR documentary OR documentales OR documentaire)', rows: 480 }));
+  if (kind === 'free' && key === 'mudo-comedia') return onlySpanish(await IA.iaList({ collection: 'feature_films OR silent_films OR comedy_films', q: 'title:(keaton OR "harold lloyd" OR chaplin OR "laurel and hardy" OR "laurel & hardy") OR subject:("buster keaton" OR "harold lloyd" OR "charlie chaplin" OR "laurel and hardy")', rows: 300 }));
   if (kind === 'free' && key === 'espanol') {
     // cine libre hablado en español (dominio público o licencia libre) + lo que se ve en español desde otras fuentes
     const [l, w] = await Promise.all([IA.iaList({ collection: 'feature_films OR silent_films OR comedy_films OR Film_Noir OR classic_tv OR short_films OR classic_cartoons OR animationandcartoons', q: 'language:(spa OR spanish OR Spanish)', rows: 1000 }), watchAll()]);
@@ -47,11 +47,8 @@ async function loadRoomRaw(kind, key, type = 'movie') {
     // primero las que ya tienen subtítulos en español
     // «cortos»: cortometrajes y dibujos animados clásicos de dominio público
     const collection = key === 'cortos' ? 'short_films OR classic_cartoons OR animationandcartoons' : key || 'feature_films';
-    const [l, es] = await Promise.all([IA.iaList({ collection, rows: 480 }), spanishIndex()]);
-    const m = l.map((x) => (es.has(x.iaId) ? { ...x, es: true } : x));
-    // solo lo que tiene subtítulos en español (salvo cortos y dibujos, que casi no tienen diálogo)
-    const withEs = m.filter((x) => x.es);
-    return key !== 'cortos' && withEs.length >= 24 ? withEs : m.sort((a, b) => (b.es ? 1 : 0) - (a.es ? 1 : 0));
+    // solo lo que se ve en español: hablado en español o con subtítulos en español
+    return onlySpanish(await IA.iaList({ collection, rows: 480 }));
   }
   if (kind === 'mine') {
     const lib = getState().library;
@@ -332,7 +329,7 @@ export async function freeMatches(work) {
   const titles = [work.originalTitle, work.title].filter(Boolean);
   const out = [];
   for (const t of [...new Set(titles)]) { (await IA.iaFind(t, work.year).catch(() => [])).forEach((x) => out.find((o) => o.id === x.id) || out.push(x)); if (out.length) break; }
-  return out.slice(0, 5);
+  return (await onlySpanish(out)).slice(0, 5);
 }
 
 export { IA, TM, WD, COUNTRIES, AWARDS };
@@ -348,6 +345,11 @@ async function esSummaryForTvm(tvmId) {
 }
 
 let _esIdx;
+/** Cine libre: solo lo que se ve en español (hablado en español o con subtítulos en español) */
+export async function onlySpanish(l) {
+  const es = await spanishIndex();
+  return l.map((x) => (es.has(x.iaId) || x.lang === 'es' ? { ...x, es: true } : x)).filter((x) => x.es);
+}
 export function spanishIndex() { return (_esIdx ||= fetch('seed/subs/index.json').then((r) => (r.ok ? r.json() : [])).then((l) => new Set(l)).catch(() => new Set())); }
 
 /** En qué plataformas está (Netflix, Disney+, Prime…) en tu país: necesita la clave gratis de TMDB */
@@ -493,7 +495,7 @@ let _yt, _wa;
 let _play;
 /** Ids de todo lo que se puede ver dentro de la app (YouTube oficial, Commons, NFB, Vimeo, IA…) */
 export function playableIds() {
-  return (_play ||= Promise.all([ytAll(), watchAll(), aiAll()]).then((ls) => { const s = new Set(); ls.flat().forEach((x) => { s.add(x.id); if (x.wdId) s.add('wd-' + x.wdId); }); return s; }).catch(() => new Set()));
+  return (_play ||= Promise.all([ytAll(), watchAll(), aiAll(), spanishIndex()]).then(([a, b, c, es]) => { const s = new Set(); [a, b, c].flat().forEach((x) => { s.add(x.id); if (x.wdId) s.add('wd-' + x.wdId); }); es.forEach((i) => s.add('ia:' + i)); return s; }).catch(() => new Set()));
 }
 export function ytAll() { return (_yt ||= fetch('seed/youtube.json').then((r) => (r.ok ? r.json() : [])).catch(() => [])); }
 export function aiAll() { return (_ai ||= fetch('seed/ai.json').then((r) => (r.ok ? r.json() : [])).catch(() => [])); }
@@ -598,7 +600,7 @@ export function scoreSummary(m) {
   if (!all.length) return null;
   const real = all.filter((x) => x.src !== 'Rotten Tomatoes');
   const pts = real.length ? Math.round(real.reduce((a, b) => a + b.v, 0) / real.length) / 10 : null;
-  return { all, raw: m, pts, rt: pts == null ? m['Rotten Tomatoes'] : null, tags: (real.length ? real : all).map((x) => x.src) };
+  return { all, raw: m, pts, rt: pts == null ? m['Rotten Tomatoes'] : null, tags: (real.length ? real : all).map((x) => x.src), label: pts != null ? `promedio de ${real.length} ${real.length === 1 ? 'sitio' : 'sitios'}` : 'según la crítica' };
 }
 /** Puntajes de una obra de Wikidata (o null si nadie la puntuó) */
 export function wdScore(id) {

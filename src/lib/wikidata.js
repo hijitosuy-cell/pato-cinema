@@ -96,7 +96,8 @@ export async function fillPosters(items) {
     for (let j = 0; j < es.length; j += 50) {
       const part = es.slice(j, j + 50);
       const map = await pageImages('es', part.map((x) => x.esTitle), 400).catch(() => ({}));
-      part.forEach((x) => { if (map[x.esTitle]) x.poster = map[x.esTitle]; });
+      // del artículo en español solo si la imagen es un afiche (no logos, fotos de cines, retratos…)
+      part.forEach((x) => { const u = map[x.esTitle]; if (u && /poster|affiche|cartel|afiche|cartaz|locandina|plakat|cover/i.test(decodeURIComponent(u)) && !/logo|\.svg|cin[eé]ma_|theat|portrait|retrato/i.test(decodeURIComponent(u))) x.poster = u; });
     }
   }
   return items;

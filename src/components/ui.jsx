@@ -90,7 +90,7 @@ export function Poster({ item, big, className = '', style }) {
 
 const PLAY = { set: new Set(), subs: new Set() };
 import('../lib/catalog.js').then((m) => m.playableIds()).then((s) => { PLAY.set = s; PLAY.subs.forEach((f) => f()); }).catch(() => {});
-const usePlayable = (item) => useSyncExternalStore((f) => { PLAY.subs.add(f); return () => PLAY.subs.delete(f); }, () => !!(item.free || item.iaId || item.yt?.length || item.watch?.length || PLAY.set.has(item.id) || (item.wdId && PLAY.set.has('wd-' + item.wdId))));
+const usePlayable = (item) => useSyncExternalStore((f) => { PLAY.subs.add(f); return () => PLAY.subs.delete(f); }, () => !!((item.iaId && (item.es || item.lang === 'es' || PLAY.set.has('ia:' + item.iaId))) || (item.free && !item.iaId) || item.yt?.length || item.watch?.length || PLAY.set.has(item.id) || (item.wdId && PLAY.set.has('wd-' + item.wdId))));
 
 export function Tape({ item, sub, href }) {
   const canPlay = usePlayable(item);
@@ -111,7 +111,7 @@ export function Tape({ item, sub, href }) {
       </div>
       <div className="meta">
         <div className="t">{item.title}</div>
-        <div className="s">{sub ?? [item.year, item.type === 'tv' ? 'Serie' : null, item.job].filter(Boolean).join(' · ')}</div>
+        <div className="s">{canPlay && <b className="s-play">▶ Se ve aquí · </b>}{sub ?? [item.year, item.type === 'tv' ? 'Serie' : null, item.job].filter(Boolean).join(' · ')}</div>
       </div>
     </a>
   );
@@ -276,8 +276,8 @@ export function ScoreBadge({ item }) {
   const isPts = sc.pts != null; const v10 = isPts ? sc.pts : sc.rt / 10;
   const tag = sc.tags.slice(0, 2).map((t) => short[t] || t).join('·');
   return (
-    <span className={'score-badge ' + (v10 >= 7.5 ? 'hi' : v10 >= 6 ? 'mid' : 'lo')} title={sc.all.map((x) => `${x.src}: ${x.txt}${x.src === 'Rotten Tomatoes' ? ' de críticas a favor' : ''}`).join(' · ')}>
-      <i>{tag}</i>{isPts ? sc.pts.toFixed(1).replace('.', ',') : `${Math.round(sc.rt)}%`}
+    <span className={'score-badge ' + (v10 >= 7.5 ? 'hi' : v10 >= 6 ? 'mid' : 'lo')} title={'Puntos del 1 al 10 · ' + sc.all.map((x) => `${x.src}: ${(x.v / 10).toFixed(1).replace('.', ',')}`).join(' · ')}>
+      <i>{tag}</i>{v10.toFixed(1).replace('.', ',')}
     </span>
   );
 }
@@ -287,19 +287,20 @@ const SC_MAX = { IMDb: '/10', Metacritic: '/100', 'Rotten Tomatoes': '', Letterb
 export function AllScores({ item, votes }) {
   const sc = useScores(item);
   if (!sc) return null;
-  const c = sc.pts == null ? '#9aa' : sc.pts >= 7.5 ? '#34d399' : sc.pts >= 6 ? '#ffb627' : '#ff5c7a';
+  const pts = sc.pts ?? sc.rt / 10;
+  const c = pts >= 7.5 ? '#34d399' : pts >= 6 ? '#ffb627' : '#ff5c7a';
   return (
     <div className="sc-board">
-      {sc.pts != null && (
-        <div className="sc-main" style={{ '--c': c, '--p': sc.pts * 10 }}>
-          <span className="sc-ring"><b>{sc.pts.toFixed(1).replace('.', ',')}</b></span>
-          <span className="sc-main-t"><b>Puntos</b><small>promedio de {sc.tags.length} {sc.tags.length === 1 ? 'sitio' : 'sitios'}</small></span>
+      {(
+        <div className="sc-main" style={{ '--c': c, '--p': pts * 10 }}>
+          <span className="sc-ring"><b>{pts.toFixed(1).replace('.', ',')}</b></span>
+          <span className="sc-main-t"><b>Puntos</b><small>del 1 al 10 · {sc.label}</small></span>
         </div>
       )}
       <div className="sc-sites">
         {sc.all.map((s) => (
-          <div key={s.src} className="sc-site" title={s.src === 'Rotten Tomatoes' ? 'Porcentaje de críticos a los que les gustó' : undefined}>
-            <b>{s.txt}<small>{SC_MAX[s.src] || ''}</small></b>
+          <div key={s.src} className="sc-site" title={`En ${s.src}: ${s.txt}${SC_MAX[s.src] || (s.src === 'Rotten Tomatoes' ? '% de críticos a favor' : '')}`}>
+            <b>{(s.v / 10).toFixed(1).replace('.', ',')}<small>/10</small></b>
             <span>{s.src}{s.src === 'TMDB' && votes ? ` · ${votes.toLocaleString('es')}` : ''}</span>
           </div>
         ))}
