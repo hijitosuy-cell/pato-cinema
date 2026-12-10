@@ -56,7 +56,7 @@ export default function Videoteca() {
             <label className="btn primary"><Ico name="Upload" size={18} /> Subir vídeos<input type="file" accept="video/*,.mkv,.m4v,.mov" multiple hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} /></label>
             <span className="vt-tip"><Ico name="Info" size={14} /> En la PC también podés arrastrar los archivos acá. Las series se ordenan solas si el archivo se llama, por ejemplo, «Serie S01E02».</span>
           </div>
-          {space?.quota > 0 && <div className="vt-space"><div className="vt-bar"><i style={{ width: `${Math.min(100, (space.used / space.quota) * 100)}%` }} /></div><small>Usás {fmtSize(space.used)} · quedan {fmtSize(Math.max(0, space.quota - space.used))} libres en este dispositivo</small></div>}
+          {space?.quota > 0 && <div className="vt-space"><div className="vt-bar"><i style={{ width: `${Math.min(100, (space.used / space.quota) * 100)}%` }} /></div><small>Lugar libre para tus vídeos: <b>{fmtSize(Math.max(0, space.quota - space.used))}</b> · ocupados {fmtSize(space.used)}</small></div>}
         </div>
       </section>
 
