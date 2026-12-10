@@ -38,6 +38,23 @@ const LIVE = [
   {"key": "vivo-latnot", "cat": "Noticias y canales públicos", "name": "Latina Noticias (Perú)", "es": "audio", "title": "Latina Noticias las 24 horas", "url": "https://dai.google.com/linear/hls/event/oYQGDqEGTmGdHE_fz9oLlg/master.m3u8"},
   {"key": "vivo-telesur", "cat": "Noticias y canales públicos", "name": "teleSUR", "es": "audio", "title": "teleSUR: noticias de América Latina", "url": "https://mblenmain01.telesur.ultrabase.net/mblivev3/480p/playlist.m3u8"},
   {"key": "vivo-a24py", "cat": "Noticias y canales públicos", "name": "A24 (Paraguay)", "es": "audio", "title": "A24 Paraguay: noticias", "url": "https://a24-live.argosworkspace.com/a24/index.m3u8"},
+  // más señales oficiales (canales gratis con publicidad de las propias cadenas y canales públicos)
+  {"key": "vivo-metvtoons", "cat": "Infantil", "name": "MeTV Toons · dibujos clásicos en inglés", "es": "en", "title": "MeTV Toons: Looney Tunes, Popeye, Los Picapiedra y dibujos clásicos", "url": "https://sr-live-weigel1.akamaized.net/out/v1/0d1dbf29e64e47bc991796cc24fbeb97/index_2.m3u8"},
+  {"key": "vivo-mrbean", "cat": "Infantil", "name": "Mr. Bean animado", "es": "mute", "title": "Mr. Bean, la serie animada, todo el día", "url": "https://d2t1w90tnft92.cloudfront.net/Mr_Bean_Animated.m3u8"},
+  {"key": "vivo-amc", "cat": "Cine", "name": "AMC en Español", "es": "audio", "title": "AMC en Español: películas y series dobladas", "url": "https://amc-amcespanol-1-us.plex.wurl.tv/playlist.m3u8"},
+  {"key": "vivo-canela", "cat": "Cine", "name": "Canela TV", "es": "audio", "title": "Canela TV: películas, series y novelas en español", "url": "https://d3cx6yargdnl7q.cloudfront.net/canelatv.m3u8"},
+  {"key": "vivo-rcnmas", "cat": "Series y clásicos", "name": "RCN Más (Colombia)", "es": "audio", "title": "RCN Más: novelas y series clásicas de Colombia", "url": "https://rcntv-rcnmas-1-us.roku.wurl.tv/3000.m3u8"},
+  {"key": "vivo-estrella", "cat": "Series y clásicos", "name": "Estrella TV", "es": "audio", "title": "Estrella TV: entretenimiento en español", "url": "https://d1accqs1infy2u.cloudfront.net/EstrellaTV.m3u8"},
+  {"key": "vivo-imagen", "cat": "Series y clásicos", "name": "Imagen TV (México)", "es": "audio", "title": "Imagen Televisión: programas y series de México", "url": "https://igd-it-runtime.otteravision.com/igd/it/it.m3u8"},
+  {"key": "vivo-argentinisima", "cat": "Cultura y documentales", "name": "Argentinísima Satelital", "es": "audio", "title": "Argentinísima: folclore y tradiciones argentinas", "url": "https://stream1.sersat.com/hls/argentinisima.m3u8"},
+  {"key": "vivo-ilce", "cat": "Cultura y documentales", "name": "Canal 15 Summa Saberes (México)", "es": "audio", "title": "Summa Saberes: cultura y educación", "url": "https://live-ilce.ovp-vivaro.digital/ovp-origin-abr/ngrp:6359ef999f3fb_all/playlist.m3u8"},
+  {"key": "vivo-bein", "cat": "Deportes", "name": "beIN Sports Xtra en Español", "es": "audio", "title": "beIN Sports Xtra: deportes en español", "url": "https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8"},
+  {"key": "vivo-cnn", "cat": "Noticias y canales públicos", "name": "CNN en Español", "es": "audio", "title": "CNN en Español: noticias", "url": "https://amg00803-cnnfast-amg00803c3-lg-es-5477.playouts.now.amagi.tv/playlist.m3u8"},
+  {"key": "vivo-euronews", "cat": "Noticias y canales públicos", "name": "Euronews en español", "es": "audio", "title": "Euronews: noticias de Europa y el mundo", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-es/25053/index.m3u8"},
+  {"key": "vivo-telemax", "cat": "Noticias y canales públicos", "name": "Telemax (Argentina)", "es": "audio", "title": "Telemax: programación general", "url": "https://stream-gtlc.telecentro.net.ar/hls/telemaxhls/main.m3u8"},
+  {"key": "vivo-canalsur", "cat": "Noticias y canales públicos", "name": "Canal Sur Andalucía", "es": "audio", "title": "Canal Sur: la televisión pública de Andalucía", "url": "https://dfk2a268yviz9.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-ddiii1m6jt6of/CanalSurAndaluciaES.m3u8"},
+  {"key": "vivo-extremadura", "cat": "Noticias y canales públicos", "name": "Canal Extremadura", "es": "audio", "title": "Canal Extremadura: televisión pública", "url": "https://d2ymuyhevki1a1.cloudfront.net/wct-ddd2992e-86fc-4611-a491-7f392259e9ba/continuous/9be76611-d2cd-474d-bf19-ef702ba31b02/index.m3u8"},
+  {"key": "vivo-etb2", "cat": "Noticias y canales públicos", "name": "ETB 2 (País Vasco)", "es": "audio", "title": "ETB 2: la televisión pública vasca en castellano", "url": "https://cdn1.etbon.eus/etb2/index.m3u8"},
 ];
 const F = 'public/seed/tv/channels.json';
 const ch = JSON.parse(fs.readFileSync(F, 'utf8')).filter((c) => !c.live);

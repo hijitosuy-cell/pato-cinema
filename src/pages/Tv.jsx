@@ -29,6 +29,7 @@ function onAir(ch, now = Date.now()) {
 
 // Guía al estilo de las teles gratis en línea: categorías, imagen de cada canal, línea de tiempo y raya de «ahora»
 const CATS = [
+  ['Fiestas', (c) => !!c.months],
   ['Dibujos y series', (c) => !c.live && c.ads && c.es === 'audio'],
   ['Infantil', (c) => c.kids || c.cat === 'Infantil'],
   ['Cine en español', (c) => !c.live && c.es === 'audio'],
