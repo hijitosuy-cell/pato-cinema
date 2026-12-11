@@ -342,7 +342,7 @@ function TvSet({ channels }) {
     return () => { clearTimeout(t); removeEventListener('resize', medir); };
   }, [remoteOpen]);
   const [dock, setDock] = useState(false);
-  const [fs, setFs] = useState(false); const [pf, setPf] = useState(false);
+  const [fs, setFs] = useState(false); const [pf, setPf] = useState(false); const toque = useRef(null);
   const [digits, setDigits] = useState('');
   const [cc, setCc] = useState(() => { try { return localStorage.getItem('patotv:cc') !== '0'; } catch { return true; } });
   const [sub, setSub] = useState(null); // { url, label }
@@ -350,7 +350,7 @@ function TvSet({ channels }) {
   const [, tick] = useState(0);
   const vref = useRef(); const swipe = useRef(null); const screenRef = useRef(); const crtRef = useRef(); const noiseRef = useRef(); const osdT = useRef(); const digT = useRef();
 
-  const showOsd = () => { setOsd(true); clearTimeout(osdT.current); osdT.current = setTimeout(() => setOsd(false), 3500); };
+  const showOsd = () => { setOsd(true); clearTimeout(osdT.current); osdT.current = setTimeout(() => setOsd(false), document.documentElement.classList.contains('pf-on') ? 6000 : 3500); };
   const autoMuted = useRef(false);
   const tune = useCallback((k) => { const n = (k + channels.length) % channels.length; if (autoMuted.current) { autoMuted.current = false; setMuted(false); setNeedTap(false); } setKey(channels[n].key); try { localStorage.setItem('patotv:canal', channels[n].key); } catch {} }, [channels]);
   const tuneNum = (num) => { const j = channels.findIndex((c) => c.n === num); if (j >= 0) tune(j); else toast(`El canal ${num} no existe`, 'Tv'); };
@@ -590,7 +590,7 @@ function TvSet({ channels }) {
     if (document.fullscreenElement) { const was = fs; await document.exitFullscreen?.().catch(() => {}); if (was === mode || typeof mode !== 'string') return; }
     if (typeof mode !== 'string') mode = 'screen';
     const el = mode === 'tv' ? crtRef.current : screenRef.current;
-    if (el?.requestFullscreen) { try { await el.requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(() => {}); return; } catch {} }
+    if (!IOS && el?.requestFullscreen) { try { await el.requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(() => {}); return; } catch {} }
     // iPhone: no tiene pantalla completa para esto, así que la tele ocupa toda la pantalla (acostada, si el teléfono está parado)
     setPf(true); setFs('screen'); showOsd();
   };
@@ -625,7 +625,13 @@ function TvSet({ channels }) {
           <div className="crt" ref={crtRef}>
             <div className="crt-body">
               <span className="crt-antenna l" /><span className="crt-antenna r" />
-              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (pf ? ' pf' + (osd || (yt?.tw) ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '')} ref={screenRef} onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}
+              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (pf ? ' pf' + (osd || yt?.tw || ytWait ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '')} ref={screenRef}
+                onTouchStart={(e) => { const t = e.touches[0]; toque.current = { x: t.clientX, y: t.clientY }; }}
+                onTouchEnd={(e) => { const a = toque.current, t = e.changedTouches[0]; toque.current = null; if (!pf || !a || dock || e.target.closest('.dock, .crt-fsbar')) return;
+                  // deslizar el dedo a lo ancho de la imagen cambia de canal (parado, la imagen está girada)
+                  const parado = innerHeight > innerWidth, d = parado ? t.clientY - a.y : t.clientX - a.x, o = parado ? t.clientX - a.x : t.clientY - a.y;
+                  if (Math.abs(d) > 60 && Math.abs(d) > Math.abs(o) * 1.5) { tune(ci + (d < 0 ? 1 : -1)); showOsd(); } }}
+                onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}
                 onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
                 onTouchEnd={(e) => { const s0 = swipe.current; if (!s0) return; const t = e.changedTouches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; swipe.current = null; if (Math.max(Math.abs(dx), Math.abs(dy)) > 50) tune(ci + ((Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0) ? 1 : -1)); }}>
                 {yt?.tw && <iframe key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}

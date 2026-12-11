@@ -2421,3 +2421,11 @@ html.pf-on :is(.ptv-set, .crt, .crt-body):not(#x) { position: static !important;
 .tel-h .side-arrow.r { right: calc(14px + env(safe-area-inset-right, 0px) * .8); }
 /* los botones de la ficha, siempre en una sola fila */
 @media (min-width: 821px) { .work-actions .wa-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 92px); } .work-actions .wa-play { min-width: 180px; } .work-actions .wa-grid { min-width: 0; } }
+
+/* en los directos el video se queda con los toques: los controles quedan siempre a la vista */
+.crt-screen.pf.ytwait .crt-fsbar { opacity: .7; bottom: auto; top: 10px; }
+/* guía de canales en pantalla completa del celular: entera, con su botón de cerrar */
+.crt-screen.pf .dock-head { flex-wrap: nowrap; } .crt-screen.pf .dock-head > b { flex: none; } .crt-screen.pf .dock-cats { order: 0; flex: 1 1 0; min-width: 0; }
+.crt-screen.pf .dock-row { display: flex; grid-template-rows: none; } .crt-screen.pf .dock-card { flex: 0 0 150px; width: 150px; }
+.crt-screen.pf .dock-sheet { max-height: 100%; }
+.crt-screen.pf .crt-fsbar.crt-fsbar { z-index: 25; }
