@@ -205,7 +205,7 @@ function MandoQR({ id, onClose }) {
   return createPortal(<div className="mando-qr" onClick={onClose}><div onClick={(e) => e.stopPropagation()}>
     <button className="cerrar" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
     <div className="mando-qr-code" dangerouslySetInnerHTML={{ __html: svg }} />
-    <div><h2>Control con el celular</h2><p>Escaneá el código con la cámara del celular. También podés abrir Pato TV en el celular, ir a <b>Control</b> y escribir:</p><code>{id === '…' ? '· · ·' : id.toUpperCase()}</code><small>El código queda guardado: la próxima vez el celular se conecta solo.</small></div>
+    <div><h2>Control con el celular</h2><p>Escaneá el código con la cámara del celular. También podés abrir Pato TV en el celular, tocar el botón <b>Control</b> y escribir:</p><code>{id === '…' ? '· · ·' : id.toUpperCase()}</code><small>El código queda guardado: la próxima vez el celular se conecta solo.</small></div>
   </div></div>, document.body);
 }
 function ChLogo({ c, air }) {
@@ -838,7 +838,8 @@ function TvSet({ channels, onVivo }) {
               <button onClick={() => volBy(0.1)} aria-label="Subir volumen"><Ico name="Plus" size={16} /></button>
             </div>
             <button className={'rk wide' + (dock ? ' on' : '')} onClick={() => setDock((d) => !d)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
-            {!cel && <button className="rk" onClick={() => abrirMando(true)} aria-label="Usar el celular como control" title="Control con el celular"><Ico name="Smartphone" size={18} /></button>}
+            {cel ? <button className="rk rk-ctl" onClick={() => { location.hash = '#/mando'; }} aria-label="Usar este celular como control de la tele" title="Control"><Ico name="Smartphone" size={18} /><small>Control</small></button>
+              : <button className="rk" onClick={() => abrirMando(true)} aria-label="Usar el celular como control" title="Control con el celular"><Ico name="Smartphone" size={18} /></button>}
             <button className="rk" onClick={() => setRemoteOpen((v) => !v)} aria-label="Abrir el mando a distancia" title="Mando"><Ico name="LayoutGrid" size={18} /></button>
             <button className="rk" onClick={() => full('tv')} aria-label="Pantalla completa con el marco de la tele" title="Pantalla completa con la tele"><Ico name="Tv" size={18} /></button>
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>

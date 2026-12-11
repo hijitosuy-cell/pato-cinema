@@ -2636,4 +2636,13 @@ body:has(.mando) .pa-fab, body:has(.mando) .pa-sheet { display: none !important;
 .ptv-vol .m i { position: absolute; left: 7px; right: 7px; bottom: 6px; height: 3px; border-radius: 2px; background: rgba(0,0,0,.35); overflow: hidden; }
 .ptv-vol .m i::after { content: ''; position: absolute; inset: 0; width: calc(var(--v) * 100%); background: #fff; border-radius: inherit; transition: width .2s; }
 .ptv-vol.mudo { background: linear-gradient(#55555f, #33333b); box-shadow: 0 3px 0 #16161a, 0 6px 12px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.18); }
-@media (max-width: 640px) { .ptv-vol { order: 2; flex: 2.2 1 0; min-width: 118px; height: 42px; } .ptv-vol button { flex: 1 1 0; width: auto; min-width: 0; } .ptv-vol .m { flex: 1.2 1 0; } }
+@media (max-width: 640px) { .ptv-vol { order: 2; flex: 1.9 1 0; min-width: 0; height: 42px; } .ptv-vol button { flex: 1 1 0; width: auto; min-width: 0; } .ptv-vol .m { flex: 1.2 1 0; } }
+.ptv-quick .rk-ctl { flex-direction: column; gap: 1px; } .ptv-quick .rk-ctl small { display: block; font-size: 10px; letter-spacing: 0; opacity: 1; font-weight: 700; }
+/* celular: 6 columnas para que el volumen (doble) y Control entren en la segunda fila sin dejar un botón suelto abajo */
+@media (max-width: 640px) {
+  .ptv-quick.ptv-quick { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+  .ptv-quick.ptv-quick > .ptv-qch { grid-column: 2 / 6; }
+  .ptv-quick.ptv-quick > .rk:nth-of-type(2) { grid-column: 6; }
+  .ptv-quick.ptv-quick > .ptv-vol { grid-column: span 2; height: 52px; }
+  .ptv-quick.ptv-quick > .rk.wide small, .ptv-quick .rk-ctl small { font-size: 9.5px; }
+}
