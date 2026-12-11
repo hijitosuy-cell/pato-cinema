@@ -2419,3 +2419,5 @@ html.pf-on :is(.ptv-set, .crt, .crt-body):not(#x) { position: static !important;
 .tel-h .ptv, .tel-h .main { padding-right: calc(24px + env(safe-area-inset-right, 0px) * .8); }
 .tel-h .pa-fab { right: calc(16px + env(safe-area-inset-right, 0px) * .8); }
 .tel-h .side-arrow.r { right: calc(14px + env(safe-area-inset-right, 0px) * .8); }
+/* los botones de la ficha, siempre en una sola fila */
+@media (min-width: 821px) { .work-actions .wa-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 92px); } .work-actions .wa-play { min-width: 180px; } .work-actions .wa-grid { min-width: 0; } }
