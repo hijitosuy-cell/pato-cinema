@@ -12,8 +12,11 @@ const PAIS = ['uruguay', 'argentin|neuqu|fueguin', 'paraguay', 'chile', 'per[uú
 const porPais = (l) => l.map((c) => [(PAIS.findIndex((r) => r.test(c.name)) + 100) % 100, c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 export function numerar(list, catOf) {
   const by = new Map(); list.forEach((c) => { const g = catOf(c); if (!by.has(g)) by.set(g, []); by.get(g).push(c); });
-  const out = []; for (const g of [...by.keys()].sort((a, b) => pos(a) - pos(b))) for (const c of g === 'Canales de América' ? porPais(by.get(g)) : by.get(g)) out.push({ ...c, g, n: out.length + 1 });
-  return out;
+  const out = []; for (const g of [...by.keys()].sort((a, b) => pos(a) - pos(b))) for (const c of g === 'Canales de América' ? porPais(by.get(g)) : by.get(g)) out.push({ ...c, g });
+  // Mi videoteca (lo que subiste vos) va siempre en el canal 10, fácil de recordar
+  const i = out.findIndex((c) => c.key === 'mi-videoteca');
+  if (i >= 0) out.splice(Math.min(9, out.length - 1), 0, ...out.splice(i, 1));
+  return out.map((c, j) => ({ ...c, n: j + 1 }));
 }
 // desfase de la programación de cada canal: depende del canal, no del número
 export const desfase = (c) => { let h = 7; for (const x of c.key) h = (h * 31 + x.charCodeAt(0)) % 1e6; return h; };
