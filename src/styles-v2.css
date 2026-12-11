@@ -2385,3 +2385,37 @@ html.pf-on :is(.ptv-set, .crt, .crt-body):not(#x) { position: static !important;
 .crt-screen.pf.barra .crt-fsbar { opacity: .95; pointer-events: auto; }
 .crt-screen.pf.is-tw .crt-fsbar { opacity: .6; bottom: auto; top: 10px; }
 .crt-screen.pf .crt-fsbar span { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ——— Celular acostado: como en la computadora ——— */
+.tel-h .rail.rail { padding: 8px 8px 8px calc(8px + env(safe-area-inset-left) * .5); width: calc(var(--rail) + env(safe-area-inset-left) * .5); gap: 2px; justify-content: center; }
+.tel-h { --rail: 92px; }
+.tel-h .rail.rail .logo { width: 44px; height: 44px; margin: 0 0 6px; }
+.tel-h .rail .navbtn { padding: 8px 2px; font-size: 13px; }
+.tel-h .ptv { padding-top: 8px; }
+.tel-h .ptv-top { position: absolute; z-index: 4; top: 10px; right: 16px; left: auto; padding: 0; } .tel-h .ptv-top > :not(.ptv-clock) { display: none; } .tel-h .ptv-clock { display: none; }
+.tel-h .ptv-main { margin-top: 0; max-width: none; gap: 20px; grid-template-columns: minmax(0, 1fr) 300px; align-items: center; min-height: calc(100dvh - 16px); }
+.tel-h .ptv-set { padding-top: 0; }
+.tel-h .crt-antenna, .tel-h .crt-feet, .tel-h .ptv-console { display: none; }
+.tel-h .ptv-set .crt { max-width: min(100%, calc((100dvh - 96px) * 1.58)); }
+.tel-h .ptv-quick { display: flex; margin-top: 10px; padding: 6px 8px; max-width: 620px; }
+.tel-h .ptv-side { max-height: calc(100dvh - 16px); gap: 8px; top: 8px; }
+.tel-h .ptv-now { flex: none; padding: 10px 14px; } .tel-h .ptv-now :is(.ptv-desc, .faint, .ptv-ads, .ptv-ccmsg, .btn) { display: none; }
+.tel-h .ptv-now b { font-size: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tel-h .ptv-quick { flex-wrap: nowrap; } .tel-h .ptv-quick :is([aria-label="Abrir el mando a distancia"], [aria-label="Subtítulos en español"], [aria-label="Pantalla completa con el marco de la tele"]) { display: none; }
+.tel-h .ptv-quick .rk { height: 40px; } .tel-h .ptv-quick .rk.gold { flex: 0 0 52px; }
+.tel-h .remote { padding: 12px 16px 10px; gap: 8px; width: 210px; align-self: center; } .tel-h .remote .rm-ir, .tel-h .remote .rm-logo, .tel-h .remote .rm-looks ~ .rm-looks { display: none; }
+.tel-h .remote .rm-pad { gap: 6px 10px; } .tel-h .remote .rk.num { width: 40px; height: 34px; border-radius: 12px; }
+.tel-h .remote .rocker button { height: 30px; padding: 0; } .tel-h .remote .rocker { padding: 2px 0; }
+.tel-h .ptv-guide { margin-top: 14px; }
+/* los botones de abajo de la tele: siempre en una fila prolija, ninguno solo */
+@media (min-width: 641px) {
+  .ptv-quick { flex-wrap: nowrap !important; max-width: 680px; gap: 7px; }
+  .ptv-quick .rk, .ptv-quick > .rk:nth-of-type(1), .ptv-quick > .rk:nth-of-type(2) { flex: 0 1 46px; min-width: 34px; } .ptv-quick .rk.wide { flex: 0 0 auto; }
+  .ptv-quick .ptv-qch { flex: 1 1 60px; min-width: 0; overflow: hidden; } .ptv-quick .ptv-qch small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* la muesca del iPhone acostado no tapa nada */
+.tel-h { --rail: calc(92px + env(safe-area-inset-left, 0px) * .8); }
+.tel-h .rail.rail { width: var(--rail); padding-left: calc(8px + env(safe-area-inset-left, 0px) * .8); }
+.tel-h .ptv, .tel-h .main { padding-right: calc(24px + env(safe-area-inset-right, 0px) * .8); }
+.tel-h .pa-fab { right: calc(16px + env(safe-area-inset-right, 0px) * .8); }
+.tel-h .side-arrow.r { right: calc(14px + env(safe-area-inset-right, 0px) * .8); }

@@ -18,6 +18,20 @@ startFit(); startArrows(); loadSagas();
 // Si se publicó una versión nueva mientras la app estaba abierta, recargar en vez de mostrar un error
 addEventListener('vite:preloadError', (e) => { e.preventDefault?.(); try { if (sessionStorage.getItem('pc:reloaded') !== location.hash) { sessionStorage.setItem('pc:reloaded', location.hash); location.reload(); } } catch { location.reload(); } });
 
+// Celular acostado: se ve como en la computadora (menú al costado, tele y mando lado a lado), a escala
+{
+  const meta = document.querySelector('meta[name="viewport"]'), normal = meta?.content;
+  const acostado = matchMedia('(orientation: landscape)');
+  const aplicar = () => {
+    const prueba = /[?&]acostado=1/.test(location.search);
+    const cel = prueba || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 500);
+    const h = cel && (prueba || acostado.matches);
+    document.documentElement.classList.toggle('tel-h', h);
+    if (meta) meta.content = h && !prueba ? 'width=1100, viewport-fit=cover' : normal;
+    setTimeout(() => dispatchEvent(new Event('resize')), 250);
+  };
+  aplicar(); acostado.addEventListener('change', aplicar); addEventListener('orientationchange', () => setTimeout(aplicar, 120));
+}
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
