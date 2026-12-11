@@ -2481,17 +2481,40 @@ html.can-on, html.can-on body { overflow: hidden; } html.can-on .tabbar, html.ca
 .crt-screen.pf .crt-lado svg { opacity: 0; width: 58px; height: 58px; padding: 10px; border-radius: 50%; background: rgba(0,0,0,.6); transition: opacity .2s; }
 .crt-screen.pf .crt-lado.ve svg { opacity: .9; } .crt-screen.pf .crt-lado:active { background: linear-gradient(90deg, rgba(255,182,39,.35), transparent); } .crt-screen.pf .crt-lado.r:active { background: linear-gradient(-90deg, rgba(255,182,39,.35), transparent); } .crt-screen.pf .crt-lado:active svg { opacity: 1; color: #1a0f00; background: #ffb627; }
 
-/* logo de Pato TV en la esquina de la pantalla, como en los canales de verdad */
-.crt-mosca { position: absolute; z-index: 20; right: 5.5%; bottom: 6.5%; display: flex; align-items: center; pointer-events: none; opacity: .82; --m: clamp(34px, 8.5cqw, 72px); filter: drop-shadow(0 2px 6px rgba(0,0,0,.65)); perspective: 400px; animation: mosca-entra .7s ease-out; }
+/* logo de Pato TV en la esquina de la pantalla (mosca), como en los canales de verdad */
 .crt-screen { container-type: inline-size; }
-.mosca-pato { position: relative; z-index: 2; width: var(--m); height: var(--m); flex: none; border-radius: 50%; overflow: hidden; border: max(1.5px, calc(var(--m) * .05)) solid #ffc83d; box-shadow: 0 0 calc(var(--m) * .25) rgba(255,190,40,.45); animation: mosca-gira 22s ease-in-out infinite; backface-visibility: visible; }
-.mosca-pato img { width: 190%; height: 190%; max-width: none; margin: -17% 0 0 -43%; display: block; object-fit: cover; }
-.mosca-txt { order: -1; position: relative; overflow: hidden; display: flex; align-items: center; gap: .28em; height: calc(var(--m) * .66); margin-right: calc(var(--m) * -.42); border-radius: 99px 0 0 99px; background: linear-gradient(180deg, #1b1030e6, #07040ee6); border: 1px solid rgba(255,200,61,.6); border-right: 0; font-size: calc(var(--m) * .34); line-height: 1; white-space: nowrap; color: #fff; max-width: 0; padding: 0; opacity: 0; animation: mosca-texto 22s cubic-bezier(.3,1.2,.4,1) infinite; }
-.mosca-txt b { font-family: 'Anton', 'Archivo Black', system-ui, sans-serif; font-weight: 800; letter-spacing: .05em; padding-left: .7em; }
-.mosca-txt i { font-style: normal; font-weight: 800; padding: .12em .35em; margin-right: 1.65em; border-radius: .25em; background: #e5202f; font-size: .86em; }
-.mosca-txt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.65) 50%, transparent 65%); transform: translateX(-110%); animation: mosca-brillo 22s linear infinite; }
-@keyframes mosca-entra { from { opacity: 0; transform: translateY(30%) scale(.8); } }
-@keyframes mosca-gira { 0%, 4% { transform: rotateY(0) scale(1); } 9% { transform: rotateY(360deg) scale(1.12); } 11%, 34% { transform: rotateY(360deg) scale(1); } 39% { transform: rotateY(720deg) scale(1); } 70% { transform: rotateY(720deg); } 72% { transform: rotateY(720deg) rotate(-12deg); } 74% { transform: rotateY(720deg) rotate(12deg); } 76%, 100% { transform: rotateY(720deg) rotate(0); } }
-@keyframes mosca-texto { 0%, 8% { max-width: 0; opacity: 0; } 9% { opacity: 1; } 13%, 33% { max-width: 12em; opacity: 1; } 37% { max-width: 0; opacity: 1; } 38%, 100% { max-width: 0; opacity: 0; } }
-@keyframes mosca-brillo { 0%, 17% { transform: translateX(-110%); } 22%, 100% { transform: translateX(110%); } }
-.crt-screen.pf .crt-mosca { right: calc(4% + env(safe-area-inset-bottom)); bottom: 5%; }
+.mosca { --m: clamp(29px, 4.6cqw, 76px); position: absolute; z-index: 20; right: 5.5%; bottom: 6.5%; display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--m) * .1); pointer-events: none; filter: drop-shadow(0 1px 3px rgba(0,0,0,.75)); animation: mo-entra .8s cubic-bezier(.2,1.4,.4,1), mo-color 24s linear infinite; }
+.mosca-fila { display: flex; align-items: center; }
+.mosca-pato { width: var(--m); height: var(--m); overflow: visible; flex: none; position: relative; z-index: 2; transform-origin: 50% 55%; animation: mo-gira 24s ease-in-out infinite; }
+.mo-cabeza { transform-origin: 60px 100px; animation: mo-cabeza 24s ease-in-out infinite; }
+.mo-pico-b { transform-origin: 66px 80px; animation: mo-pico 24s ease-in-out infinite; }
+.mosca-nombre { position: relative; display: flex; align-items: center; overflow: hidden; margin-left: calc(var(--m) * -.06); padding: calc(var(--m) * .06) calc(var(--m) * .1) calc(var(--m) * .06) calc(var(--m) * .16); font: 400 calc(var(--m) * .74)/1 var(--display), Impact, sans-serif; color: #fff; transform: skewX(-9deg); }
+.mosca-nombre span { display: inline-block; letter-spacing: .02em; text-shadow: 0 .04em 0 rgba(0,0,0,.4); animation: mo-letra 24s ease-in-out infinite; }
+.mosca-nombre span:nth-child(2) { animation-delay: .09s; } .mosca-nombre span:nth-child(3) { animation-delay: .18s; } .mosca-nombre span:nth-child(4) { animation-delay: .27s; }
+.mosca-nombre b { font-weight: 400; font-size: .78em; margin-left: .16em; padding: .14em .22em .08em; border-radius: .14em; background: linear-gradient(180deg, #ff4b3e, #d2101f); animation: mo-tv 24s ease-in-out infinite; }
+.mosca-luz { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 40%, rgba(255,255,255,.9) 50%, transparent 60%); mix-blend-mode: overlay; transform: translateX(-120%); animation: mo-luz 24s linear infinite; }
+.mosca-vivo { display: flex; align-items: center; gap: .4em; font: 800 max(8px, calc(var(--m) * .2))/1 system-ui, sans-serif; letter-spacing: .1em; color: #fff; padding: .35em .6em; border-radius: .3em; background: rgba(210,16,31,.9); }
+.mosca-vivo i { width: .6em; height: .6em; border-radius: 50%; background: #fff; animation: mo-late 1.4s ease-in-out infinite; }
+/* casi todo el tiempo queda suave; cada tanto toma color y se anima */
+@keyframes mo-color { 0%, 3% { opacity: .66; } 5%, 24% { opacity: 1; } 28%, 100% { opacity: .66; } }
+@keyframes mo-entra { from { transform: translateX(30%) scale(.7); } }
+@keyframes mo-gira { 0%, 4% { transform: none; } 6% { transform: translateY(8%) scale(1.06, .9); } 9% { transform: translateY(-26%) scale(1.05) rotateY(180deg); } 12% { transform: scale(1.1, .92) rotateY(360deg); } 14%, 100% { transform: rotateY(360deg); } }
+@keyframes mo-cabeza { 0%, 15% { transform: none; } 16% { transform: rotate(6deg); } 18% { transform: rotate(-5deg); } 20% { transform: rotate(5deg); } 22%, 60% { transform: none; } 62% { transform: rotate(-6deg); } 66% { transform: rotate(6deg); } 69%, 100% { transform: none; } }
+@keyframes mo-pico { 0%, 15%, 17%, 19%, 21%, 100% { transform: none; } 16%, 18%, 20% { transform: rotate(14deg); } }
+@keyframes mo-letra { 0%, 8% { transform: none; color: #fff; } 10% { transform: translateY(-32%) scale(1.12); color: #ffc83d; } 13%, 100% { transform: none; color: #fff; } }
+@keyframes mo-tv { 0%, 11% { transform: perspective(300px) rotateX(0); } 16%, 100% { transform: perspective(300px) rotateX(720deg); } }
+@keyframes mo-luz { 0%, 17% { transform: translateX(-120%); } 21%, 100% { transform: translateX(120%); } }
+@keyframes mo-late { 50% { opacity: .25; } }
+.crt-screen.pf .mosca { right: calc(4% + env(safe-area-inset-bottom)); bottom: 5%; }
+
+/* pantalla completa en la compu: las opciones se ven solo al mover el mouse */
+.crt.fs-quieto, .crt.fs-quieto * { cursor: none !important; }
+.crt.fs-quieto .crt-fsbar.crt-fsbar { opacity: 0 !important; pointer-events: none; }
+.crt.fs-mueve .crt-fsbar.crt-fsbar { opacity: .96 !important; pointer-events: auto; z-index: 28; }
+.crt .crt-fsbar { transition: opacity .25s; }
+.crt.fs-quieto .crt-lado.crt-lado { opacity: 0; pointer-events: none; }
+/* la imagen sola: los costados enteros cambian de canal */
+.crt-screen.fs:not(.pf) .crt-lado { top: 0; bottom: 90px; height: auto; margin: 0; width: 11%; border-radius: 0; background: none; cursor: pointer; }
+.crt-screen.fs:not(.pf) .crt-lado svg { width: 74px; height: 74px; padding: 16px; border-radius: 50%; background: rgba(0,0,0,.6); transition: transform .15s, background .15s; }
+.crt-screen.fs:not(.pf) .crt-lado:hover { background: linear-gradient(90deg, rgba(0,0,0,.5), transparent); } .crt-screen.fs:not(.pf) .crt-lado.r:hover { background: linear-gradient(-90deg, rgba(0,0,0,.5), transparent); }
+.crt-screen.fs:not(.pf) .crt-lado:hover svg { transform: scale(1.12); background: #ffb627; color: #1a0f00; }

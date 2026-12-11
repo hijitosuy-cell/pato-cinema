@@ -4,6 +4,7 @@ import { Ico } from '../components/icons.jsx';
 import { Loader, useAsync, toast, SubLines } from '../components/ui.jsx';
 import { workPath } from '../lib/router.js';
 import { iaFiles } from '../lib/archive.js';
+import Mosca from '../components/Mosca.jsx';
 import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { probarVivo } from '../lib/ytvivo.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, castVideo, seedSpanish, twoLines } from '../lib/subs.js';
@@ -692,6 +693,17 @@ function TvSet({ channels, onVivo }) {
     // iPhone: no tiene pantalla completa para esto, así que la tele ocupa toda la pantalla (acostada, si el teléfono está parado)
     setPf(true); setFs('screen'); showOsd();
   };
+  const [mueve, setMueve] = useState(false); const mueveT = useRef(); const ruedaT = useRef(0);
+  useEffect(() => {
+    if (!fs || pf) { setMueve(false); return; }
+    let x = null, y = null;
+    const ver = () => { setMueve(true); clearTimeout(mueveT.current); mueveT.current = setTimeout(() => setMueve(false), 2200); };
+    const mov = (e) => { if (e.pointerType === 'mouse' && x !== null && Math.abs(e.clientX - x) + Math.abs(e.clientY - y) < 4) return; x = e.clientX; y = e.clientY; ver(); };
+    const rueda = (e) => { if (e.target.closest?.('.dock, .can') || Math.abs(e.deltaY) < 8 || Date.now() - ruedaT.current < 450) return; ruedaT.current = Date.now(); tuneRef.current(e.deltaY > 0 ? 1 : -1); };
+    ver(); addEventListener('pointermove', mov); addEventListener('pointerdown', ver); addEventListener('wheel', rueda, { passive: true });
+    return () => { clearTimeout(mueveT.current); removeEventListener('pointermove', mov); removeEventListener('pointerdown', ver); removeEventListener('wheel', rueda); };
+  }, [fs, pf]);
+  const tuneRef = useRef(); tuneRef.current = (d) => { tune(ci + d); showOsd(); };
   const salirFull = () => { if (pf) { setPf(false); setFs(false); } else document.exitFullscreen?.(); };
   useEffect(() => { document.documentElement.classList.toggle('pf-on', pf); return () => document.documentElement.classList.remove('pf-on'); }, [pf]);
   const mutedRef = useRef(muted); mutedRef.current = muted; const unmuteRef = useRef(); const needTapRef = useRef(false); needTapRef.current = needTap;
@@ -720,7 +732,7 @@ function TvSet({ channels, onVivo }) {
 
       <div className={'ptv-main' + (remoteOpen && rmLado ? ' con-lado' : '')}>
         <section className="ptv-set">
-          <div className="crt" ref={crtRef}>
+          <div className={'crt' + (fs && !pf ? (mueve || dock ? ' fs-mueve' : ' fs-quieto') : '')} ref={crtRef}>
             <div className="crt-body">
               <span className="crt-antenna l" /><span className="crt-antenna r" />
               <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (pf ? ' pf' + (osd || yt?.tw || ytWait ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '') + (yt && !yt.tw && !needTap && !ytWait ? ' sono' : '')} ref={screenRef}
@@ -738,15 +750,15 @@ function TvSet({ channels, onVivo }) {
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
-                {!yt?.tw && !ytWait && !staticOn && !(osd && air) && <div className="crt-mosca" aria-hidden="true"><span className="mosca-pato"><img src="icons/pato.webp" alt="" /></span><span className="mosca-txt"><b>PATO</b><i>TV</i></span></div>}
+                {!yt?.tw && !ytWait && !staticOn && !(osd && air) && <Mosca vivo={!!(air?.it.live || yt?.vivo)} />}
                 {osd && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(3, '-') : `CH ${pad(ch.n)}`}</span><span>{ch.name.toUpperCase()}</span>{!muted && <span className="vol">VOL {'▮'.repeat(Math.round(vol * 10))}</span>}</div>}
                 {osd && air && <div className="crt-info">{descOf(ch) && <em>{descOf(ch)}</em>}<b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.feed ? 'Lo último, siempre actualizado' : air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
                 {IOS && yt?.tw && !muted && <div key={'i' + yt.k} className="crt-ythint ios"><Ico name="Play" size={16} /> Tocá ▶ en el video para verlo con sonido</div>}
                 {needTap && !ytWait && !(IOS && yt?.tw) && <button className={'crt-tap' + (yt ? ' top' : '')} onClick={(e) => { e.stopPropagation(); unmute(); }}><Ico name="Volume2" size={18} /> Toca para activar el sonido</button>}
-                {((cel || pf) && !(pf && dock)) && <>
-                  <button className={'crt-lado l' + (osd || yt?.tw || ytWait ? ' ve' : '')} onClick={(e) => { e.stopPropagation(); tune(ci - 1); showOsd(); }} aria-label="Canal anterior"><Ico name="ChevronLeft" size={30} /></button>
-                  <button className={'crt-lado r' + (osd || yt?.tw || ytWait ? ' ve' : '')} onClick={(e) => { e.stopPropagation(); tune(ci + 1); showOsd(); }} aria-label="Canal siguiente"><Ico name="ChevronRight" size={30} /></button>
+                {((cel || fs) && !(fs && dock)) && <>
+                  <button className={'crt-lado l' + (osd || yt?.tw || ytWait || mueve ? ' ve' : '')} onDoubleClick={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); tune(ci - 1); showOsd(); }} aria-label="Canal anterior"><Ico name="ChevronLeft" size={30} /></button>
+                  <button className={'crt-lado r' + (osd || yt?.tw || ytWait || mueve ? ' ve' : '')} onDoubleClick={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); tune(ci + 1); showOsd(); }} aria-label="Canal siguiente"><Ico name="ChevronRight" size={30} /></button>
                 </>}
                 {dock && pf && <Canalera channels={channels} ci={ci} cat={typeof dock === 'string' ? dock : null} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
                 {dock && fs && !pf && <Dock channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
