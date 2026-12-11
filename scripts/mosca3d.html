@@ -1,0 +1,103 @@
+<!doctype html>
+<meta charset="utf8"><body style="background:#345;margin:0;color:#fff">
+<!-- Genera public/mascot/mosca3d.webp: el logo de Pato TV en 3D, cuadro por cuadro. Se abre con el servidor de desarrollo. -->
+<script type="module">
+import * as THREE from 'three';
+import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
+import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import fuente from 'three/examples/fonts/helvetiker_bold.typeface.json';
+
+const W = 420, H = 180, N = 72, COL = 8, SS = 2;
+const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+r.setSize(W * SS, H * SS, false); r.setPixelRatio(1); r.setClearColor(0, 0);
+r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const sc = new THREE.Scene(); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .03).texture; sc.environmentIntensity = .75;
+const cam = new THREE.PerspectiveCamera(20, W / H, .1, 100); cam.position.set(0, .7, 12.6); cam.lookAt(0, -.02, 0);
+const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.position.set(-4, 6, 7); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 4, bottom: -4 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; sc.add(sol);
+const azul = new THREE.PointLight(0x6aa8ff, 30, 20); azul.position.set(6, 1, 3); sc.add(azul);
+const brillo = new THREE.PointLight(0xfff1c0, 0, 9); sc.add(brillo);
+
+const M = (o) => new THREE.MeshPhysicalMaterial(o);
+const blanco = M({ color: 0xffffff, roughness: .22, metalness: .05, clearcoat: 1, clearcoatRoughness: .12 });
+const oro = M({ color: 0xffd452, roughness: .2, metalness: .85, envMapIntensity: 1.7, emissive: 0x6b3d00, emissiveIntensity: .35 });
+const oroV = M({ color: 0xffb417, roughness: .35, metalness: .25, clearcoat: 1, emissive: 0xff8a00, emissiveIntensity: .16 });
+const rojo = M({ color: 0xe0101f, roughness: .18, metalness: .1, clearcoat: 1, clearcoatRoughness: .08 });
+const pluma = M({ color: 0xffffff, roughness: .55, sheen: 1, sheenColor: 0xbfd4ff, sheenRoughness: .5 });
+const pico = M({ color: 0xff9d12, roughness: .3, clearcoat: .8, clearcoatRoughness: .25 });
+const picoB = M({ color: 0xf0700a, roughness: .35, clearcoat: .6 });
+const boca = M({ color: 0xb3121c, roughness: .5 });
+const negro = M({ color: 0x0b0912, roughness: .1, metalness: .3, clearcoat: 1, clearcoatRoughness: .03 });
+const lente = M({ color: 0x1a1140, roughness: .03, metalness: .9, clearcoat: 1 });
+const add = (g, geo, m, p = [0, 0, 0], s = [1, 1, 1], rot = [0, 0, 0]) => { const x = new THREE.Mesh(geo, m); x.position.set(...p); x.scale.set(...s); x.rotation.set(...rot); x.castShadow = x.receiveShadow = true; g.add(x); return x; };
+const ESF = new THREE.SphereGeometry(1, 64, 48);
+
+const logo = new THREE.Group(); sc.add(logo);
+// medalla
+const med = new THREE.Group(); med.position.set(-2.95, 0, 0); logo.add(med);
+const moneda = new THREE.Group(); med.add(moneda);
+add(moneda, new THREE.CylinderGeometry(1.3, 1.3, .3, 96), oroV, [0, 0, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+add(moneda, new THREE.TorusGeometry(1.3, .15, 32, 96), oro);
+// rayos de sol en relieve
+for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; add(moneda, new RoundedBoxGeometry(.1, .62, .08, 3, .03), oro, [Math.cos(a) * .82, Math.sin(a) * .82, .15], [1, 1, 1], [0, 0, a - Math.PI / 2]); }
+// pato
+const pato = new THREE.Group(); pato.position.set(0, -.1, .55); pato.rotation.set(.04, .5, 0); med.add(pato);
+add(pato, ESF, pluma, [0, .14, 0], [.98, .98, .9]);
+add(pato, ESF, pluma, [0, -.36, .1], [.86, .6, .78]);
+add(pato, ESF, pluma, [0, -.72, -.1], [.78, .5, .5]);
+for (const [x, y, z, rz, l] of [[-.24, 1.12, 0, .6, .42], [0, 1.24, .04, .05, .46], [.24, 1.12, 0, -.55, .4], [-.36, .9, -.04, .95, .28]]) add(pato, ESF, pluma, [x, y, z], [.16, l, .16], [.1, 0, rz]);
+const picoG = new THREE.Group(); picoG.position.set(0, -.2, .66); pato.add(picoG);
+add(picoG, ESF, pico, [0, .08, .26], [.84, .2, .8], [-.12, 0, 0]);
+add(picoG, ESF, pico, [0, .18, .06], [.42, .2, .4]);
+for (const s of [-1, 1]) { add(picoG, ESF, pico, [s * .6, .1, .06], [.22, .13, .22], [0, 0, s * .5]); add(picoG, ESF, negro, [s * .13, .26, .62], [.035, .02, .05]); }
+add(picoG, ESF, boca, [0, -.1, .06], [.52, .16, .4]);
+const mand = new THREE.Group(); mand.position.set(0, -.08, -.1); picoG.add(mand);
+add(mand, ESF, boca, [0, -.06, .26], [.5, .06, .44]); add(mand, ESF, picoB, [0, -.13, .3], [.58, .13, .58]); add(mand, ESF, M({ color: 0xff6b7d, roughness: .4 }), [0, -.03, .34], [.28, .06, .3]);
+// anteojos
+const ant = new THREE.Group(); ant.position.set(0, .36, .84); ant.rotation.x = -.06; pato.add(ant);
+for (const s of [-1, 1]) {
+  add(ant, new RoundedBoxGeometry(.84, .58, .18, 6, .16), negro, [s * .47, 0, 0], [1, 1, 1], [0, s * .22, s * .06]);
+  add(ant, new RoundedBoxGeometry(.68, .43, .1, 6, .11), lente, [s * .475, 0, .07], [1, 1, 1], [0, s * .22, s * .06]);
+  add(ant, new RoundedBoxGeometry(.07, .3, .02, 3, .01), M({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .5, transparent: true, opacity: .75 }), [s * .475 - .16, .01, .125], [1, 1, 1], [0, s * .22, -.45]);
+  add(ant, new RoundedBoxGeometry(.1, .1, .9, 4, .04), negro, [s * .9, .12, -.46], [1, 1, 1], [0, s * .06, 0]);
+}
+add(ant, new RoundedBoxGeometry(.26, .12, .12, 4, .04), negro, [0, .1, .03]);
+
+// letras
+const font = new FontLoader().parse(fuente); const letras = [];
+let x = -1.42;
+for (const c of 'PATO') {
+  const g = new TextGeometry(c, { font, size: 1.22, depth: .34, curveSegments: 20, bevelEnabled: true, bevelThickness: .09, bevelSize: .085, bevelSegments: 8 });
+  g.computeBoundingBox(); const b = g.boundingBox, an = b.max.x - b.min.x, al = b.max.y - b.min.y; g.translate(-(b.min.x + an / 2), -(b.min.y + al / 2), -.17);
+  g.scale(.8, 1.32, 1); g.applyMatrix4(new THREE.Matrix4().makeShear(.14, 0, 0, 0, 0, 0));
+  const pa = new THREE.Group(); pa.position.set(x + an * .4, 0, .1); logo.add(pa);
+  const m = new THREE.Mesh(g, [blanco, oro]); m.castShadow = m.receiveShadow = true; pa.add(m);
+  letras.push(pa); x += an * .8 + (c === 'P' || c === 'A' ? -.02 : .1);
+}
+// bloque TV
+const tv = new THREE.Group(); tv.position.set(x + .86, 0, .1); logo.add(tv);
+const caja = new RoundedBoxGeometry(1.62, 1.56, .46, 8, .2); caja.applyMatrix4(new THREE.Matrix4().makeShear(.14, 0, 0, 0, 0, 0));
+const borde = new RoundedBoxGeometry(1.76, 1.7, .34, 8, .2); borde.applyMatrix4(new THREE.Matrix4().makeShear(.14, 0, 0, 0, 0, 0));
+add(tv, borde, oro); add(tv, caja, rojo);
+for (const s of [1, -1]) { const g = new TextGeometry('TV', { font, size: .74, depth: .1, curveSegments: 16, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelSegments: 5 }); g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.max.x + b.min.x) / 2, -(b.max.y + b.min.y) / 2, 0); g.scale(.95, 1.25, 1); g.applyMatrix4(new THREE.Matrix4().makeShear(.14 * s, 0, 0, 0, 0, 0)); const m = new THREE.Mesh(g, blanco); m.castShadow = true; m.position.z = .24 * s; m.rotation.y = s < 0 ? Math.PI : 0; tv.add(m); }
+// centrar
+{ const b = new THREE.Box3().setFromObject(logo); logo.position.x = -(b.min.x + b.max.x) / 2; const f = 9.1 / (b.max.x - b.min.x); logo.scale.setScalar(Math.min(f, 1.2)); logo.position.x *= logo.scale.x; logo.position.x += .2; window.ancho = b.max.x - b.min.x; }
+
+const cl = (v) => Math.min(1, Math.max(0, v)), tr = (p, a, b) => cl((p - a) / (b - a)), suave = (t) => t * t * (3 - 2 * t), rebote = (t) => Math.sin(t * Math.PI), atras = (t) => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+function pose(p) {
+  logo.rotation.set(0, Math.sin(p * Math.PI * 2) * .2, 0);
+  const a = tr(p, .05, .45), ap = tr(p, 0, .07) * (1 - tr(p, .07, .14)), ll = tr(p, .42, .48) * (1 - tr(p, .48, .58));
+  med.rotation.y = suave(a) * Math.PI * 2; med.position.y = rebote(a) * .32; const ap2 = ap * .12 + ll * .1; med.scale.set(1 + ap2, 1 - ap2, 1 + ap2);
+  const cua = Math.max(0, Math.sin(tr(p, .5, .85) * Math.PI * 6)) * (p > .5 && p < .85 ? 1 : 0); mand.rotation.x = .34 - cua * .3; pato.rotation.x = .04 - cua * .1; pato.rotation.z = Math.sin(tr(p, .5, .9) * Math.PI * 4) * .07;
+  letras.forEach((l, i) => { const t = tr(p, .16 + i * .07, .46 + i * .07); l.rotation.x = -suave(t) * Math.PI * 2; l.position.y = rebote(t) * .28; l.position.z = .1 + rebote(t) * .6; });
+  const t = tr(p, .46, .86); tv.rotation.y = atras(t) * Math.PI * 2 * (t > 0 ? 1 : 0); tv.position.z = .1 + rebote(t) * .5;
+  const b = tr(p, .55, 1); brillo.position.set(-5 + b * 10, .8, 2.2); brillo.intensity = rebote(b) * 45;
+}
+const hoja = document.createElement('canvas'); hoja.width = W * COL; hoja.height = H * Math.ceil(N / COL); const c = hoja.getContext('2d'); c.imageSmoothingQuality = 'high';
+for (let i = 0; i < N; i++) { pose(i / N); r.render(sc, cam); c.drawImage(r.domElement, (i % COL) * W, Math.floor(i / COL) * H, W, H); }
+pose(0); r.render(sc, cam); r.domElement.style.cssText = `width:${W * 1.8}px;display:block`; document.body.append(r.domElement);
+hoja.style.cssText = 'width:800px'; document.body.append(hoja);
+window.guardar = async (q = .86) => { const b = await new Promise((f) => hoja.toBlob(f, 'image/webp', q)); await fetch('http://localhost:5199/', { method: 'POST', mode: 'no-cors', body: b }); return b.size; };
+window.listo = 1;
+</script>
