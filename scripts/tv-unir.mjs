@@ -1,6 +1,6 @@
 // Arma public/seed/tv/channels.json desde scripts/canales/base.json + catálogos (scripts/canales/cat). Se puede correr las veces que haga falta.
 import fs from 'node:fs';
-import { DEF, FIESTAS, DEEP } from './tv-canales-def.mjs';
+import { DEF, FIESTAS, DEEP, RADIOS, ACTUAL, ACTUAL1 } from './tv-canales-def.mjs';
 const { isAdult } = await import('../src/lib/archive.js');
 const D = 'scripts/canales', rd = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), ix = rd(D + '/cat/index.json');
 let l = rd(D + '/base.json'); const nrm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -26,7 +26,8 @@ for (const [k, name, cat, ss, o = {}] of DEF) {
   if (it.length < 8) continue;
   const names = [...new Set(src.map((d) => d.name.replace(/\s*[-|(–].*$/, '').trim()))].slice(0, 5);
   const D0 = { 'Programas de fútbol': 'Programas y debates de fútbol', 'Creadores de fútbol': 'Creadores de contenido de fútbol', 'Hinchadas y clubes': 'Videos oficiales del club', Uruguay: 'Hecho en Uruguay', 'Streamers y streaming': 'Lo mejor de sus transmisiones', Youtubers: 'Sus videos, uno atrás del otro', Viajes: 'Viajes y lugares del mundo', 'Misterio y terror': 'Misterio, enigmas y relatos', 'Ciencia e historia': 'Para aprender con ganas', Cine: 'Películas enteras en español', 'Series clásicas': 'Capítulos en español', 'Dibujos clásicos': 'Dibujos de siempre en español', Deportes: 'Deporte', Documentales: 'Documentales en español', 'Exploración y aventura': 'Recorridas y aventuras', 'Arte y pensamiento': 'Ideas, libros y arte', Cocina: 'Recetas y programas de cocina', 'Más deportes': 'Peleas, carreras y más', Videojuegos: 'Partidas, historia y novedades de los videojuegos', Novelas: 'Novelas por capítulos' }[cat] || cat;
-  made.push({ key: 'tv-' + k, name, es: 'audio', kids: false, ads: true, cat, desc: names.length > 1 ? `${D0}: ${names.join(', ')}` : D0, ...(LIVE[k] && src[0] && { ytlive: (src.find((d) => d.h === LIVE[k]) || src[0]).id }), items: items(it) });
+  const act = ACTUAL.has(k) ? src : ACTUAL1.has(k) ? src.slice(0, 1) : []; const feeds = act.filter((d) => /^UC/.test(d.id || '')).slice(0, 8).map((d) => 'UULF' + d.id.slice(2));
+  made.push({ key: 'tv-' + k, name, es: 'audio', kids: false, ads: true, cat, desc: names.length > 1 ? `${D0}: ${names.join(', ')}` : D0, ...(LIVE[k] && src[0] && { ytlive: (src.find((d) => d.h === LIVE[k]) || src[0]).id }), items: feeds.length ? [{ feed: feeds[0], feeds, live: true, title: `Lo último de ${names.slice(0, 2).join(' y ')}`, img: `https://i.ytimg.com/vi/${it[0][0]}/mqdefault.jpg`, dur: 86400 }] : items(it) });
 }
 // fiestas
 for (const [k, name, months, ss, qs, re, o] of FIESTAS) {
@@ -59,5 +60,12 @@ const M = [['toon-30s', 'Dibujos clásicos · en inglés', ['toon-lantz', 'toon-
 for (const [k, name, o] of M) { const c = l.find((x) => x.key === k); if (!c) continue; const all = [c, ...l.filter((x) => o.includes(x.key))], seen = new Set(); c.items = []; const ls = all.map((x) => x === c ? null : x.items); ls[0] = rd(D + '/base.json').find((x) => x.key === k).items; for (let i = 0; ls.some((x) => x[i]); i++) for (const x of ls) { const it = x[i]; const id = it && (it.iaId || it.url || it.yt); if (it && !seen.has(id)) { seen.add(id); c.items.push(it); } } c.name = name; l = l.filter((x) => !o.includes(x.key)); }
 const CERRADOS = new Set(['fifa', 'laliga', 'uefa'].flatMap((f) => { const x = `${D}/cat/${f}.json`; if (!fs.existsSync(x)) return []; const d = rd(x); return [...d.items, ...Object.values(d.q).flat()].map((v) => v[0]); }));
 for (const c of [...made, ...l]) if (c.items?.some((i) => CERRADOS.has(i.yt))) c.items = c.items.filter((i) => !CERRADOS.has(i.yt));
-const out = [...made, ...l].map(({ v, n, ...c }) => ({ ...c, items: c.items.every((i) => i.yt) ? c.items.map((i) => [i.yt, i.title.slice(0, 95), i.dur]) : c.items }));
+// radios
+const esc = (t) => t.replace(/&/g, '&amp;'); fs.mkdirSync('public/seed/tv/radios', { recursive: true });
+const radios = RADIOS.map(([k, name, dial, c1, c2, que, url]) => {
+  const pal = name.split(' ').reduce((a, w) => { const u = a.at(-1); if (u && (u + ' ' + w).length <= 9) a[a.length - 1] = u + ' ' + w; else a.push(w); return a; }, []); const t = Math.min(84, 470 / Math.max(...pal.map((x) => x.length)) * 1.25);
+  fs.writeFileSync(`public/seed/tv/radios/${k}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="480" height="270" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="10"><circle cx="420" cy="40" r="50"/><circle cx="420" cy="40" r="90"/><circle cx="420" cy="40" r="130"/><circle cx="420" cy="40" r="170"/></g><circle cx="420" cy="40" r="20" fill="#fff" fill-opacity=".9"/><g font-family="Figtree,Arial Black,Arial,sans-serif" fill="#fff" font-weight="900">${pal.map((x, i) => `<text x="28" y="${205 - (pal.length - 1 - i) * t * .98}" font-size="${t.toFixed(0)}" letter-spacing="-1">${esc(x)}</text>`).join('')}<text x="30" y="240" font-size="22" font-weight="700" fill-opacity=".85" font-family="Figtree,Arial,sans-serif">${esc(dial)}</text></g></svg>`);
+  return { key: 'radio-' + k, name, es: 'audio', live: true, ads: true, cat: 'Radios en vivo', desc: `${que} · ${dial}`, logo: `seed/tv/radios/${k}.svg`, items: [{ live: true, radio: true, url, img: `seed/tv/radios/${k}.svg`, title: `${que}, en vivo`, dur: 86400 }] };
+});
+const out = [...made, ...l, ...radios].map(({ v, n, ...c }) => ({ ...c, items: c.items.every((i) => i.yt) ? c.items.map((i) => [i.yt, i.title.slice(0, 95), i.dur]) : c.items }));
 fs.writeFileSync('public/seed/tv/channels.json', JSON.stringify(out)); console.log(rep.join('\n')); console.log(out.length, 'canales', (fs.statSync('public/seed/tv/channels.json').size / 1e6).toFixed(2), 'MB');

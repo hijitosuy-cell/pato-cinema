@@ -5,6 +5,7 @@ import { Loader, useAsync, toast, SubLines } from '../components/ui.jsx';
 import { workPath } from '../lib/router.js';
 import { iaFiles } from '../lib/archive.js';
 import { AContinuacion, Placa } from '../components/Continuacion.jsx';
+import Radio from '../components/Radio.jsx';
 import Mosca from '../components/Mosca.jsx';
 import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { probarVivo } from '../lib/ytvivo.js';
@@ -46,7 +47,8 @@ const CATS = [
   ['Novelas', (c) => /^vivo-(13t|novelas|kanald|bbcdrama|imagentv)$/.test(c.key)],
   ['Vida y hogar', (c) => c.key === 'vivo-mascotas'],
   ['Cine por dentro', (c) => c.key === 'vivo-n-trailers-es'],
-  ['Cristianos', (c) => c.key === 'yt-biblia'],
+  ['Radios en vivo', (c) => c.cat === 'Radios en vivo'],
+  ['Cristianos', (c) => c.cat === 'Cristianos' || c.key === 'yt-biblia'],
   ['Dibujos clásicos', (c) => c.cat === 'Dibujos clásicos' || /^(yt-clasicos|yt-hanna|yt-80s|yt-tarde|yt-garfield|ytc-popeye|ytc-topo)$/.test(c.key)],
   ['Dibujos y series', (c) => /^(yt-sin-palabras|vivo-mrbean)$/.test(c.key)],
   ['Documentales', (c) => c.key === 'naturaleza' || c.key === 'vivo-historia'],
@@ -98,6 +100,8 @@ const CATS = [
 const DOCK_ORDER = ORDEN_GUIA;
 const catOf = (c) => CATS.find(([, f]) => f(c))[0];
 const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
+// «lo último»: las noticias arrancan siempre por lo más nuevo; en los demás, cada 20 minutos toca otra fuente u otro de sus videos más nuevos
+const listaDe = (it) => { const f = it.feeds || [it.feed], n = Math.floor(Date.now() / 12e5); return { list: f[n % f.length], desde: it.feeds ? Math.floor(n / f.length) % 5 : 0, k: Date.now() }; };
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 const CC_LANGS = { es: 'Español', en: 'Inglés', pt: 'Portugués', fr: 'Francés', it: 'Italiano' };
 const shortName = (n) => n.replace(/\s*[—–-]\s*(en vivo|subtitulado|en inglés|dibujos|series)\s*$/i, '');
@@ -461,7 +465,7 @@ function TvSet({ channels, onVivo }) {
     const v = vref.current; if (!v || !a) return;
     if (a.it.twitch || a.it.kick || a.it.feed) {
       v.pause(); v.removeAttribute('src'); v.load(); setYtOn(false); setYtWait(false);
-      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : { list: a.it.feed, k: Date.now() });
+      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : listaDe(a.it));
       if (!gestured()) setNeedTap(true);
       const s = setTimeout(() => setStatic(false), a.it.feed ? 9000 : 2500);
       return () => clearTimeout(s);
@@ -485,7 +489,8 @@ function TvSet({ channels, onVivo }) {
     if (a.it.live) {
       // señal en vivo (HLS): Safari/iPhone la reproduce directo; el resto con hls.js
       const go = () => v.play().then(() => setNeedTap(false)).catch(callar(v));
-      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = a.it.url; v.load(); v.addEventListener('loadedmetadata', go, { once: true }); }
+      if (a.it.radio && !/m3u8/.test(a.it.url)) { v.src = a.it.url; v.load(); go(); }
+      else if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = a.it.url; v.load(); v.addEventListener('loadedmetadata', go, { once: true }); }
       else import('hls.js').then(({ default: Hls }) => { if (vref.current !== v) return; hls = new Hls({ enableWorker: true, lowLatencyMode: false }); hls.loadSource(a.it.url); hls.attachMedia(v); hls.on(Hls.Events.MANIFEST_PARSED, go); hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { toast('Esta señal en vivo no está disponible ahora. Cambiando…', 'Tv'); setTimeout(() => tune(ci + 1), 1500); } }); });
       const onPlayingL = () => setStatic(false);
       v.addEventListener('playing', onPlayingL);
@@ -539,9 +544,9 @@ function TvSet({ channels, onVivo }) {
   useEffect(() => {
     if (!yt || yt.tw) { ytCmd('pauseVideo'); return; }
     ytNuevo.current = Date.now();
-    if (ytListo.current && ytRef.current) { if (yt.vivo) ytCmd('loadVideoById', [yt.id]); else if (yt.list) ytCmd('loadPlaylist', [{ list: yt.list, listType: 'playlist' }]); else ytCmd('loadVideoById', [yt.id, yt.start]); if (!muted && gestured()) ytCmd('unMute'); return; }
+    if (ytListo.current && ytRef.current) { if (yt.vivo) ytCmd('loadVideoById', [yt.id]); else if (yt.list) ytCmd('loadPlaylist', [{ list: yt.list, listType: 'playlist', index: yt.desde || 0 }]); else ytCmd('loadVideoById', [yt.id, yt.start]); if (!muted && gestured()) ytCmd('unMute'); return; }
     ytListo.current = false;
-    setFrame({ k: yt.k, src: `https://www.youtube-nocookie.com/embed/${yt.vivo ? `${yt.id}?` : yt.list ? `videoseries?list=${yt.list}&` : `${yt.id}?start=${yt.start}&`}autoplay=1&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}` });
+    setFrame({ k: yt.k, src: `https://www.youtube-nocookie.com/embed/${yt.vivo ? `${yt.id}?` : yt.list ? `videoseries?list=${yt.list}&${yt.desde ? `index=${yt.desde}&` : ''}` : `${yt.id}?start=${yt.start}&`}autoplay=1&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}` });
   }, [yt]);
   // sonido del reproductor de YouTube (silencio, volumen) por la API de mensajes
   useEffect(() => {
@@ -563,7 +568,7 @@ function TvSet({ channels, onVivo }) {
         if (Date.now() - listaMal.current.t < 1200) return; if (listaMal.current.k !== yt.k) listaMal.current = { k: yt.k, n: 0 };
         listaMal.current.t = Date.now(); const n = ++listaMal.current.n; tries = 0; setStatic(true); setYtWait(false);
         if (n > 10) { toast(`${ch.name} no tiene videos disponibles ahora`, 'Tv'); tune(ci + 1); return; }
-        ytCmd('loadPlaylist', [{ list: yt.list, listType: 'playlist', index: n }]); return;
+        ytCmd('loadPlaylist', [{ list: yt.list, listType: 'playlist', index: (yt.desde || 0) + n }]); return;
       }
       const malo = d?.event === 'onError' || (d?.info?.videoData?.errorCode && d.info.videoData.video_id === yt.id);
       // video que YouTube no deja ver (borrado, bloqueado en el país…): se pasa solo al programa siguiente
@@ -752,10 +757,11 @@ function TvSet({ channels, onVivo }) {
                 {yt?.tw && <iframe key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}
                 {frame && <iframe key={frame.k} ref={ytRef} className="crt-yt" style={yt && !yt.tw ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen} src={frame.src} />}
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
+                {air?.it.radio && !yt && <Radio ch={ch} it={air.it} />}
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
-                {!yt?.tw && !ytWait && !staticOn && !(osd && air) && !placa && <Mosca vivo={!!(air?.it.live || yt?.vivo)} />}
+                {!yt?.tw && !ytWait && !staticOn && !(osd && air) && !placa && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} />}
                 <AContinuacion air={air} ahora={now2} oculto={osd || dock || ytWait || staticOn || placa || !!yt?.tw || !!yt?.vivo} />
                 {placa && air && <Placa air={air} />}
                 {osd && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(3, '-') : `CH ${pad(ch.n)}`}</span><span>{ch.name.toUpperCase()}</span>{!muted && <span className="vol">VOL {'▮'.repeat(Math.round(vol * 10))}</span>}</div>}

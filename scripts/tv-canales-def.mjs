@@ -72,6 +72,13 @@ export const DEF = [
   ['remates', 'Remates, casas de empeño y tesoros', 'Documentales', ['@HistoryLA', '@DiscoveryLAT', '@tlclatinoamerica'], { min: 3, q: ['el precio de la historia', 'casa de empeño', 'subasta', 'cazadores de tesoros', '¿quién da más?'], soloq: 1, re: /precio de la historia|empe[ñn]|subast|remat|tesoro|qui[eé]n da m[aá]s|rick|antig[uü]edad|chumlee/i }],
   ['talleres', 'Taller: restauración y reparaciones', 'Vida y hogar', ['@DiscoveryTurboLAT', '@ladbrestoration', '@BrothersGarageGu', '@MIMRestauraciones', '@DiscoveryLAT', '@HistoryLA'], { min: 4, q: ['restauración', 'mecánicos rebeldes', 'reparación'], soloq: 1, re: /restaur|repar|mec[aá]nic|taller|motor|autos?\b|camion/i, all: ['@MIMRestauraciones', '@DiscoveryTurboLAT', '@ladbrestoration', '@BrothersGarageGu'] }],
   ['talleresobra', 'Construcción y carpintería paso a paso', 'Vida y hogar', ['@lucasalarcon1788', '@ConstruyendoCasas', '@AlejandroLuis', '@Enredandonogaraxe', '@IdeasCarpinteria'], { min: 4 }],
+  ['veronika', 'Veronika Films: historias cristianas', 'Cristianos', ['@veronikafilms'], { min: 4 }],
+  ['cinecristiano', 'Películas y cortos cristianos', 'Cristianos', ['@PelículasCristianasOBMPRODUCCI', '@veronikafilms'], { min: 8 }],
+  ['gebel', 'Dante Gebel', 'Cristianos', ['@DanteGebelOficial'], { min: 8, no: /^english|migente/i }],
+  ['predicas', 'Prédicas: Itiel Arroyo, Danilo Montero, Freidzon y más', 'Cristianos', ['@ItielArroyo', '@supresencia', '@DaniloMonteroyGloriana', '@claudiojfreidzon', '@JorgeMarquezUy', '@PastorOtonielFont', '@armandoalducin', '@JoelOsteenEnEspañol', '@CasadeDiosOficial', '@PastorCashLunaOficial'], { min: 10 }],
+  ['predclasicas', 'Prédicas clásicas: Yiye Ávila y Armando Alducin', 'Cristianos', ['@MinisterioYiyeAvila', '@armandoalducin'], { min: 10 }],
+  ['musicacristiana', 'Música cristiana: Marcos Witt, Jesús Adrián Romero y más', 'Cristianos', ['@marcoswitt', '@jaroficial', '@Mielsanmarcos', '@SuPresenciaWorship', '@MarcosBrunet'], { min: 2 }],
+  ['biper', 'Biper y sus amigos', 'Cristianos', ['@BiperYSusAmigos', '@ReydeReyesKids'], { min: 2 }],
   ['abdala', 'Julián Abdala', 'Youtubers', ['@JulianAbdala'], { min: 3 }],
   ['lucascastel', 'Lucas Castel', 'Youtubers', ['@LucasCastelvlogs'], { min: 3 }],
   ['sacer', 'Sacer Cervantes', 'Youtubers', ['@sacercervantes', '@SacerCervantesVlogs'], { min: 3 }],
@@ -260,3 +267,38 @@ export const DEEP = [
   ['yt-tarde', { min: 3 }], ['yt-80s', { min: 3 }], ['yt-garfield', { min: 3 }], ['yt-peques', { min: 3 }], ['ytc-popeye', { min: 3 }], ['ytc-topo', { min: 3 }], ['ytc-pokemon', { min: 2 }], ['ytc-chiflados', { min: 8 }], ['yt-sin-palabras', { min: 2 }], ['yt-biblia', { min: 3 }],
   ['yt-futbol', { min: 60 }], ['yt-futbol-clasicos', { min: 60 }], ['yt-resumenes', { min: 2, re: /resumen|goles|highlights/i }], ['yt-golazos', { min: 2, no: /#auftv|show de goles/i, re: /gol|jugad|blooper|atajad|mejor|top|insólit|curios/i }], ['yt-deportes', { min: 3 }],
 ];
+
+// radios que se emiten gratis por internet (la señal oficial de cada una): [clave, nombre, dial, color 1, color 2, de qué va, dirección]
+const ST = 'https://playerservices.streamtheworld.com/api/livestream-redirect/';
+export const RADIOS = [
+  ['carvedeportiva', 'Carve Deportiva', '1010 AM · Uruguay', '#0b3d91', '#e4002b', 'Fútbol y deportes', 'https://streamingcasazorrilla.innovanexo.com:8000/carvedeportiva.mp3'],
+  ['sport890', 'Sport 890', '890 AM · Uruguay', '#111827', '#f59e0b', 'Fútbol y deportes', 'https://radiolatina.live:10976/sport'],
+  ['universal', 'Radio Universal', '970 AM · Uruguay', '#7f1d1d', '#ef4444', 'Fútbol y programas', 'https://970universal-3.nty.uy/'],
+  ['dsports', 'DSports Radio', '103.1 FM · Argentina', '#0f172a', '#0ea5e9', 'Fútbol y deportes', ST + 'DSPORTSRADIO.mp3'],
+  ['lared', 'La Red', '910 AM · Argentina', '#9f1239', '#f43f5e', 'Fútbol y deportes', ST + 'LA_RED_AM910AAC.aac'],
+  ['rivadavia', 'Radio Rivadavia', '630 AM · Argentina', '#1e3a8a', '#38bdf8', 'Fútbol y noticias', ST + 'RIVADAVIA.mp3'],
+  ['mitre', 'Radio Mitre', '790 AM · Argentina', '#172554', '#2563eb', 'Fútbol y noticias', ST + 'AM790_56AAC.aac'],
+  ['continental', 'Radio Continental', '590 AM · Argentina', '#0c4a6e', '#22d3ee', 'Fútbol y noticias', 'https://frontend.radiohdvivo.com/continental/live'],
+  ['cadena3', 'Cadena 3', 'Córdoba · Argentina', '#7c2d12', '#f97316', 'Fútbol y noticias', ST + 'RADIO3_SC'],
+  ['marca', 'Radio Marca', 'España', '#7f1d1d', '#dc2626', 'Fútbol y deportes, 24 horas', ST + 'RADIOMARCA_NACIONAL.mp3'],
+  ['ser', 'Cadena SER', 'España', '#78350f', '#fbbf24', 'Carrusel Deportivo y noticias', ST + 'CADENASER.mp3'],
+  ['espectador', 'El Espectador', '810 AM · Uruguay', '#14532d', '#22c55e', 'Noticias y programas', 'https://espectador-1.nty.uy/'],
+  ['montecarlo', 'Radio Monte Carlo', '930 AM · Uruguay', '#1e1b4b', '#6366f1', 'Noticias y programas', 'https://streamingcasazorrilla.innovanexo.com:8000/montecarlo.mp3'],
+  ['sarandi', 'Radio Sarandí', '690 AM · Uruguay', '#7c2d12', '#ea580c', 'Noticias y programas', 'https://radiolatina.live:10977/sarandi'],
+  ['carve', 'Radio Carve', '850 AM · Uruguay', '#064e3b', '#10b981', 'Noticias y el campo', 'https://icecast21.innovanexo.com:9000/radiocarve850.mp3'],
+  ['radiomundo', 'Radiomundo', '1170 AM · Uruguay', '#134e4a', '#14b8a6', 'En Perspectiva y más', 'https://stream1.enperspectiva.net:8443/radio.mp4'],
+  ['colonia', 'Radio Colonia', '550 AM · Uruguay', '#312e81', '#818cf8', 'Noticias y programas', ST + 'COLONIA_ADP.aac'],
+  ['oceano', 'Océano FM', '93.9 FM · Uruguay', '#0c4a6e', '#0ea5e9', 'Rock y charlas', 'https://oceano-2.nty.uy/'],
+  ['azul', 'Azul FM', '101.9 FM · Uruguay', '#1e40af', '#60a5fa', 'Música y charlas', 'https://azul-2.nty.uy/'],
+  ['metropolis', 'Metrópolis FM', '104.9 FM · Uruguay', '#4a044e', '#d946ef', 'Música', 'https://metropolis-web-1.nty.uy/'],
+  ['radiocero', 'Radiocero', '104.3 FM · Uruguay', '#831843', '#ec4899', 'Música y humor', 'https://streamingcasazorrilla.innovanexo.com:8000/radiocero.mp3'],
+  ['vorterix', 'Vorterix', 'Argentina', '#18181b', '#a3e635', 'Rock y charlas', 'https://ice2.edge-apps.net/radio1_high-20057.audio'],
+  ['urbana', 'Urbana Play', '104.3 FM · Argentina', '#3b0764', '#a855f7', 'Charlas y música', 'https://live-ar1.cdnrad.com/hls/radio-285/live.m3u8'],
+  ['metro', 'Metro', '95.1 FM · Argentina', '#111827', '#f43f5e', 'Charlas y música', ST + 'METRO.mp3'],
+  ['aspen', 'Aspen', '102.3 FM · Argentina', '#082f49', '#7dd3fc', 'Clásicos en inglés', ST + 'ASPEN.mp3'],
+  ['futurock', 'Futurock', 'Argentina', '#500724', '#fb7185', 'Charlas y actualidad', 'https://mdstrm.com/audio/5d9d019112cbbb45d6a50960/live.m3u8'],
+];
+// actualidad: al sintonizar ponen lo último que publicó cada fuente (la lista oficial de videos de YouTube, siempre al día)
+export const ACTUAL = new Set('tyc espn dsports 412 picado futradio futespana futmexico futlatino azz chiringuito basquet mma boxeo lucha kings liberta river grandesarg luzu olga streaming streaming2 neura lacobra davoo'.split(' '));
+// y estos, solo la fuente principal
+export const ACTUAL1 = new Set(['penarol', 'nacional']);
