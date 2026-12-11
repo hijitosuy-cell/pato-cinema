@@ -2651,3 +2651,11 @@ body:has(.mando) .pa-fab, body:has(.mando) .pa-sheet { display: none !important;
 .rm-cel span { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .rm-cel b { font: 800 12.5px/1.15 Inter, system-ui, sans-serif; } .rm-cel small { font-size: 10.5px; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rm-cel:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a4a00, 0 3px 6px rgba(0,0,0,.35); }
+/* aviso de versión nueva: píldora de vidrio arriba, estilo iPhone */
+.version-nueva { position: fixed; z-index: 99999; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(94vw, 520px); padding: 10px 10px 10px 18px; border-radius: 22px; color: #fff; font-family: -apple-system, 'SF Pro Text', Figtree, system-ui, sans-serif; background: rgba(28,22,44,.82); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); box-shadow: 0 18px 50px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.14); animation: version-baja .45s cubic-bezier(.2,.9,.3,1.2); }
+.version-nueva span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.version-nueva b { font-size: 14px; } .version-nueva small { font-size: 12px; color: rgba(255,255,255,.65); }
+.version-nueva button { border: 0; cursor: pointer; font: inherit; flex: none; }
+.version-nueva .si { padding: 9px 16px; border-radius: 99px; font-weight: 700; font-size: 14px; color: #2a1400; background: linear-gradient(#ffd24a, #ffa20a); }
+.version-nueva .no { width: 32px; height: 32px; border-radius: 50%; color: rgba(255,255,255,.8); background: rgba(255,255,255,.1); }
+@keyframes version-baja { from { opacity: 0; transform: translate(-50%, -24px); } }

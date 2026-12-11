@@ -37,3 +37,4 @@ addEventListener('vite:preloadError', (e) => { e.preventDefault?.(); try { if (s
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
+if (import.meta.env.PROD) import('./lib/version.js').then((m) => m.vigilarVersion()).catch(() => {});
