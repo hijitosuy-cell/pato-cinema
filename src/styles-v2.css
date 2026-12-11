@@ -2306,3 +2306,12 @@ body:has(.nfx) .main { padding-left: calc(var(--rail) + 40px); padding-right: 40
 }
 @media (max-width: 1020px) { .dock-strip.small { order: 3; flex: 1 1 100%; } .dock.inline .dock-strip.small { order: 0; flex: 1 1 0; } }
 .dock.inline { scroll-margin: 16px; }
+
+/* ===== Pato TV: qué da cada canal, directos y control remoto ===== */
+.dock-meta em { font-style: normal; font-size: 11.5px; line-height: 1.25; color: #ffd98a; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.crt-info em { font-style: normal; font-size: clamp(11px, 1.5vw, 13.5px); color: #ffd98a; }
+.ptv-desc { font-size: 14px; line-height: 1.35; color: #ffd98a; }
+.crt-yt.tw { pointer-events: auto; }
+.crt-screen.is-tw .crt-lines, .crt-screen.is-tw .crt-glare, .crt-screen.is-tw .crt-info { display: none; }
+.epg-cats, .dock-cats { scrollbar-width: none; }
+@media (hover: hover) and (pointer: fine), (min-width: 1300px) { :is(.dock-card, .dock-cats button, .epg-ch, .epg-prog, .rk):focus-visible { outline: 3px solid var(--beak); outline-offset: 2px; } }

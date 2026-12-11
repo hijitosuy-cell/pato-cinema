@@ -3,6 +3,7 @@ import { Ico } from '../components/icons.jsx';
 import { Loader, useAsync, toast, SubLines } from '../components/ui.jsx';
 import { workPath } from '../lib/router.js';
 import { iaFiles } from '../lib/archive.js';
+import { numerar, descOf, marcarVisto, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ORDER } from '../lib/tvcanales.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, castVideo, seedSpanish, twoLines } from '../lib/subs.js';
 
 // Pato TV: canales que emiten «en vivo» películas y series completas de dominio público.
@@ -30,8 +31,14 @@ function onAir(ch, now = Date.now()) {
 // Guía al estilo de las teles gratis en línea: categorías, imagen de cada canal, línea de tiempo y raya de «ahora»
 const CATS = [
   ['Mi videoteca', (c) => c.key === 'mi-videoteca'],
+  ['En directo ahora', (c) => c.cat === 'En directo ahora'],
   ['Fiestas', (c) => !!c.months],
+  ['Noticias de Uruguay', (c) => c.cat === 'Noticias de Uruguay' || c.key === 'vivo-canal-mas' || /^Canal Más \(Uruguay/.test(c.name)],
+  ['Noticias del mundo', (c) => c.cat === 'Noticias del mundo' || c.cat === 'Noticias y canales públicos' && MUNDO.test(c.name)],
+  ['Uruguay', (c) => c.cat === 'Uruguay'],
   ['Programas de fútbol', (c) => c.cat === 'Programas de fútbol'],
+  ['Creadores de fútbol', (c) => c.cat === 'Creadores de fútbol'],
+  ['Hinchadas y clubes', (c) => c.cat === 'Hinchadas y clubes'],
   ['Streamers y streaming', (c) => c.cat === 'Streamers y streaming'],
   ['Youtubers', (c) => c.cat === 'Youtubers'],
   ['Viajes', (c) => c.cat === 'Viajes'],
@@ -41,20 +48,22 @@ const CATS = [
   ['Cristianos', (c) => c.cat === 'Cristianos en vivo' || /alabanza|biblia/.test(c.key)],
   ['Música', (c) => c.cat === 'Música'],
   ['Fútbol: partidos y goles', (c) => !c.live && c.cat === 'Deportes'],
-  ['Dibujos y series', (c) => !c.live && c.ads && c.es === 'audio'],
+  ['Series y clásicos', (c) => c.cat === 'Series clásicas'],
+  ['Cine en español', (c) => !c.live && c.cat === 'Cine'],
+  ['Dibujos y series', (c) => !c.live && (c.cat === 'Dibujos clásicos' || (c.ads && c.es === 'audio'))],
   ['Infantil', (c) => c.kids || c.cat === 'Infantil'],
   ['Cine en español', (c) => !c.live && c.es === 'audio'],
   ['Series y clásicos', (c) => c.cat === 'Series y clásicos'],
   ['Cine', (c) => c.cat === 'Cine'],
   ['Deportes en vivo', (c) => c.cat === 'Deportes'],
-  ['Noticias', (c) => c.cat === 'Noticias y canales públicos'],
+  ['Canales de América', (c) => c.cat === 'Noticias y canales públicos'],
   ['Cultura', (c) => c.cat === 'Cultura y documentales'],
   ['Sin palabras', (c) => c.es === 'mute'],
   ['En inglés', (c) => c.es === 'en' && !/subtitulado/i.test(c.name)],
   ['Subtitulados', () => true],
 ];
 // orden de las pestañas de la canalera, por tema
-const DOCK_ORDER = ['Mi videoteca', 'Fiestas', 'Programas de fútbol', 'Fútbol: partidos y goles', 'Deportes en vivo', 'Streamers y streaming', 'Youtubers', 'Viajes', 'Misterio y terror', 'Ciencia e historia', 'Documentales y ciencia', 'Dibujos y series', 'Infantil', 'Cine en español', 'Cine', 'Series y clásicos', 'Música', 'Noticias', 'Cultura', 'Cristianos', 'Sin palabras', 'Subtitulados', 'En inglés'];
+const DOCK_ORDER = ORDER;
 const catOf = (c) => CATS.find(([, f]) => f(c))[0];
 const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
@@ -104,26 +113,30 @@ function Dock({ channels, ci, onPick, onTune, onClose, inline }) {
   // ← → recorren los canales de la categoría abierta
   useEffect(() => {
     const k = (e) => {
-      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (!d || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
+      const b = boton(e), d = { der: 1, izq: -1 }[b];
+      if (b === 'volver') { e.preventDefault(); onClose(); return; }
+      if (b === 'ok') { if (e.target.closest?.('.dock-card,.dock-cats,.dock-x')) return; e.preventDefault(); onClose(); return; }
+      // arriba y abajo: pasar de categoría (y sintonizar su primer canal)
+      if (b === 'arriba' || b === 'abajo') { e.preventDefault(); const q = groups.findIndex(([n]) => n === g); const nx = groups[(q + (b === 'abajo' ? 1 : -1) + groups.length) % groups.length]; setG(nx[0]); if (!nx[1].includes(ci)) onTune(nx[1][0]); return; }
+      if (!d) return;
       e.preventDefault(); const p = list.indexOf(ci); onTune(list[p < 0 ? 0 : (p + d + list.length) % list.length]);
     };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
-  }, [ci, list, onTune]);
-  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
+  }, [ci, list, onTune, g]);
   return (
     <div ref={root} className={'dock' + (inline ? ' inline' : '')} role={inline ? 'region' : 'dialog'} aria-label="Canales" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
       <div className="dock-sheet">
         <div className="dock-head">
           <b>Canales</b>
-          <Strip cls="dock-cats" small>{groups.map(([n, l]) => <button key={n} className={g === n ? 'on' : ''} onClick={() => setG(n)}>{n}<small>{l.length}</small></button>)}</Strip>
+          <Strip cls="dock-cats" small>{groups.map(([n, l]) => <button key={n} className={g === n ? 'on' : ''} ref={g === n ? (el) => { const p = el?.parentElement; if (p) p.scrollTo({ left: el.offsetLeft - p.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' }); } : undefined} onClick={() => setG(n)}>{n}<small>{l.length}</small></button>)}</Strip>
           <button className="dock-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
         </div>
         <Strip cls="dock-row" resetKey={g}>
           {list.map((i) => { const c = channels[i]; const a = onAir(c); const t = thumb(a?.it); return (
             <button key={c.key} ref={i === ci ? cur : undefined} className={'dock-card' + (i === ci ? ' on' : '')} onClick={() => onPick(i)}>
               <span className={'dock-img' + (!t && c.logo ? ' has-logo' : '')} style={{ '--h': hue(c.name) }}>{t ? <img src={t} alt="" loading="lazy" /> : c.logo ? <><img className="dock-logo" src={c.logo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.replaceWith(Object.assign(document.createElement('i'), { textContent: shortName(c.name) })); }} /><span className="dock-glow" /></> : <i>{shortName(c.name)}</i>}{c.live && <em>● EN VIVO</em>}</span>
-              <span className="dock-meta"><b>{pad(c.n)}</b><span><strong>{shortName(c.name)}</strong><small>{a?.it.title || ''}</small></span></span>
+              <span className="dock-meta"><b>{pad(c.n)}</b><span><strong>{shortName(c.name)}</strong><em>{descOf(c)}</em><small>{c.live ? '● En vivo' : `Ahora: ${a?.it.title || ''}`}</small></span></span>
             </button>); })}
         </Strip>
       </div>
@@ -183,7 +196,7 @@ function Epg({ channels, ci, now, onPick }) {
                 <div className="epg-sec" ref={(el) => { secs.current[n] = el; }}><span>{n}</span></div>
                 {l.map(([c, k]) => (
                   <div key={c.key} className={'epg-row' + (k === ci ? ' on' : '')}>
-                    <button className="epg-ch" onClick={() => onPick(k)} aria-label={`Canal ${c.n}: ${c.name}`}><b>{c.n}</b><ChLogo c={c} air={c.live ? null : onAir(c, now)} /></button>
+                    <button className="epg-ch" onClick={() => onPick(k)} title={descOf(c)} aria-label={`Canal ${c.n}: ${c.name}. ${descOf(c)}`}><b>{c.n}</b><ChLogo c={c} air={c.live ? null : onAir(c, now)} /></button>
                     <div className="epg-line">
                       {blocks(c).map((bk, j) => {
                         const l0 = Math.max(0, x(bk.a)), r = Math.min(W, x(bk.b)); if (r - l0 < 2) return null;
@@ -216,15 +229,30 @@ function Epg({ channels, ci, now, onPick }) {
 }
 
 export default function Tv() {
-  const { data: channels, loading, error } = useAsync(async () => {
-    const l = await fetch('seed/tv/channels.json').then((r) => { if (!r.ok) throw new Error('Sin programación'); return r.json(); });
+  const { data: cargado, loading, error } = useAsync(async () => {
+    const [l0, dir] = await Promise.all([fetch('seed/tv/channels.json').then((r) => { if (!r.ok) throw new Error('Sin programación'); return r.json(); }), directos().catch(() => ({ on: [] }))]);
+    // los programas vienen compactos: [id, título, segundos]
+    const l = sinRepetir(l0.map((c) => ({ ...c, items: c.items.map((i) => (Array.isArray(i) ? { yt: i[0], title: i[1], dur: i[2], es: c.es } : i)) })));
     const out = l.filter((c) => c.items.length && (!c.months || c.months.includes(new Date().getMonth() + 1)));
     // tu canal: todo lo que subiste a Mi videoteca, las series en orden de capítulos
     const vt = await import('../lib/videoteca.js').then((m) => m.listVideos()).catch(() => []);
     const ok = vt.filter((v) => isFinite(v.dur) && v.dur > 20).sort((a, b) => (a.series || a.title).localeCompare(b.series || b.title, 'es') || (a.season ?? 0) - (b.season ?? 0) || (a.episode ?? 0) - (b.episode ?? 0));
     if (ok.length) out.push({ key: 'mi-videoteca', name: 'Mi videoteca', es: 'audio', mine: true, items: ok.map((v) => ({ local: v.id, title: v.series ? `${v.series}${v.season != null ? ` T${v.season}·E${v.episode}` : ''} — ${v.title}` : v.title, dur: Math.round(v.dur), year: v.year || null, img: v.thumb || v.poster || null })) });
-    return out.map((c, i) => ({ ...c, n: i + 1 }));
+    return { base: out, on: dir.on };
   }, []);
+  const [on, setOn] = useState(null);
+  const channels = useMemo(() => cargado && numerar([...cargado.base, ...(on || cargado.on)], catOf), [cargado, on]);
+  // cada minuto se mira quién sigue en directo; se da por terminado recién a la segunda vez que no aparece
+  useEffect(() => {
+    if (!cargado) return; let cur = cargado.on, stop = false; const faltas = new Map();
+    const ver = async () => {
+      if (document.hidden) return; const r = await directos(15000).catch(() => null); if (!r || stop) return;
+      const keys = new Set(r.on.map((c) => c.key)); const quedan = cur.filter((c) => { if (keys.has(c.key)) { faltas.delete(c.key); return true; } if (r.sinResp.has(c.key)) return true; const n = (faltas.get(c.key) || 0) + 1; faltas.set(c.key, n); return n < 2; });
+      const ya = new Set(quedan.map((c) => c.quien)); const next = [...quedan, ...r.on.filter((c) => !ya.has(c.quien))];
+      if (next.map((c) => c.key).join() !== cur.map((c) => c.key).join()) { cur = next; setOn(next); }
+    };
+    const t = setInterval(ver, 60000); return () => { stop = true; clearInterval(t); };
+  }, [cargado]);
   if (loading) return <div className="ptv"><div className="ptv-center"><Loader text="Encendiendo la tele…" /></div></div>;
   if (error || !channels?.length) return <div className="ptv"><div className="ptv-center"><Ico name="Tv" size={44} /><p>No hay programación disponible ahora.</p><a className="btn" href="#/">Volver</a></div></div>;
   return <TvSet channels={channels} />;
@@ -236,8 +264,19 @@ const gestured = () => !!(window.__ptvGesture || navigator.userActivation?.hasBe
 function TvSet({ channels }) {
   const [look, setLook] = useState(() => { try { return localStorage.getItem('patotv:look') || 'retro'; } catch { return 'retro'; } });
   const nextLook = () => { const i = STYLES.findIndex(([k]) => k === look); const n = STYLES[(i + 1) % STYLES.length]; setLook(n[0]); try { localStorage.setItem('patotv:look', n[0]); } catch {} toast(`Tele: ${n[1]}`, 'Tv'); };
-  const [ci, setCi] = useState(() => { const s = +sessionStorage.getItem('patotv:ch'); return s >= 0 && s < channels.length ? s : 0; });
-  const ch = channels[ci];
+  // el canal se recuerda por su clave: aunque entren o salgan directos, la tele sigue en el mismo
+  const [key, setKey] = useState(() => { let k; try { k = localStorage.getItem('patotv:canal'); } catch {} return (channels.find((c) => c.key === k) || channels.find((c) => !c.live) || channels[0]).key; });
+  const ultimo = useRef(null); const pos = channels.findIndex((c) => c.key === key);
+  const ci = pos >= 0 ? pos : 0;
+  const ch = pos >= 0 ? channels[pos] : ultimo.current || channels[0];
+  useEffect(() => { if (pos >= 0) ultimo.current = channels[pos]; }, [pos, channels]);
+  // terminó el directo que se estaba viendo: aviso y sus videos grabados
+  useEffect(() => {
+    if (pos >= 0) return; const q = ultimo.current?.quien; const g = q && grabadosDe(q, channels);
+    toast(q ? `${q} terminó el directo${g ? ` · seguimos con ${g.name}` : ''}` : 'Ese canal ya no está', 'Tv');
+    const n = g || channels.find((c) => !c.live) || channels[0]; setKey(n.key); try { localStorage.setItem('patotv:canal', n.key); } catch {}
+    if (!g) setDock(true);
+  }, [pos, channels]);
   const [air, setAir] = useState(() => onAir(ch));
   const [staticOn, setStatic] = useState(true);
   const [osd, setOsd] = useState(true);
@@ -258,30 +297,41 @@ function TvSet({ channels }) {
 
   const showOsd = () => { setOsd(true); clearTimeout(osdT.current); osdT.current = setTimeout(() => setOsd(false), 3500); };
   const autoMuted = useRef(false);
-  const tune = useCallback((k) => { const n = (k + channels.length) % channels.length; if (autoMuted.current) { autoMuted.current = false; setMuted(false); setNeedTap(false); } setCi(n); try { sessionStorage.setItem('patotv:ch', String(n)); } catch {} }, [channels.length]);
+  const tune = useCallback((k) => { const n = (k + channels.length) % channels.length; if (autoMuted.current) { autoMuted.current = false; setMuted(false); setNeedTap(false); } setKey(channels[n].key); try { localStorage.setItem('patotv:canal', channels[n].key); } catch {} }, [channels]);
   const tuneNum = (num) => { const j = channels.findIndex((c) => c.n === num); if (j >= 0) tune(j); else toast(`El canal ${num} no existe`, 'Tv'); };
   const press = (d) => {
-    const s = (digits + d).slice(-2); setDigits(s); showOsd(); clearTimeout(digT.current);
-    digT.current = setTimeout(() => { tuneNum(+s); setDigits(''); }, s.length >= 2 ? 300 : 1300);
+    const s = (digits + d).slice(-3); setDigits(s); showOsd(); clearTimeout(digT.current);
+    digT.current = setTimeout(() => { tuneNum(+s); setDigits(''); }, s.length >= 3 ? 300 : 1800);
   };
 
   // Sintonizar: estática, buscar lo que se está emitiendo y saltar al minuto exacto
   const [prog, setProg] = useState(0); // avanza al siguiente programa
   const [yt, setYt] = useState(null);  // programa de un canal oficial de YouTube
-  const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 });
-  const now2 = () => Date.now() + (shift.current.ci === ci ? shift.current.ms : 0);
+  const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 });
+  const now2 = () => Date.now() + (shift.current.ci === ch.key ? shift.current.ms : 0);
   useEffect(() => {
-    if (shift.current.ci !== ci) shift.current = { ci, ms: 0 };
+    if (shift.current.ci !== ch.key) shift.current = { ci: ch.key, ms: 0 };
     const a = onAir(ch, now2()); setAir(a); setStatic(true); showOsd(); setSub(null);
     const v = vref.current; if (!v || !a) return;
+    if (a.it.twitch || a.it.kick || a.it.feed) {
+      v.pause(); v.removeAttribute('src'); v.load(); setYtOn(false); setYtWait(false);
+      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : { list: a.it.feed, live: a.it.ytlive, k: Date.now() });
+      if (!gestured()) setNeedTap(true);
+      const s = setTimeout(() => setStatic(false), a.it.feed ? 9000 : 2500);
+      return () => clearTimeout(s);
+    }
     if (a.it.yt) {
       // YouTube: se incrusta en la pantalla y arranca en el minuto que se está «emitiendo»
       v.pause(); v.removeAttribute('src'); v.load();
-      setYt({ id: a.it.yt, start: Math.floor(a.offset), k: Date.now() }); setYtOn(false); setYtWait(false);
+      // creador que también transmite: primero se prueba su directo; si no está en vivo, sigue la programación
+      const prog0 = { id: a.it.yt, start: Math.floor(a.offset), k: Date.now() };
+      if (ch.ytlive && Date.now() - (liveNo.current[ch.key] || 0) > 300000) setYt({ live: ch.ytlive, fb: a.it.yt, k: Date.now() });
+      else setYt(prog0);
+      setYtOn(false); setYtWait(false);
       // los celulares no dejan arrancar con sonido: arranca sin sonido y con un toque se activa
       if (!gestured()) setNeedTap(true);
       const s = setTimeout(() => setStatic(false), 1100);
-      const end = setTimeout(() => setProg((x) => x + 1), Math.max(1000, (a.it.dur - a.offset) * 1000 + 800));
+      const end = setTimeout(() => { if (ytLiveOn.current) return; setProg((x) => x + 1); }, Math.max(1000, (a.it.dur - a.offset) * 1000 + 800));
       return () => { clearTimeout(s); clearTimeout(end); };
     }
     setYt(null);
@@ -308,7 +358,7 @@ function TvSet({ channels }) {
     // si en 12 s no arrancó (servidor lento), se pasa al siguiente programa como si fuera un error
     const stall = setTimeout(() => { if (v.readyState < 2) onErr(); }, 12000);
     return () => { gone = true; if (blobUrl) URL.revokeObjectURL(blobUrl); clearTimeout(stall); v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); };
-  }, [ci, prog]);
+  }, [ch.key, prog]);
   // Precarga de los canales vecinos (anterior y siguiente): al cambiar, la imagen aparece casi al instante
   const pre = useRef([]);
   useEffect(() => {
@@ -325,25 +375,28 @@ function TvSet({ channels }) {
   useEffect(() => () => pre.current.forEach((v) => { v.removeAttribute('src'); v.load(); }), []);
   // sonido del reproductor de YouTube (silencio, volumen) por la API de mensajes
   useEffect(() => {
-    if (!yt) return;
+    if (!yt || yt.tw) return;
     const onMsg = (e) => {
       if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
       let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
       const st = d?.info?.playerState ?? (d?.event === 'onStateChange' ? d.info : undefined);
       if (st !== undefined) ytState.current = st;
       // los programas de YouTube ya están en español (o sin palabras): fuera los subtítulos que YouTube pone solo
+      if (st === 1 && yt.live) ytLiveOn.current = true;
       if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); ytCmd('setOption', ['captions', 'track', {}]); ytCmd('unloadModule', ['captions']); ytCmd('unloadModule', ['cc']); ytCmd('setPlaybackQuality', ['hd1080']); }
       if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) setNeedTap(false); }
+      if (d?.event === 'onError' && yt.live) { liveNo.current[ch.key] = Date.now(); const a = yt.fb && onAir(ch, now2()); setYt(a ? { id: a.it.yt, start: Math.floor(a.offset), k: Date.now() } : { list: yt.list, k: Date.now() }); return; }
+      if (d?.event === 'onError' && yt.list) { ytCmd('nextVideo'); return; }
       // video que YouTube no deja ver (borrado, bloqueado en el país…): se pasa solo al programa siguiente
       if (d?.event === 'onError') { const a = onAir(ch, now2()); shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
     };
     window.addEventListener('message', onMsg);
-    ytState.current = -1;
+    ytState.current = -1; ytLiveOn.current = false;
     // arranque automático: si no empezó, se le vuelve a dar play (sin sonido, que los navegadores siempre permiten)
     let tries = 0;
     const kick = setInterval(() => {
       const st = ytState.current; if (st === 1 || st === 3) { tries = 0; return; }
-      if (st === 0) return; tries++;
+      if (st === 0) { if (yt.live) { liveNo.current[ch.key] = Date.now(); toast('Terminó el directo', 'Tv'); if (yt.fb) { ytLiveOn.current = false; setProg((x) => x + 1); } else setYt({ list: yt.list, k: Date.now() }); } else if (yt.list) ytCmd('nextVideo'); return; } tries++;
       if (tries >= 2) { ytCmd('mute'); setNeedTap(true); }
       ytCmd('playVideo');
       if (tries >= 6) setYtWait(true);
@@ -354,8 +407,10 @@ function TvSet({ channels }) {
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   useEffect(() => { if (!yt) return; const t = setTimeout(() => { ytCmd(muted || !gestured() ? 'mute' : 'unMute'); ytCmd('playVideo'); ytCmd('setVolume', [Math.round(vol * 100)]); }, 1500); return () => clearTimeout(t); }, [yt, muted, vol]);
   useEffect(() => { const v = vref.current; if (v) { v.muted = muted; v.volume = vol; } }, [muted, vol]);
-  useEffect(() => { const t = setInterval(() => { setAir(onAir(ch, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ci]);
+  useEffect(() => { const t = setInterval(() => { setAir(onAir(ch, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ch.key]);
 
+  // lo que se miró un buen rato no vuelve a salir en este aparato por dos meses
+  useEffect(() => { const it = air?.it; if (!it || it.live || !(it.yt || it.iaId)) return; const t = setTimeout(() => marcarVisto(it.yt || it.iaId), Math.min(600, it.dur * 0.4) * 1000); return () => clearTimeout(t); }, [ch.key, air?.it.yt, air?.it.iaId]);
   // Subtítulos en español: los del Archive en español, o los ingleses traducidos por Chrome en el propio equipo
   useEffect(() => {
     try { localStorage.setItem('patotv:cc', cc ? '1' : '0'); } catch {}
@@ -404,14 +459,23 @@ function TvSet({ channels }) {
   useEffect(() => {
     const k = (e) => {
       if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
-      const nav = { ArrowUp: 1, ArrowRight: 1, PageUp: 1, ArrowDown: -1, ArrowLeft: -1, PageDown: -1 }[e.key];
-      // con la guía abierta las flechas se mueven por la guía; si no, cambian de canal
-      if (nav && !(document.querySelector('.dock') && /Left|Right/.test(e.key))) { e.preventDefault(); tune(ci + nav); }
+      const b = boton(e), open = !!document.querySelector('.dock');
+      if (e.target.closest?.('.epg, .ptv-top, .ptv-quick, .remote, .ptv-side') && b === 'ok') return; // OK sobre un botón: lo aprieta
+      if (b === 'ch+' || b === 'ch-') { e.preventDefault(); tune(ci + (b === 'ch+' ? 1 : -1)); }
+      else if (open && /^(arriba|abajo|izq|der|ok|volver)$/.test(b || '')) return; // lo maneja la lista de canales
+      else if (b === 'arriba' || b === 'abajo') { e.preventDefault(); tune(ci + (b === 'arriba' ? 1 : -1)); }
+      else if (b === 'izq' || b === 'der') { e.preventDefault(); tune(ci + (b === 'der' ? 1 : -1)); }
+      else if (b === 'ok') { e.preventDefault(); if (digits) { clearTimeout(digT.current); tuneNum(+digits); setDigits(''); } else if (needTapRef.current) unmuteRef.current?.(); else if (ES_TV && !document.fullscreenElement) full('screen'); else setDock(true); }
+      else if (b === 'lista') { e.preventDefault(); setDock((d) => !d); }
+      else if (b === 'info') showOsd();
+      else if (b === 'volver' && e.key !== 'Escape') { e.preventDefault(); if (document.fullscreenElement) document.exitFullscreen?.(); else location.hash = '#/'; }
       else if (e.key === 'm') setMuted((m) => !m); else if (e.key === 'f') full('screen'); else if (e.key === 't') full('tv'); else if (e.key === 'c') setCc((c) => !c); else if (e.key === 'g') setDock((d) => !d);
       else if (/^[0-9]$/.test(e.key)) press(e.key);
     };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, [ci, digits, fs]);
+  // el reproductor incrustado no se queda con los botones del control
+  useEffect(() => { if (!yt || yt.tw) return; const f = () => setTimeout(() => { if (document.activeElement === ytRef.current) { ytRef.current.blur(); window.focus(); } }, 400); addEventListener('blur', f); return () => removeEventListener('blur', f); }, [yt]);
   useEffect(() => { const f = () => { const e = document.fullscreenElement; setFs(!e ? false : e === crtRef.current ? 'tv' : 'screen'); }; document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
   // pantalla completa: solo la imagen, o la tele entera con su marco
   const full = async (mode = 'screen') => {
@@ -445,19 +509,20 @@ function TvSet({ channels }) {
           <div className="crt" ref={crtRef}>
             <div className="crt-body">
               <span className="crt-antenna l" /><span className="crt-antenna r" />
-              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (yt ? ' is-yt' : '') + (ytWait ? ' ytwait' : '')} ref={screenRef} onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}
+              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (ytWait ? ' ytwait' : '')} ref={screenRef} onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}
                 onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
                 onTouchEnd={(e) => { const s0 = swipe.current; if (!s0) return; const t = e.changedTouches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; swipe.current = null; if (Math.max(Math.abs(dx), Math.abs(dy)) > 50) tune(ci + ((Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0) ? 1 : -1)); }}>
-                {yt && <iframe key={yt.k} ref={ytRef} className="crt-yt" title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen}
-                  src={`https://www.youtube-nocookie.com/embed/${yt.id}?autoplay=1&start=${yt.start}&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}`} />}
+                {yt?.tw && <iframe key={yt.k} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=true&muted=${navigator.userActivation?.hasBeenActive ? 'false' : 'true'}` : `https://player.twitch.tv/?channel=${yt.tw}&parent=${location.hostname}&autoplay=true&muted=${navigator.userActivation?.hasBeenActive ? 'false' : 'true'}`} />}
+                {yt && !yt.tw && <iframe key={yt.k} ref={ytRef} className="crt-yt" title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen}
+                  src={`https://www.youtube-nocookie.com/embed/${yt.live ? `live_stream?channel=${yt.live}&` : yt.list ? `videoseries?list=${yt.list}&` : `${yt.id}?start=${yt.start}&`}autoplay=1&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}`} />}
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
-                {osd && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(2, '-') : `CH ${pad(ch.n)}`}</span><span>{ch.name.toUpperCase()}</span>{!muted && <span className="vol">VOL {'▮'.repeat(Math.round(vol * 10))}</span>}</div>}
-                {osd && air && <div className="crt-info"><b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
+                {osd && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(3, '-') : `CH ${pad(ch.n)}`}</span><span>{ch.name.toUpperCase()}</span>{!muted && <span className="vol">VOL {'▮'.repeat(Math.round(vol * 10))}</span>}</div>}
+                {osd && air && <div className="crt-info">{descOf(ch) && <em>{descOf(ch)}</em>}<b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.feed ? 'Lo último, siempre actualizado' : air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
-                {needTap && !ytWait && <button className={'crt-tap' + (yt ? ' top' : '')} onClick={(e) => { e.stopPropagation(); unmute(); }}><Ico name="Volume2" size={18} /> Toca para activar el sonido</button>}
+                {needTap && !ytWait && !yt?.tw && <button className={'crt-tap' + (yt ? ' top' : '')} onClick={(e) => { e.stopPropagation(); unmute(); }}><Ico name="Volume2" size={18} /> Toca para activar el sonido</button>}
                 {dock && fs && <Dock channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
                 {fs && <div className="crt-fsbar" onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => tune(ci - 1)} aria-label="Canal anterior"><Ico name="ChevronDown" size={20} /></button>
@@ -500,12 +565,13 @@ function TvSet({ channels }) {
           {air && (
             <div className="ptv-now">
               <small className="ptv-kicker">Ahora en el {pad(ch.n)} · {ch.name}</small>
+              {descOf(ch) && <span className="ptv-desc">{descOf(ch)}</span>}
               <b>{air.it.title}</b>
-              {air.it.live ? <span className="muted">● En vivo · señal oficial y gratuita del canal</span> : <>
+              {air.it.live ? <span className="muted">{air.it.feed ? 'Lo último del canal, siempre actualizado' : '● En vivo · señal oficial y gratuita del canal'}</span> : <>
               <span className="muted">{air.it.year ? `${air.it.year} · ` : ''}{hm(air.startedAt)} – {hm(air.endsAt)}</span>
               <div className="ptv-bar"><i style={{ width: `${pct}%` }} /></div>
               <span className="faint">Luego, a las {hm(air.nextAt)}: {air.next.title}</span></>}
-              {ch.ads && <span className="ptv-ads"><Ico name="Tv" size={14} /> {ch.live ? 'Señal oficial y gratuita' : 'Canal oficial de YouTube'} · puede tener publicidad</span>}
+              {ch.ads && <span className="ptv-ads"><Ico name="Tv" size={14} /> {yt?.tw ? `Transmisión oficial en ${yt.kick ? 'Kick' : 'Twitch'}` : ch.live ? 'Señal oficial y gratuita' : 'Canal oficial de YouTube'} · puede tener publicidad</span>}
               {ccMsg && <span className="ptv-ccmsg"><Ico name="Subtitles" size={14} /> {ccMsg}</span>}
               {air.it.iaId && <a className="btn sm" href={workPath(`ia-${air.it.iaId}`)}><Ico name="Play" size={15} /> Verla desde el principio</a>}
             </div>

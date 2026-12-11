@@ -1,0 +1,52 @@
+// Arma public/seed/tv/channels.json desde scripts/canales/base.json + catálogos (scripts/canales/cat). Se puede correr las veces que haga falta.
+import fs from 'node:fs';
+import { DEF, FIESTAS, DEEP } from './tv-canales-def.mjs';
+const { isAdult } = await import('../src/lib/archive.js');
+const D = 'scripts/canales', rd = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), ix = rd(D + '/cat/index.json');
+let l = rd(D + '/base.json'); const nrm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const BAD = /#shorts?\b|tr[aá]iler|teaser|sorteo|giveaway|asmr|\bgore\b|suicid|onlyfans|\+18|sexy|\bsexo\b|sexual|porn|er[oó]tic|casino|standby|desnud|n[o0]-?pors?\b|hot tub|romance hot|pecador|ficher|zayas|sudada|prostit|burdel|lujuria|vestida para matar|internado para señoritas|chicas de barrio/i;
+// película hablada en español de verdad (hay distribuidoras que suben en varios idiomas)
+const ESP = /pel[ií]cula|español|spanish|doblad|latino|cap[ií]tulo|[ñ¿¡]|\b(el|la|los|las|del|un|una|con|por|para|amor|navidad)\b/i, OTRO = /ganzer|deutsch|\b(und|der|das|eine?|auf|für|the|of|and|with|my|love|uma?|comédia|romântica|filme|dublado|nel|nata|storia|film completo|italiano|français|vf)\b/i;
+const enEsp = (t) => ESP.test(t) && (!OTRO.test(t) || /pel[ií]cula (completa|en español)|spanish|español/i.test(t));
+const cats = (src) => (ix.src[src] || []).map((h) => `${D}/cat/${nrm(h)}.json`).filter((f) => fs.existsSync(f)).map(rd).filter((d) => d.ok);
+const good = (v, o) => v[2] >= (o.min ?? 5) * 60 && v[2] <= (o.max ?? 300) * 60 && /[a-z0-9]/i.test(v[1]) && !BAD.test(v[1]) && (!o.es || enEsp(v[1])) && !isAdult(v[1]) && !(o.no && o.no.test(v[1])) && !(o.re && !o.re.test(v[1]));
+const mix = (ls, cap = 320) => { const out = [], seen = new Set(); for (let i = 0; ls.some((x) => x[i]) && out.length < cap; i++) for (const x of ls) if (x[i] && !seen.has(x[i][0])) { seen.add(x[i][0]); out.push(x[i]); } return out; };
+const hs = (a) => a.reduce((x, v) => x + (v.dur ?? v[2]), 0) / 3600;
+const items = (a) => a.map(([yt, title, dur]) => ({ yt, title, dur }));
+// los que transmiten por YouTube: al sintonizar se prueba su directo
+const LIVE = { 412: '@programa412', azz: '@somosazz', tyc: '@tycsports', dsports: '@dsportsradio', chiringuito: '@ChiringuitoTvInside', luzu: '@luzutv', olga: '@olgaenvivo_', streaming: '@VorterixOficial', wild: 'x', lacobra: '@lacobraaa', davoo: '@DavooXeneizePlusX', picado: '@picadotvok', futradio: '@TiempodeJuegoCOPE' };
+const used = new Set(), made = [], rep = [];
+for (const [k, name, cat, ss, o = {}] of DEF) {
+  const seen = new Set(), src = ss.flatMap((s) => { const c = cats(s); if (c.length && s.startsWith('cr:')) used.add(s.slice(3)); return c; }).filter((d) => !seen.has(d.h) && seen.add(d.h));
+  const ls = src.map((d) => [...d.items, ...(o.q || []).flatMap((q) => d.q[q] || [])].filter((v) => good(v, o.all?.includes(d.h) ? { ...o, re: null } : o)));
+  const it = mix(ls); rep.push(`${it.length >= 8 ? '✓' : '✗'} ${name}: ${it.length} v, ${hs(it).toFixed(0)} h`);
+  
+  if (it.length < 8) continue;
+  const names = [...new Set(src.map((d) => d.name.replace(/\s*[-|(–].*$/, '').trim()))].slice(0, 5);
+  const D0 = { 'Programas de fútbol': 'Programas y debates de fútbol', 'Creadores de fútbol': 'Creadores de contenido de fútbol', 'Hinchadas y clubes': 'Videos oficiales del club', Uruguay: 'Hecho en Uruguay', 'Streamers y streaming': 'Lo mejor de sus transmisiones', Youtubers: 'Sus videos, uno atrás del otro', Viajes: 'Viajes y lugares del mundo', 'Misterio y terror': 'Misterio, enigmas y relatos', 'Ciencia e historia': 'Para aprender con ganas', Cine: 'Películas enteras en español', 'Series clásicas': 'Capítulos en español', 'Dibujos clásicos': 'Dibujos de siempre en español', Deportes: 'Deporte' }[cat] || cat;
+  made.push({ key: 'tv-' + k, name, es: 'audio', kids: false, ads: true, cat, desc: names.length > 1 ? `${D0}: ${names.join(', ')}` : D0, ...(LIVE[k] && src[0] && { ytlive: (src.find((d) => d.h === LIVE[k]) || src[0]).id }), items: items(it) });
+}
+// fiestas
+for (const [k, name, months, ss, qs, re, o] of FIESTAS) {
+  const seen = new Set(), src = ss.flatMap(cats).filter((d) => !seen.has(d.h) && seen.add(d.h)); const oo = { ...o, re };
+  const old = l.find((c) => c.key === k), keep = (old?.items || []).filter((i) => !i.yt); const ls = src.map((d) => [...qs.flatMap((q) => d.q[q] || []), ...d.items].filter((v) => good(v, oo)));
+  if (old) ls.unshift(old.items.filter((i) => i.yt).map((i) => [i.yt, i.title, i.dur]));
+  const it = mix(ls); rep.push(`${it.length >= 4 ? '✓' : '✗'} [fiesta] ${name}: ${it.length} v, ${hs(it).toFixed(0)} h`); l = l.filter((c) => c.key !== k);
+  if (it.length >= 4) made.push({ key: k, name, es: 'audio', kids: !!old?.kids, ads: true, months, desc: 'Especial de temporada', items: items(it) });
+  // lo que estaba en inglés va a un canal propio, con subtítulos
+  if (keep.length >= 4) made.push({ key: k + '-clasica', name: 'Navidad de antes · subtitulado', es: 'en', kids: false, months, desc: 'Clásicos navideños con subtítulos en español', items: keep });
+}
+// mezclados que ya existían
+for (const [k, o] of DEEP) { const c = l.find((x) => x.key === k); if (!c) continue; const h0 = hs(c.items);
+  const ls = cats('cr:' + k).map((d) => d.items.filter((v) => good(v, o)).slice(0, o.per || 200)); if (!ls.length) continue;
+  const have = new Set(c.items.map((i) => i.yt)); c.items = [...c.items, ...items(mix(ls, 300).filter((v) => !have.has(v[0])))]; rep.push(`+ ${c.name}: ${h0.toFixed(0)} → ${hs(c.items).toFixed(0)} h`); }
+// los mezclados viejos que ahora tienen reemplazo
+const R = { 'yt-viajes': 'viajesmundo', 'yt-viajeros': 'mochileros', 'yt-misterio': 'misterios', 'yt-misterios2': 'misterios', 'yt-terror': 'relatos', 'yt-retos': 'mrbeast', 'yt-docs': 'docs', 'yt-futbol': 'partidos', 'yt-futbol-clasicos': 'partidos' };
+const has = new Set(made.map((c) => c.key)); l = l.filter((c) => !(R[c.key] && has.has('tv-' + R[c.key])));
+const NAMES = new Set(made.map((c) => nrm(c.name))); const FUTOLD = /espn|tyc|azz|davoo|cobra|chiringuito|412|dsports|marca|as$|copetiempo|carrusel|tiempode|fox|claro|djmario|postunited|picado|bolavip|gerard|media|punto|lacobra/;
+if (process.argv.includes('final')) l = l.filter((c) => !c.key.startsWith('cr-')); else l = l.filter((c) => !c.key.startsWith('cr-') || (!used.has(c.key) && !FUTOLD.test(c.key) && !NAMES.has(nrm(c.name))));
+// cine y series del Archive: se juntan los chicos para que duren
+const M = [['toon-30s', 'Dibujos clásicos · en inglés', ['toon-lantz', 'toon-40s', 'toon-50s']], ['sub-d1940', 'Cine de ayer: años 30 a 60 · subtitulado', ['sub-d1930', 'sub-d1950', 'sub-d1960', 'clasicos', 'sub-dramas']], ['tv-comedia', 'Series clásicas · subtitulado', ['tv-detectives', 'tv-western', 'tv-scifi', 'tv-aventuras', 'tv-drama', 'series']], ['sub-terror-clasico', 'Terror y monstruos · subtitulado', ['terror']], ['sub-scifi-clasica', 'Ciencia ficción retro · subtitulado', ['scifi']], ['sub-noir', 'Cine negro y policiaco · subtitulado', ['noir', 'policiaco']], ['sub-comedia-clasica', 'Risas de antes · subtitulado', ['comedia']], ['sub-western-clasico', 'Lejano Oeste · subtitulado', ['western']], ['sub-guerra', 'Historias de guerra · subtitulado', ['belico']], ['sub-musicales', 'Musicales y romance · subtitulado', ['musicales', 'romance']], ['sub-aventura-clasica', 'Aventuras clásicas · subtitulado', ['aventuras']], ['cine-es', 'Cine en español', ['cine-es-2', 'romance-es', 'drama-es', 'cortos-es']], ['western-es', 'Western y aventuras en español', ['aventura-es']], ['naturaleza', 'Naturaleza, ciencia e historia', ['archivo', 'documentales']], ['cine-mudo', 'Cine mudo y dibujos sin palabras', ['dibujos-mudos']]];
+for (const [k, name, o] of M) { const c = l.find((x) => x.key === k); if (!c) continue; const all = [c, ...l.filter((x) => o.includes(x.key))], seen = new Set(); c.items = []; const ls = all.map((x) => x === c ? null : x.items); ls[0] = rd(D + '/base.json').find((x) => x.key === k).items; for (let i = 0; ls.some((x) => x[i]); i++) for (const x of ls) { const it = x[i]; const id = it && (it.iaId || it.url || it.yt); if (it && !seen.has(id)) { seen.add(id); c.items.push(it); } } c.name = name; l = l.filter((x) => !o.includes(x.key)); }
+const out = [...made, ...l].map(({ v, n, ...c }) => ({ ...c, items: c.items.every((i) => i.yt) ? c.items.map((i) => [i.yt, i.title.slice(0, 95), i.dur]) : c.items }));
+fs.writeFileSync('public/seed/tv/channels.json', JSON.stringify(out)); console.log(rep.join('\n')); console.log(out.length, 'canales', (fs.statSync('public/seed/tv/channels.json').size / 1e6).toFixed(2), 'MB');

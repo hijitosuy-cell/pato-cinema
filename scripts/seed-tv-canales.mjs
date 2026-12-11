@@ -93,7 +93,13 @@ if (mode === 'unir') {
   // mezclas que siguen un hilo: se quedan, dentro de su tema
   const TEMA = { 'yt-viajes': 'Viajes', 'yt-viajeros': 'Viajes', 'yt-misterio': 'Misterio y terror', 'yt-misterios2': 'Misterio y terror', 'yt-terror': 'Misterio y terror', 'yt-retos': 'Youtubers' };
   const F = 'public/seed/tv/channels.json'; let l = JSON.parse(fs.readFileSync(F, 'utf8')).filter((c) => !OUT.includes(c.key) && !c.key.startsWith('cr-')).map((c) => (TEMA[c.key] ? { ...c, cat: TEMA[c.key] } : c));
-  const mine = []; for (const [, cs] of GROUPS) for (const [name] of cs) { const f = `${DIR}/${keyOf(name)}.json`; if (fs.existsSync(f)) { const c = JSON.parse(fs.readFileSync(f, 'utf8')); c.items = c.items.filter((x) => /[a-z0-9]/i.test(x.title)); mine.push(c); } }
+  const { LIST, keyOf: k2 } = await import('./seed-tv-canales2.mjs');
+  const order = [...LIST.map(([c, n, , o = {}]) => [k2(n), o.cat || c]), ...GROUPS.flatMap(([c, cs]) => cs.map(([n]) => [keyOf(n), c]))];
+  const DUP = ['cr-gerardromero']; // reemplazados por otro canal con más contenido
+  const CATS = ['Programas de fútbol', 'Creadores de fútbol', 'Hinchadas y clubes', 'Deportes', 'Streamers y streaming', 'Youtubers', 'Viajes', 'Misterio y terror', 'Ciencia e historia'];
+  const mine = [], done = new Set();
+  for (const [k, c] of order) { const f = `${DIR}/${k}.json`; if (done.has(k) || DUP.includes(k) || !fs.existsSync(f)) continue; done.add(k); const d = JSON.parse(fs.readFileSync(f, 'utf8')); delete d.v; d.cat = c; d.items = d.items.filter((x) => /[a-z0-9]/i.test(x.title)); mine.push(d); }
+  mine.sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat));
   const at = l.findIndex((c) => c.key === 'yt-docs' || c.key === 'yt-futbol'); l.splice(at < 0 ? l.length : at, 0, ...mine);
   fs.writeFileSync(F, JSON.stringify(l.map((c, i) => ({ ...c, n: i + 1 })))); console.log('Total canales:', l.length, '· de creadores:', mine.length);
 }
