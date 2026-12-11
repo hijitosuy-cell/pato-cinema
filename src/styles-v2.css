@@ -2466,7 +2466,7 @@ html.can-on, html.can-on body { overflow: hidden; } html.can-on .tabbar, html.ca
 .can-t { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; } .can-t strong { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .can-t strong b { color: #7dff8a; }
 .can-t small { font-size: 12px; line-height: 1.25; color: rgba(255,255,255,.6); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .can-nada { padding: 30px 12px; text-align: center; color: rgba(255,255,255,.6); }
-.crt-screen.pf .can { position: absolute; z-index: 40; top: 0; left: auto; right: 0; bottom: 0; width: min(62%, 520px); border-radius: 20px 0 0 20px; cursor: default; font-family: inherit; }
+.crt-screen.pf .can { position: absolute; z-index: 40; top: 0; left: auto; right: 0; bottom: 0; width: min(57%, 520px); border-radius: 20px 0 0 20px; cursor: default; font-family: inherit; }
 .guia-cel { margin-top: 18px; } .guia-cel > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .guia-cel button { min-height: 74px; padding: 12px; border-radius: 16px; text-align: left; color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; background: linear-gradient(135deg, hsl(var(--h) 45% 32%), hsl(calc(var(--h) + 40) 50% 18%)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .guia-cel button.vivo { background: linear-gradient(135deg, #d62839, #7a0d1b); } .guia-cel b { font-size: 15px; line-height: 1.15; } .guia-cel small { font-size: 12px; opacity: .75; }
@@ -2502,3 +2502,22 @@ html.can-on, html.can-on body { overflow: hidden; } html.can-on .tabbar, html.ca
 .crt-screen.fs:not(.pf) .crt-lado svg { width: 74px; height: 74px; padding: 16px; border-radius: 50%; background: rgba(0,0,0,.6); transition: transform .15s, background .15s; }
 .crt-screen.fs:not(.pf) .crt-lado:hover { background: linear-gradient(90deg, rgba(0,0,0,.5), transparent); } .crt-screen.fs:not(.pf) .crt-lado.r:hover { background: linear-gradient(-90deg, rgba(0,0,0,.5), transparent); }
 .crt-screen.fs:not(.pf) .crt-lado:hover svg { transform: scale(1.12); background: #ffb627; color: #1a0f00; }
+
+/* «A continuación» y la placa entre programas: vidrio estilo iOS */
+.tv-sigue, .tv-placa-ya { font-family: -apple-system, 'SF Pro Text', Figtree, system-ui, sans-serif; color: #fff; background: rgba(28,28,34,.5); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: 0 6px 20px rgba(0,0,0,.28), inset 0 0 0 .5px rgba(255,255,255,.22); display: flex; align-items: center; pointer-events: none; }
+.tv-sigue { position: absolute; z-index: 21; left: 4%; bottom: 7%; max-width: min(55%, 330px); gap: clamp(6px, .9cqw, 11px); padding: clamp(4px, .6cqw, 7px); padding-right: clamp(10px, 1.4cqw, 17px); border-radius: clamp(11px, 1.5cqw, 18px); transform-origin: left bottom; animation: tv-sigue-in .6s cubic-bezier(.2,1.25,.35,1); }
+.tv-sigue img { width: clamp(38px, 5.2cqw, 68px); aspect-ratio: 4/3; flex: none; object-fit: cover; border-radius: clamp(8px, 1.05cqw, 12px); }
+.tv-sigue div, .tv-placa-ya div { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tv-sigue div:only-child { padding: 3px 0 3px 7px; }
+.tv-sigue em, .tv-placa em { font-style: normal; font-weight: 500; font-size: clamp(8.5px, 1.05cqw, 12.5px); line-height: 1.25; color: rgba(255,255,255,.72); white-space: nowrap; }
+.tv-sigue b, .tv-placa-ya b { font-size: clamp(10.5px, 1.3cqw, 15.5px); line-height: 1.25; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes tv-sigue-in { from { transform: translateY(18px) scale(.86); opacity: 0; } }
+.tv-placa { position: absolute; inset: 0; z-index: 22; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4cqw; background: #0b0b10; pointer-events: none; overflow: hidden; animation: tv-placa 5s both; }
+.tv-placa-fondo { position: absolute; inset: -12%; background-size: cover; background-position: center; filter: blur(26px) saturate(1.5) brightness(.5); animation: tv-fondo 5s ease-out both; }
+.tv-placa > :not(.tv-placa-fondo) { position: relative; }
+.tv-placa-logo { width: clamp(110px, 24cqw, 340px); animation: tv-sube .7s cubic-bezier(.2,1.2,.35,1) backwards; } .tv-placa-logo canvas { width: 100%; display: block; }
+.tv-placa-ya { gap: clamp(8px, 1.1cqw, 14px); max-width: min(74%, 420px); padding: clamp(5px, .7cqw, 8px); padding-right: clamp(13px, 1.7cqw, 20px); border-radius: clamp(13px, 1.7cqw, 20px); animation: tv-sube .7s .15s cubic-bezier(.2,1.2,.35,1) backwards; }
+.tv-placa-ya img { width: clamp(46px, 6.5cqw, 84px); aspect-ratio: 4/3; flex: none; object-fit: cover; border-radius: clamp(9px, 1.15cqw, 13px); }
+@keyframes tv-sube { from { transform: translateY(16px) scale(.94); opacity: 0; } }
+@keyframes tv-fondo { from { transform: scale(1.12); } }
+@keyframes tv-placa { 0% { opacity: 0; } 7%, 91% { opacity: 1; } 100% { opacity: 0; } }

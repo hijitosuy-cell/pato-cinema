@@ -4,6 +4,7 @@ import { Ico } from '../components/icons.jsx';
 import { Loader, useAsync, toast, SubLines } from '../components/ui.jsx';
 import { workPath } from '../lib/router.js';
 import { iaFiles } from '../lib/archive.js';
+import { AContinuacion, Placa } from '../components/Continuacion.jsx';
 import Mosca from '../components/Mosca.jsx';
 import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { probarVivo } from '../lib/ytvivo.js';
@@ -440,6 +441,7 @@ function TvSet({ channels, onVivo }) {
   };
 
   // Sintonizar: estática, buscar lo que se está emitiendo y saltar al minuto exacto
+  const [placa, setPlaca] = useState(false); const placaT = useRef(); const antes = useRef({});
   const [prog, setProg] = useState(0); // avanza al siguiente programa
   // subtítulos de los programas de YouTube: apagados salvo que se pidan; el idioma se elige (español de entrada)
   const [ytCc, setYtCc] = useState(() => { try { const v = localStorage.getItem('patotv:ytcc'); return v === null ? null : v === '1'; } catch { return null; } });
@@ -452,7 +454,10 @@ function TvSet({ channels, onVivo }) {
   const now2 = () => Date.now() + (shift.current.ci === ch.key ? shift.current.ms : 0);
   useEffect(() => {
     if (shift.current.ci !== ch.key) shift.current = { ci: ch.key, ms: 0 };
-    const a = onAir(ch, now2()); setAir(a); setStatic(true); showOsd(); setSub(null);
+    const a = onAir(ch, now2()); setAir(a); setStatic(true); setSub(null);
+    // entre un programa y otro del mismo canal va la placa de Pato TV; al cambiar de canal, la estática de siempre
+    if (antes.current.ch === ch.key && antes.current.prog !== prog && a && !a.it.live) { setPlaca(true); clearTimeout(placaT.current); placaT.current = setTimeout(() => setPlaca(false), 5000); } else { setPlaca(false); showOsd(); }
+    antes.current = { ch: ch.key, prog };
     const v = vref.current; if (!v || !a) return;
     if (a.it.twitch || a.it.kick || a.it.feed) {
       v.pause(); v.removeAttribute('src'); v.load(); setYtOn(false); setYtWait(false);
@@ -750,7 +755,9 @@ function TvSet({ channels, onVivo }) {
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
-                {!yt?.tw && !ytWait && !staticOn && !(osd && air) && <Mosca vivo={!!(air?.it.live || yt?.vivo)} />}
+                {!yt?.tw && !ytWait && !staticOn && !(osd && air) && !placa && <Mosca vivo={!!(air?.it.live || yt?.vivo)} />}
+                <AContinuacion air={air} ahora={now2} oculto={osd || dock || ytWait || staticOn || placa || !!yt?.tw || !!yt?.vivo} />
+                {placa && air && <Placa air={air} />}
                 {osd && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(3, '-') : `CH ${pad(ch.n)}`}</span><span>{ch.name.toUpperCase()}</span>{!muted && <span className="vol">VOL {'▮'.repeat(Math.round(vol * 10))}</span>}</div>}
                 {osd && air && <div className="crt-info">{descOf(ch) && <em>{descOf(ch)}</em>}<b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.feed ? 'Lo último, siempre actualizado' : air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
