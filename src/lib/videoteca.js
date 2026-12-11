@@ -30,6 +30,11 @@ export async function saveProgress(id, t, d) { const v = await getVideo(id); if 
 const hasOpfs = () => !!navigator.storage?.getDirectory && typeof FileSystemFileHandle !== 'undefined' && 'createWritable' in FileSystemFileHandle.prototype;
 async function opfsDir() { const root = await navigator.storage.getDirectory(); return root.getDirectoryHandle('videoteca', { create: true }); }
 
+/** El archivo guardado de un vídeo (para pasarlo por partes a otro aparato de casa) */
+export async function videoBlob(v) {
+  if (v.store === 'opfs') { const dir = await opfsDir(); return (await dir.getFileHandle(v.id)).getFile(); }
+  return tx(BLOBS, 'readonly', (s) => s.get(v.id));
+}
 /** Dirección para reproducir el vídeo guardado (hay que liberarla con URL.revokeObjectURL al terminar) */
 export async function videoUrl(v) {
   let blob = null;

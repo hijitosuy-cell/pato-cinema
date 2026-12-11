@@ -2659,3 +2659,9 @@ body:has(.mando) .pa-fab, body:has(.mando) .pa-sheet { display: none !important;
 .version-nueva .si { padding: 9px 16px; border-radius: 99px; font-weight: 700; font-size: 14px; color: #2a1400; background: linear-gradient(#ffd24a, #ffa20a); }
 .version-nueva .no { width: 32px; height: 32px; border-radius: 50%; color: rgba(255,255,255,.8); background: rgba(255,255,255,.1); }
 @keyframes version-baja { from { opacity: 0; transform: translate(-50%, -24px); } }
+/* videoteca: conectar con la PC de casa */
+.vt-casa { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 14px 0; padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.vt-casa > div { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vt-casa small { color: rgba(255,255,255,.7); line-height: 1.35; }
+.vt-casa form { display: flex; gap: 8px; flex: 0 1 300px; }
+.vt-casa input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: #fff; font: 600 15px/1 inherit; letter-spacing: .08em; }

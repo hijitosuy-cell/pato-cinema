@@ -51,6 +51,7 @@ const CATS = [
   ['Cine por dentro', (c) => c.key === 'vivo-n-trailers-es'],
   ['Radios en vivo', (c) => c.cat === 'Radios en vivo'],
   ['Política y geopolítica', (c) => c.cat === 'Política y geopolítica'],
+  ['Salud y medicina', (c) => c.cat === 'Salud y medicina'],
   ['Cristianos', (c) => c.cat === 'Cristianos' || c.key === 'yt-biblia'],
   ['Dibujos clásicos', (c) => c.cat === 'Dibujos clásicos' || /^(yt-clasicos|yt-hanna|yt-80s|yt-tarde|yt-garfield|ytc-popeye|ytc-topo)$/.test(c.key)],
   ['Dibujos y series', (c) => /^(yt-sin-palabras|vivo-mrbean)$/.test(c.key)],
@@ -199,7 +200,8 @@ function Portada({ c, air }) {
 }
 // el código para conectar el celular como control
 function MandoQR({ id, onClose }) {
-  const url = `${location.origin}${location.pathname}#/mando/${id}`;
+  const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
+  const url = `${local ? 'https://hijitosuy-cell.github.io/pato-cinema/' : location.origin + location.pathname}#/mando/${id}`;
   const svg = useMemo(() => { if (id === '…') return ''; const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }, [url]);
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return createPortal(<div className="mando-qr" onClick={onClose}><div onClick={(e) => e.stopPropagation()}>
@@ -304,10 +306,20 @@ export default function Tv() {
     if (ok.length) out.push({ key: 'mi-videoteca', name: 'Mi videoteca', es: 'audio', mine: true, items: ok.map((v) => ({ local: v.id, title: v.series ? `${v.series}${v.season != null ? ` T${v.season}·E${v.episode}` : ''} — ${v.title}` : v.title, dur: Math.round(v.dur), year: v.year || null, img: v.thumb || v.poster || null })) });
     return { base: out, on: dir.on };
   }, []);
+  const [casaCh, setCasaCh] = useState(null);
+  useEffect(() => {
+    if (!cargado || cargado.base.some((c) => c.key === 'mi-videoteca')) return; let vivo = true;
+    import('../lib/casa.js').then(async (m) => {
+      if (!m.codigoCasa()) return; m.atenderAlServiceWorker(); const l = await m.listaDeLaPC().catch(() => []); if (!vivo || !l.length) return;
+      l.sort((a, b) => (a.series || a.title).localeCompare(b.series || b.title, 'es') || (a.season ?? 0) - (b.season ?? 0) || (a.episode ?? 0) - (b.episode ?? 0));
+      setCasaCh({ key: 'mi-videoteca', name: 'Videoteca de la PC', desc: 'Tus videos de la PC de casa', es: 'audio', mine: true, items: l.map((v) => ({ casa: v.id, title: v.series ? `${v.series}${v.season != null ? ` T${v.season}·E${v.episode}` : ''} — ${v.title}` : v.title, dur: v.dur, year: v.year, img: v.img })) });
+    });
+    return () => { vivo = false; };
+  }, [cargado]);
   const [on, setOn] = useState(null);
   const [vivos, setVivos] = useState({}); // canales de YouTube que están transmitiendo ahora
   const onVivo = useCallback((k, v) => setVivos((m) => (m[k]?.id === v?.id ? m : { ...m, [k]: v || undefined })), []);
-  const channels = useMemo(() => cargado && numerar([...cargado.base, ...(on || cargado.on)], catOf).map((c) => (vivos[c.key] ? { ...c, vivo: vivos[c.key] } : c)), [cargado, on, vivos]);
+  const channels = useMemo(() => cargado && numerar([...cargado.base, ...(casaCh ? [casaCh] : []), ...(on || cargado.on)], catOf).map((c) => (vivos[c.key] ? { ...c, vivo: vivos[c.key] } : c)), [cargado, casaCh, on, vivos]);
   useEffect(() => {
     if (!cargado) return; let stop = false;
     const l = cargado.base.map((c) => [c.key, ytDe(c)]).filter((x) => x[1]);
@@ -415,7 +427,7 @@ function TvSet({ channels, onVivo }) {
   const [staticOn, setStatic] = useState(true);
   const [osd, setOsd] = useState(true);
   const [muted, setMuted] = useState(false);
-  const [vol, setVol] = useState(0.9);
+  const [vol, setVol] = useState(0.9); const volRef = useRef(0.9); volRef.current = vol; const reintentosSonido = useRef(0);
   const [needTap, setNeedTap] = useState(false);
   const [ytWait, setYtWait] = useState(false); // YouTube no arrancó solo: hay que tocar su ▶
   const [ytOn, setYtOn] = useState(false);     // YouTube está reproduciendo
@@ -514,6 +526,7 @@ function TvSet({ channels, onVivo }) {
     // tu videoteca: el archivo guardado en este dispositivo
     let blobUrl = null, gone = false;
     if (a.it.local) import('../lib/videoteca.js').then(async (m) => { const meta = await m.getVideo(a.it.local); if (gone) return; if (!meta) { setProg((x) => x + 1); return; } blobUrl = await m.videoUrl(meta); if (gone) { URL.revokeObjectURL(blobUrl); return; } v.src = blobUrl; v.load(); }).catch(() => setProg((x) => x + 1));
+    else if (a.it.casa) import('../lib/casa.js').then(async (m) => { const r = await m.direccion(a.it); if (gone) { if (r.blob) URL.revokeObjectURL(r.url); return; } if (r.blob) blobUrl = r.url; v.src = r.url; v.load(); }).catch(() => { toast('No llego a la PC de casa: ¿está abierto Pato TV ahí?', 'Tv'); setProg((x) => x + 1); });
     else { v.src = `${a.it.url}#t=${Math.floor(a.offset)}`; v.load(); }
     const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.play().then(() => setNeedTap(false)).catch(callar(v)); };
     const onPlaying = () => { setStatic(false); skipRef.current = 0; };
@@ -574,7 +587,9 @@ function TvSet({ channels, onVivo }) {
       const antes = ytState.current; if (st !== undefined) ytState.current = st;
       { const c = d?.info?.captions; if (c?.tracklist?.length) ytTracks.current = c.tracklist; else if (c?.track?.languageCode && !ytTracks.current.length) ytTracks.current = [c.track]; }
       if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); if (ytNuevo.current && Date.now() - ytNuevo.current > 900) { ytNuevo.current = 0; ytStart.current?.(); } ytCmd('setPlaybackQuality', ['hd1080']); }
-      if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) { sonando.current = true; setNeedTap(false); } }
+      if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) { sonando.current = true; setNeedTap(false); }
+        // si YouTube se silencia solo justo después de activar el sonido, se lo vuelve a pedir (2 veces como mucho)
+        else if (!mutedRef.current && gestured() && reintentosSonido.current < 2) { reintentosSonido.current++; ytCmd('unMute'); } }
       if (d?.event === 'onError' && yt.vivo) { finVivo(); return; }
       const vd = d?.info?.videoData; const roto = d?.event === 'onError' || (vd?.errorCode && vd.video_id !== 'live_stream');
       // en las listas de noticias, si uno está bloqueado se pide el que sigue (tapado con estática); si fallan varios, otro canal
@@ -602,7 +617,9 @@ function TvSet({ channels, onVivo }) {
   }, [yt]);
   const ytListen = () => { const w = ytRef.current?.contentWindow; if (!w) return; [0, 600, 1500].forEach((ms) => setTimeout(() => w.postMessage(JSON.stringify({ event: 'listening', id: 'ptv', channel: 'widget' }), '*'), ms)); };
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
-  useEffect(() => { if (!yt) return; const t = setTimeout(() => { ytCmd(muted || !gestured() ? 'mute' : 'unMute'); ytCmd('playVideo'); ytCmd('setVolume', [Math.round(vol * 100)]); }, 1500); return () => clearTimeout(t); }, [yt, muted, vol]);
+  // silencio y volumen: al instante (antes esperaba 1,5 s); al cambiar de video se vuelve a aplicar cuando el reproductor ya cargó
+  useEffect(() => { if (!yt || yt.tw) return; reintentosSonido.current = 0; ytCmd(muted || !gestured() ? 'mute' : 'unMute'); ytCmd('setVolume', [Math.round(vol * 100)]); }, [muted, vol]);
+  useEffect(() => { if (!yt) return; const t = setTimeout(() => { ytCmd(mutedRef.current || !gestured() ? 'mute' : 'unMute'); ytCmd('playVideo'); ytCmd('setVolume', [Math.round(volRef.current * 100)]); }, 1500); return () => clearTimeout(t); }, [yt]);
   useEffect(() => { if (yt && !yt.tw) ytCmd('setVolume', [Math.round(vol * 100)]); }, [vol]);
   useEffect(() => { const v = vref.current; if (v) { v.muted = muted; v.volume = vol; } }, [muted, vol]);
   useEffect(() => { const t = setInterval(() => { setAir(onAir(ch, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ch.key]);
@@ -735,7 +752,8 @@ function TvSet({ channels, onVivo }) {
   useEffect(() => { const f = () => { window.__ptvGesture = true; if (needTapRef.current) unmuteRef.current?.(); }; addEventListener('pointerdown', f, true); addEventListener('keydown', f, true);
     // en iPhone el permiso de sonido se gana al soltar el dedo: se le da al reproductor de video y al de YouTube en ese momento
     let listo = false;
-    const g = () => { const v = vref.current; window.__ptvGesture = true; if (v && !listo) { listo = true; if (!v.getAttribute('src') && !v.srcObject) v.load(); else if (v.paused) v.play().catch(() => {}); } if (needTapRef.current) unmuteRef.current?.(); else if (!mutedRef.current) ytCmd('unMute'); };
+    // el primer toque en cualquier lado activa el sonido; menos si es justo el botón de silencio (si no, lo prendía y el botón lo volvía a apagar)
+    const g = (e) => { const v = vref.current; window.__ptvGesture = true; if (v && !listo) { listo = true; if (!v.getAttribute('src') && !v.srcObject) v.load(); else if (v.paused) v.play().catch(() => {}); } if (e?.target?.closest?.('[aria-label="Silenciar"], [aria-label="Activar sonido"], .mando-mute')) return; if (needTapRef.current) unmuteRef.current?.(); else if (!mutedRef.current) ytCmd('unMute'); };
     addEventListener('click', g, true); addEventListener('touchend', g, true);
     return () => { removeEventListener('click', g, true); removeEventListener('touchend', g, true); removeEventListener('pointerdown', f, true); removeEventListener('keydown', f, true); }; }, []);
   const unmute = () => { window.__ptvGesture = true; setMuted(false); setNeedTap(false); if (yt) { ytCmd('unMute'); ytCmd('playVideo'); } else vref.current?.play().catch(() => {}); };
@@ -753,6 +771,8 @@ function TvSet({ channels, onVivo }) {
   const abrirMandoRef = useRef(); abrirMandoRef.current = abrirMando;
   useEffect(() => { if (codigoGuardado()) abrirMando(false); }, []);
   useEffect(() => { if (channels.length) contarALosCelulares({ lista: listaCel() }); }, [channels]);
+  const tengoVideos = channels.some((c) => c.key === 'mi-videoteca' && c.items[0]?.local);
+  useEffect(() => { if (!cel && tengoVideos) abrirMando(false); }, [tengoVideos]);
   const canalAhora = useRef(ch.key); useEffect(() => { if (canalAhora.current !== ch.key) { antCanal.current = canalAhora.current; canalAhora.current = ch.key; } }, [ch.key]);
   useEffect(() => { contarALosCelulares({ n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap }); }, [ch.key, air?.it.title, muted, needTap]);
   const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted || needTap) unmute(); showOsd(); };

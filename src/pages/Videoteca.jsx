@@ -56,6 +56,7 @@ export default function Videoteca() {
         </div>
         <label className="btn primary" title="También podés arrastrar los archivos acá. Las series se ordenan solas si el archivo dice, por ejemplo, «Serie S01E02»."><Ico name="Upload" size={18} /> Subir vídeos<input type="file" accept="video/*,.mkv,.m4v,.mov" multiple hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} /></label>
       </section>
+      <DeLaPC />
 
       {queue.length > 0 && (
         <section className="vt-queue">
@@ -239,5 +240,24 @@ export function VtPlayer({ start, queue, onClose }) {
         : url && <video ref={vref} src={url} controls playsInline autoPlay>{sub && <track kind="subtitles" src={sub} srcLang="es" label="Español" default />}</video>}
       {nextIn != null && next && <div className="vt-next"><span>Sigue «{next.title}» en {nextIn}…</span><button className="btn primary sm" onClick={() => setCur(next)}>Ver ahora</button><button className="btn sm" onClick={() => setNextIn(null)}>Cancelar</button></div>}
     </div>
+  );
+}
+
+// ver en este aparato la videoteca de la PC de casa (misma casa, sin subir nada a internet)
+function DeLaPC() {
+  const [cod, setCod] = useState(() => { try { return localStorage.getItem('patotv:casa') || localStorage.getItem('patotv:mando-tele') || ''; } catch { return ''; } });
+  const [txt, setTxt] = useState(''); const [n, setN] = useState(null);
+  useEffect(() => { if (!cod) return; let v = true; setN(null); import('../lib/casa.js').then((m) => m.listaDeLaPC()).then((l) => v && setN(l.length)).catch(() => v && setN(-1)); return () => { v = false; }; }, [cod]);
+  const guardar = (e) => { e.preventDefault(); const c = txt.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 4) return; try { localStorage.setItem('patotv:casa', c); } catch {} setCod(c); setTxt(''); };
+  return (
+    <section className="vt-casa">
+      <Ico name="Monitor" size={22} />
+      <div>
+        <b>La videoteca de la PC de casa</b>
+        {cod ? <small>{n == null ? 'Buscando la PC…' : n > 0 ? `Conectado: ${n} ${n === 1 ? 'video' : 'videos'} en el canal 10 de Pato TV` : n === 0 ? 'Conectado, pero la PC todavía no tiene videos' : 'La PC no contesta: dejá abierto Pato TV en la PC'}</small>
+          : <small>En la PC abrí Pato TV y tocá «Control con el celular». Escribí acá las letras que aparecen y vas a ver sus videos en el canal 10.</small>}
+      </div>
+      <form onSubmit={guardar}><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={cod ? cod.toUpperCase() : 'Código de la PC'} maxLength={8} autoCapitalize="none" spellCheck={false} /><button className="btn">{cod ? 'Cambiar' : 'Conectar'}</button></form>
+    </section>
   );
 }

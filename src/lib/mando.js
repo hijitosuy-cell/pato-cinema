@@ -21,12 +21,33 @@ export function abrirTele(onCmd) {
         else if (!peer.open) mal(e);
       });
       peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => peer.reconnect(), 2000); });
-      peer.on('connection', (c) => { c.on('open', () => { conns.add(c); if (estado) c.send(estado); }); c.on('data', (d) => alRecibir?.(d)); c.on('close', () => conns.delete(c)); });
+      peer.on('connection', (c) => {
+        const casa = c.metadata?.casa; // un aparato de casa que viene a ver la videoteca (no es un control)
+        c.on('open', () => { if (!casa) { conns.add(c); if (estado) c.send(estado); } });
+        c.on('data', (d) => { if (d?.vt) compartirVideoteca(c, d); else if (!casa) alRecibir?.(d); });
+        c.on('close', () => conns.delete(c));
+      });
     };
     arrancar();
     // al cerrar o recargar la página se libera el código enseguida
     addEventListener('pagehide', () => { try { peer?.destroy(); } catch {} });
   })));
+}
+// la videoteca de este aparato, para los otros aparatos de casa: la lista y el video por partes
+async function compartirVideoteca(c, d) {
+  try {
+    const vt = await import('./videoteca.js');
+    if (d.vt === 'lista') {
+      const l = (await vt.listVideos()).filter((v) => isFinite(v.dur) && v.dur > 20)
+        .map((v) => ({ id: v.id, title: v.title, series: v.series || null, season: v.season ?? null, episode: v.episode ?? null, dur: Math.round(v.dur), year: v.year || null, img: v.poster || v.thumb || null, size: v.size, mime: v.mime }));
+      c.send({ rid: d.rid, l });
+    } else if (d.vt === 'trozo') {
+      const meta = await vt.getVideo(d.id); const blob = meta && await vt.videoBlob(meta);
+      if (!blob) return c.send({ rid: d.rid, error: 'no-esta' });
+      const s = Math.max(0, d.s | 0), e = Math.min(blob.size - 1, d.e == null ? s + 2 ** 21 - 1 : d.e, s + 2 ** 22 - 1);
+      c.send({ rid: d.rid, total: blob.size, type: meta.mime || blob.type || 'video/mp4', buf: await blob.slice(s, e + 1).arrayBuffer() });
+    }
+  } catch { try { c.send({ rid: d.rid, error: 'fallo' }); } catch {} }
 }
 export const celularesConectados = () => conns.size;
 export function contarALosCelulares(s) { estado = { ...estado, ...s }; for (const c of conns) if (c.open) try { c.send(s); } catch {} }

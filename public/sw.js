@@ -2,7 +2,7 @@
 // - Guarda la app entera al instalarse, para que abra sin internet
 // - Sirve los vídeos que te llevaste a casa (Cache Storage "pato-videos")
 // - Guarda portadas y catálogos ya vistos
-const SHELL = 'pato-shell-v3';
+const SHELL = 'pato-shell-v4';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil((async () => {
@@ -25,6 +25,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Videoteca de la PC de casa: las partes del video llegan por la página (conexión directa con la PC)
+  if (url.pathname.includes('/vt-casa/')) { e.respondWith(desdeLaPC(e, url)); return; }
   // Vídeos llevados a casa (con soporte de saltos en la línea de tiempo)
   if (req.destination === 'video' || /\.(mp4|webm|ogv|m4v)(\?|$)/i.test(url.pathname)) {
     e.respondWith((async () => {
@@ -58,3 +60,16 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => fetch(req)));
   }
 });
+
+async function desdeLaPC(e, url) {
+  const id = decodeURIComponent(url.pathname.split('/vt-casa/')[1] || '');
+  const m = /bytes=(\d+)-(\d*)/.exec(e.request.headers.get('range') || '') || [0, '0', ''];
+  const s = +m[1], fin = m[2] ? +m[2] : null;
+  const todos = await self.clients.matchAll({ type: 'window' });
+  const cl = (e.clientId && await self.clients.get(e.clientId)) || todos.find((c) => c.visibilityState === 'visible') || todos[0];
+  if (!cl) return new Response('', { status: 504 });
+  const r = await new Promise((ok) => { const ch = new MessageChannel(); ch.port1.onmessage = (ev) => ok(ev.data); cl.postMessage({ vtCasa: { id, s, e: fin } }, [ch.port2]); setTimeout(() => ok(null), 35000); });
+  if (!r || !r.buf) return new Response('', { status: 502 });
+  const n = r.buf.byteLength;
+  return new Response(r.buf, { status: 206, headers: { 'Content-Range': `bytes ${s}-${s + n - 1}/${r.total}`, 'Accept-Ranges': 'bytes', 'Content-Length': String(n), 'Content-Type': r.type || 'video/mp4' } });
+}
