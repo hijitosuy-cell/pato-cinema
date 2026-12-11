@@ -4,7 +4,7 @@ import { Ico } from '../components/icons.jsx';
 import { Loader, useAsync, toast, SubLines } from '../components/ui.jsx';
 import { workPath } from '../lib/router.js';
 import { iaFiles } from '../lib/archive.js';
-import { numerar, descOf, marcarVisto, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
+import { numerar, descOf, marcarVisto, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, castVideo, seedSpanish, twoLines } from '../lib/subs.js';
 
 // Pato TV: canales que emiten «en vivo» películas y series completas de dominio público.
@@ -34,6 +34,18 @@ const CATS = [
   ['Mi videoteca', (c) => c.key === 'mi-videoteca'],
   ['En directo ahora', (c) => c.cat === 'En directo ahora'],
   ['Fiestas', (c) => !!c.months],
+  // los que por su origen caerían en otro lado
+  ['Podcasts y charlas', (c) => /^tv-(wild|leyendas)$/.test(c.key)],
+  ['Ciencia, historia y tecnología', (c) => c.key === 'tv-tecno'],
+  ['Arte y pensamiento', (c) => c.key === 'tv-arte'],
+  ['Humor', (c) => /^(vivo-13humor|ytc-chiflados)$/.test(c.key)],
+  ['Concursos y realities', (c) => c.key === 'vivo-13realities'],
+  ['Novelas', (c) => /^vivo-(13t|novelas|kanald|bbcdrama|imagentv)$/.test(c.key)],
+  ['Vida y hogar', (c) => c.key === 'vivo-mascotas'],
+  ['Cine por dentro', (c) => c.key === 'vivo-n-trailers-es'],
+  ['Cristianos', (c) => c.key === 'yt-biblia'],
+  ['Dibujos y series', (c) => /^(yt-sin-palabras|vivo-mrbean)$/.test(c.key)],
+  ['Documentales', (c) => c.key === 'naturaleza' || c.key === 'vivo-historia'],
   ['Noticias de Uruguay', (c) => c.cat === 'Noticias de Uruguay' || c.key === 'vivo-canal-mas' || /^Canal Más \(Uruguay/.test(c.name)],
   ['Noticias del mundo', (c) => c.cat === 'Noticias del mundo' || c.cat === 'Noticias y canales públicos' && MUNDO.test(c.name)],
   ['Uruguay', (c) => c.cat === 'Uruguay'],
@@ -44,7 +56,7 @@ const CATS = [
   ['Youtubers', (c) => c.cat === 'Youtubers'],
   ['Viajes', (c) => c.cat === 'Viajes'],
   ['Misterio y terror', (c) => c.cat === 'Misterio y terror'],
-  ['Ciencia e historia', (c) => c.cat === 'Ciencia e historia'],
+  ['Ciencia, historia y tecnología', (c) => c.cat === 'Ciencia e historia'],
   ['Videojuegos', (c) => c.cat === 'Videojuegos'],
   ['Exploración y aventura', (c) => c.cat === 'Exploración y aventura'],
   ['Documentales', (c) => c.cat === 'Documentales'],
@@ -71,6 +83,7 @@ const CATS = [
   ['Series y clásicos', (c) => c.cat === 'Series y clásicos'],
   ['Cine', (c) => c.cat === 'Cine'],
   ['Deportes en vivo', (c) => c.cat === 'Deportes'],
+  ['Canales de España', (c) => c.cat === 'Noticias y canales públicos' && ESPANA.test(c.name)],
   ['Canales de América', (c) => c.cat === 'Noticias y canales públicos'],
   ['Cultura', (c) => c.cat === 'Cultura y documentales'],
   ['Sin palabras', (c) => c.es === 'mute'],

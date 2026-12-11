@@ -1,14 +1,18 @@
 // Pato TV: números de canal, qué da cada canal, lo ya visto y los directos de creadores.
 export const MUNDO = /^(dw|france 24|24 horas( rtve| \(españa\)|\b.*en vivo)|euronews|cnn|ntn24|cgtn|telesur|rt en|bbc|canal 26|milenio|t13|estrella news|prensa latina)/i;
+export const ESPANA = /españa|andaluc|canal sur|extremadura|pa[ií]s vasco|catalunya|canarias/i;
 // orden de las categorías: los canales van numerados de corrido, sin saltos. Lo que entra y sale (tu videoteca
 // y los directos) lleva los últimos números, así los demás no cambian nunca durante el día
-export const ORDER = ['Fiestas', 'Noticias de Uruguay', 'Noticias del mundo', 'Uruguay', 'Programas de fútbol', 'Fútbol: partidos y goles', 'Hinchadas y clubes', 'Creadores de fútbol', 'Más deportes', 'Deportes en vivo', 'Streamers y streaming', 'Podcasts y charlas', 'Humor', 'Concursos y realities', 'Youtubers', 'Videojuegos', 'Documentales', 'Documentales y ciencia', 'Ciencia e historia', 'Exploración y aventura', 'Viajes', 'Misterio y terror', 'Arte y pensamiento', 'Cocina', 'Vida y hogar', 'Cine por dentro', 'Cine en español', 'Cine', 'Novelas', 'Series y clásicos', 'Anime', 'Dibujos y series', 'Infantil', 'Sin palabras', 'Subtitulados', 'En inglés', 'Música', 'Para relajarse', 'Cultura', 'Cristianos', 'Canales de América', 'Mi videoteca', 'En directo ahora'];
+export const ORDER = ['Fiestas', 'Noticias de Uruguay', 'Noticias del mundo', 'Uruguay', 'Programas de fútbol', 'Fútbol: partidos y goles', 'Hinchadas y clubes', 'Creadores de fútbol', 'Más deportes', 'Deportes en vivo', 'Streamers y streaming', 'Podcasts y charlas', 'Humor', 'Concursos y realities', 'Youtubers', 'Videojuegos', 'Documentales', 'Documentales y ciencia', 'Ciencia, historia y tecnología', 'Exploración y aventura', 'Viajes', 'Misterio y terror', 'Arte y pensamiento', 'Cocina', 'Vida y hogar', 'Cine por dentro', 'Cine en español', 'Cine', 'Novelas', 'Series y clásicos', 'Anime', 'Dibujos y series', 'Infantil', 'Sin palabras', 'Subtitulados', 'En inglés', 'Música', 'Para relajarse', 'Cultura', 'Cristianos', 'Canales de América', 'Canales de España', 'Mi videoteca', 'En directo ahora'];
 // la guía va en el mismo orden que los números
 export const ORDEN_GUIA = ORDER;
 const pos = (g) => { const i = ORDER.indexOf(g); return i < 0 ? 99 : i; };
+// los canales abiertos van juntos por país, con los del barrio primero
+const PAIS = ['uruguay', 'argentin|neuqu|fueguin', 'paraguay', 'chile', 'per[uú]', 'bolivia', 'm[eé]xico', 'colombia|telepac', 'ecuador|telerama', 'venezuela', 'panam', 'costa rica', 'honduras', 'guatemala', 'salvador', 'rep\\. dom', 'puerto rico', 'ee\\. uu'].map((x) => new RegExp(x, 'i'));
+const porPais = (l) => l.map((c) => [(PAIS.findIndex((r) => r.test(c.name)) + 100) % 100, c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 export function numerar(list, catOf) {
   const by = new Map(); list.forEach((c) => { const g = catOf(c); if (!by.has(g)) by.set(g, []); by.get(g).push(c); });
-  const out = []; for (const g of [...by.keys()].sort((a, b) => pos(a) - pos(b))) for (const c of by.get(g)) out.push({ ...c, g, n: out.length + 1 });
+  const out = []; for (const g of [...by.keys()].sort((a, b) => pos(a) - pos(b))) for (const c of g === 'Canales de América' ? porPais(by.get(g)) : by.get(g)) out.push({ ...c, g, n: out.length + 1 });
   return out;
 }
 // desfase de la programación de cada canal: depende del canal, no del número
