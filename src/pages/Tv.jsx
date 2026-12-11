@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ico } from '../components/icons.jsx';
 import { Loader, useAsync, toast, SubLines } from '../components/ui.jsx';
@@ -292,6 +293,19 @@ function TvSet({ channels }) {
   const [ytWait, setYtWait] = useState(false); // YouTube no arrancó solo: hay que tocar su ▶
   const [ytOn, setYtOn] = useState(false);     // YouTube está reproduciendo
   const [remoteOpen, setRemoteOpen] = useState(false);
+  // el mando nunca tapa la imagen: va debajo de la pantalla de la tele o, si abajo no entra, al costado (y la tele se achica)
+  const [rmLado, setRmLado] = useState(false);
+  useEffect(() => {
+    if (!remoteOpen) { setRmLado(false); return; }
+    const medir = () => {
+      const el = screenRef.current; if (!el) return;
+      const alto = el.offsetHeight, lado = innerHeight - alto - 24 < 290; setRmLado(lado);
+      el.style.scrollMarginTop = '10px'; el.scrollIntoView({ block: 'start' });
+      requestAnimationFrame(() => document.documentElement.style.setProperty('--rm-top', Math.round(el.getBoundingClientRect().bottom + 10) + 'px'));
+    };
+    medir(); const t = setTimeout(medir, 350); addEventListener('resize', medir);
+    return () => { clearTimeout(t); removeEventListener('resize', medir); };
+  }, [remoteOpen]);
   const [dock, setDock] = useState(false);
   const [fs, setFs] = useState(false);
   const [digits, setDigits] = useState('');
@@ -546,7 +560,7 @@ function TvSet({ channels }) {
         <span className="ptv-clock">{hm(new Date(now))}</span>
       </header>
 
-      <div className="ptv-main">
+      <div className={'ptv-main' + (remoteOpen && rmLado ? ' con-lado' : '')}>
         <section className="ptv-set">
           <div className="crt" ref={crtRef}>
             <div className="crt-body">
@@ -594,7 +608,7 @@ function TvSet({ channels }) {
             <button className={'rk' + (ccOn ? ' on' : '')} onClick={toggleCc} aria-label="Subtítulos en español"><b>CC</b></button>
             <button className={'rk red' + (muted ? ' on' : '')} onClick={() => (muted ? unmute() : setMuted(true))} aria-label={muted ? 'Activar sonido' : 'Silenciar'}><Ico name={muted ? 'VolumeX' : 'Volume2'} size={18} /></button>
             <button className={'rk wide' + (dock ? ' on' : '')} onClick={() => setDock((d) => !d)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
-            <button className="rk" onClick={() => setRemoteOpen(true)} aria-label="Abrir el mando a distancia" title="Mando"><Ico name="LayoutGrid" size={18} /></button>
+            <button className="rk" onClick={() => setRemoteOpen((v) => !v)} aria-label="Abrir el mando a distancia" title="Mando"><Ico name="LayoutGrid" size={18} /></button>
             <button className="rk" onClick={() => full('tv')} aria-label="Pantalla completa con el marco de la tele" title="Pantalla completa con la tele"><Ico name="Tv" size={18} /></button>
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>
           </div>
@@ -619,8 +633,8 @@ function TvSet({ channels }) {
             </div>
           )}
 
-          {remoteOpen && <div className="rm-back" onClick={() => setRemoteOpen(false)} />}
-          <div className={'remote' + (remoteOpen ? ' open' : '')} role="group" aria-label="Mando a distancia" onClick={(e) => { if (e.target.closest('.rk.num, .rocker button, .rm-close')) setTimeout(() => setRemoteOpen(false), 250); }}>
+          {((mando) => remoteOpen && matchMedia('(max-width: 1020px)').matches ? createPortal(mando, document.body) : mando)(
+          <div className={'remote' + (remoteOpen ? ' open' + (rmLado ? ' lado' : '') : '')} role="group" aria-label="Mando a distancia" onClick={(e) => { if (e.target.closest('.rm-close')) setRemoteOpen(false); }}>
             <button className="rm-close" aria-label="Cerrar el mando"><Ico name="X" size={18} /></button>
             <div className="rm-ir" aria-hidden="true" />
             <div className="rm-row">
@@ -642,7 +656,7 @@ function TvSet({ channels }) {
               <div className="rocker"><button onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronUp" size={20} /></button><span>CH</span><button onClick={() => tune(ci - 1)} aria-label="Canal anterior"><Ico name="ChevronDown" size={20} /></button></div>
             </div>
             <span className="rm-logo">PATO</span>
-          </div>
+          </div>)}
         </aside>
       </div>
 

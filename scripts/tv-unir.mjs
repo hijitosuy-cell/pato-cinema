@@ -19,6 +19,8 @@ const used = new Set(), made = [], rep = [];
 for (const [k, name, cat, ss, o = {}] of DEF) {
   const seen = new Set(), src = ss.flatMap((s) => { const c = cats(s); if (c.length && s.startsWith('cr:')) used.add(s.slice(3)); return c; }).filter((d) => !seen.has(d.h) && seen.add(d.h));
   const ls = src.map((d) => [...d.items, ...(o.q || []).flatMap((q) => d.q[q] || [])].filter((v) => good(v, o.all?.includes(d.h) ? { ...o, re: null } : o)));
+  // novelas: cada una en orden de capítulos
+  if (o.cap) { const ser = (t) => nrm(t.replace(/(cap[ií]tulo|episodio|temporada)\s*\d+|\d+°?\s*temporada|\d+|completo|doblad[oa].*$/gi, '')).slice(0, 10), num = (t) => (+(t.match(/(\d+)°\s*temp/i) || t.match(/temporada\s*(\d+)/i) || [])[1] || 1) * 1000 + (+(t.match(/(?:cap[ií]tulo|episodio)\s*(\d+)/i) || [])[1] || 0); ls.forEach((x) => x.sort((a, b) => ser(a[1]).localeCompare(ser(b[1])) || num(a[1]) - num(b[1]))); }
   const it = mix(ls); rep.push(`${it.length >= 8 ? '✓' : '✗'} ${name}: ${it.length} v, ${hs(it).toFixed(0)} h`);
   
   if (it.length < 8) continue;
