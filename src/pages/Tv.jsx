@@ -44,6 +44,11 @@ const CATS = [
   ['Viajes', (c) => c.cat === 'Viajes'],
   ['Misterio y terror', (c) => c.cat === 'Misterio y terror'],
   ['Ciencia e historia', (c) => c.cat === 'Ciencia e historia'],
+  ['Exploración y aventura', (c) => c.cat === 'Exploración y aventura'],
+  ['Documentales', (c) => c.cat === 'Documentales'],
+  ['Arte y pensamiento', (c) => c.cat === 'Arte y pensamiento'],
+  ['Cocina', (c) => c.cat === 'Cocina'],
+  ['Novelas', (c) => c.cat === 'Novelas'],
   ['Documentales y ciencia', (c) => !c.live && c.cat === 'Cultura y documentales'],
   ['Cristianos', (c) => c.cat === 'Cristianos en vivo' || /alabanza|biblia/.test(c.key)],
   ['Música', (c) => c.cat === 'Música'],
@@ -67,6 +72,7 @@ const DOCK_ORDER = ORDER;
 const catOf = (c) => CATS.find(([, f]) => f(c))[0];
 const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
+const CC_LANGS = { es: 'Español', en: 'Inglés', pt: 'Portugués', fr: 'Francés', it: 'Italiano' };
 const shortName = (n) => n.replace(/\s*[—–-]\s*(en vivo|subtitulado|en inglés|dibujos|series)\s*$/i, '');
 // Tira horizontal cómoda con mouse: flechas a los costados, rueda y arrastrar (en el celular, el dedo de siempre)
 function Strip({ cls, resetKey, small, children }) {
@@ -306,6 +312,10 @@ function TvSet({ channels }) {
 
   // Sintonizar: estática, buscar lo que se está emitiendo y saltar al minuto exacto
   const [prog, setProg] = useState(0); // avanza al siguiente programa
+  // subtítulos de los programas de YouTube: apagados salvo que se pidan; el idioma se elige (español de entrada)
+  const [ytCc, setYtCc] = useState(() => { try { const v = localStorage.getItem('patotv:ytcc'); return v === null ? null : v === '1'; } catch { return null; } });
+  const [ccLang, setCcLang] = useState(() => { try { return localStorage.getItem('patotv:cclang') || 'es'; } catch { return 'es'; } });
+  const ccRef = useRef(() => {}); const ytTracks = useRef([]); const ytStart = useRef(null);
   const [yt, setYt] = useState(null);  // programa de un canal oficial de YouTube
   const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 });
   const now2 = () => Date.now() + (shift.current.ci === ch.key ? shift.current.ms : 0);
@@ -380,10 +390,10 @@ function TvSet({ channels }) {
       if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
       let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
       const st = d?.info?.playerState ?? (d?.event === 'onStateChange' ? d.info : undefined);
-      if (st !== undefined) ytState.current = st;
-      // los programas de YouTube ya están en español (o sin palabras): fuera los subtítulos que YouTube pone solo
+      const antes = ytState.current; if (st !== undefined) ytState.current = st;
+      { const c = d?.info?.captions; if (c?.tracklist?.length) ytTracks.current = c.tracklist; else if (c?.track?.languageCode && !ytTracks.current.length) ytTracks.current = [c.track]; }
       if (st === 1 && yt.live) ytLiveOn.current = true;
-      if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); ytCmd('setOption', ['captions', 'track', {}]); ytCmd('unloadModule', ['captions']); ytCmd('unloadModule', ['cc']); ytCmd('setPlaybackQuality', ['hd1080']); }
+      if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); if (antes !== 1 && antes !== 3) ytStart.current?.(); ytCmd('setPlaybackQuality', ['hd1080']); }
       if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) setNeedTap(false); }
       if (d?.event === 'onError' && yt.live) { liveNo.current[ch.key] = Date.now(); const a = yt.fb && onAir(ch, now2()); setYt(a ? { id: a.it.yt, start: Math.floor(a.offset), k: Date.now() } : { list: yt.list, k: Date.now() }); return; }
       if (d?.event === 'onError' && yt.list) { ytCmd('nextVideo'); return; }
@@ -391,7 +401,7 @@ function TvSet({ channels }) {
       if (d?.event === 'onError') { const a = onAir(ch, now2()); shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
     };
     window.addEventListener('message', onMsg);
-    ytState.current = -1; ytLiveOn.current = false;
+    ytState.current = -1; ytLiveOn.current = false; ytTracks.current = [];
     // arranque automático: si no empezó, se le vuelve a dar play (sin sonido, que los navegadores siempre permiten)
     let tries = 0;
     const kick = setInterval(() => {
@@ -411,24 +421,56 @@ function TvSet({ channels }) {
 
   // lo que se miró un buen rato no vuelve a salir en este aparato por dos meses
   useEffect(() => { const it = air?.it; if (!it || it.live || !(it.yt || it.iaId)) return; const t = setTimeout(() => marcarVisto(it.yt || it.iaId), Math.min(600, it.dur * 0.4) * 1000); return () => clearTimeout(t); }, [ch.key, air?.it.yt, air?.it.iaId]);
+  const enYt = !!yt && !yt.tw;
+  const ytCcOn = ytCc ?? ch.key === 'tv-yestheory';
+  const ccOn = enYt ? ytCcOn : cc;
+  const toggleCc = () => {
+    if (yt?.tw) { toast('Los subtítulos de este directo los maneja su plataforma', 'Subtitles'); return; }
+    const on = !ccOn; if (enYt) { setYtCc(on); try { localStorage.setItem('patotv:ytcc', on ? '1' : '0'); } catch {} } else setCc(on);
+    toast(on ? `Subtítulos: ${CC_LANGS[ccLang] || 'Español'}` : 'Subtítulos apagados', 'Subtitles');
+  };
+  const elegirCc = (v) => {
+    const on = v !== 'off'; if (on) { setCcLang(v); try { localStorage.setItem('patotv:cclang', v); } catch {} }
+    if (enYt) { setYtCc(on); try { localStorage.setItem('patotv:ytcc', on ? '1' : '0'); } catch {} } else setCc(on);
+  };
+  // YouTube: la pista en el idioma elegido; si no está, la traduce el propio YouTube
+  const ccTimers = useRef([]);
+  const ponerCc = () => {
+    ccTimers.current.forEach(clearTimeout); ccTimers.current = [];
+    if (!enYt) return;
+    if (!ytCcOn) { ytCmd('setOption', ['captions', 'track', {}]); ytCmd('unloadModule', ['captions']); ytCmd('unloadModule', ['cc']); return; }
+    ytCmd('loadModule', ['captions']);
+    const una = () => {
+      // sin lista, casi siempre hay una pista automática en español
+      const l = ytTracks.current.length ? ytTracks.current : [{ languageCode: 'es', kind: 'asr' }];
+      const de = (x) => (x.languageCode || '').split('-')[0];
+      const t = l.find((x) => de(x) === ccLang && x.kind !== 'asr') || l.find((x) => de(x) === ccLang);
+      const b = t || l.find((x) => x.kind !== 'asr') || l[0];
+      ytCmd('setOption', ['captions', 'track', t ? { languageCode: t.languageCode, kind: t.kind || '' } : { languageCode: b.languageCode, kind: b.kind || '', translationLanguage: { languageCode: ccLang, languageName: CC_LANGS[ccLang] } }]);
+    };
+    ccTimers.current = [700, 2200].map((ms) => setTimeout(una, ms));
+    ccTimers.current.push(setTimeout(() => { const l = ytTracks.current; if (l.length && !l.some((x) => (x.languageCode || '').split('-')[0] === ccLang)) toast(`Este programa no trae subtítulos en ${CC_LANGS[ccLang].toLowerCase()}: se le pide a YouTube que los traduzca, pero puede que no aparezcan`, 'Subtitles'); }, 2600));
+  };
+  ytStart.current = ponerCc; ccRef.current = toggleCc;
+  useEffect(() => { ponerCc(); return () => ccTimers.current.forEach(clearTimeout); }, [ytCcOn, ccLang, yt]);
   // Subtítulos en español: los del Archive en español, o los ingleses traducidos por Chrome en el propio equipo
   useEffect(() => {
     try { localStorage.setItem('patotv:cc', cc ? '1' : '0'); } catch {}
     if (!cc || !air) { setSub(null); setCcMsg(null); return; }
-    if (air.it.yt || air.it.live || air.it.es === 'audio' && !air.it.iaId) { setSub(null); setCcMsg(air.it.yt && air.it.es !== 'music' ? 'Este programa ya está en español' : null); return; }
+    if (air.it.yt || air.it.live || air.it.es === 'audio' && !air.it.iaId) { setSub(null); setCcMsg(null); return; }
     let off = false;
     (async () => {
-      const pre = await seedSpanish(air.it.iaId); if (off) return;
+      const pre = ccLang === 'es' && await seedSpanish(air.it.iaId); if (off) return;
       if (pre) { setSub(pre); setCcMsg(null); return; }
-      if (air.it.es === 'audio') { setCcMsg('Este programa ya está en español'); return; }
+      if (air.it.es === 'audio' && ccLang === 'es') { setCcMsg('Este programa ya está en español'); return; }
       const f = await iaFiles(air.it.iaId).catch(() => null); if (off) return;
       const list = (f?.subs || []); const real = list.filter((s) => !isAsr(s.name));
       if (!list.length) { setCcMsg('Este programa no trae subtítulos'); return; }
-      const pick = real.find((s) => subLang(s.name) === 'es') || real[0] || list[0];
+      const pick = real.find((s) => subLang(s.name) === ccLang) || real.find((s) => subLang(s.name) === 'es') || real[0] || list[0];
       const txt = await fetchSub(pick.url); if (off) return;
       if (!txt) { setCcMsg('Subtítulos no disponibles en esta versión web'); return; }
       const vtt = toVtt(pick.name, txt); const lang = subLang(pick.name);
-      if (lang === 'es') { setSub({ url: vttUrl(vtt), label: 'Español' }); setCcMsg(null); return; }
+      if (lang === 'es' || lang === ccLang) { setSub({ url: vttUrl(vtt), label: CC_LANGS[lang] || 'Español' }); setCcMsg(null); return; }
       const can = await canTranslate(lang); if (off) return;
       if (can === 'no') { setSub({ url: vttUrl(vtt), label: 'Inglés' }); setCcMsg('Tu navegador no traduce: subtítulos en inglés'); return; }
       setCcMsg('Traduciendo subtítulos al español…');
@@ -436,7 +478,7 @@ function TvSet({ channels }) {
       catch { if (!off) { setSub({ url: vttUrl(vtt), label: 'Inglés' }); setCcMsg(null); } }
     })();
     return () => { off = true; };
-  }, [cc, air?.it.iaId]);
+  }, [cc, ccLang, air?.it.iaId]);
   // Subtítulos dibujados por la app (centrados y siempre dentro de la pantalla curva)
   const [cue, setCue] = useState('');
   useEffect(() => {
@@ -469,7 +511,7 @@ function TvSet({ channels }) {
       else if (b === 'lista') { e.preventDefault(); setDock((d) => !d); }
       else if (b === 'info') showOsd();
       else if (b === 'volver' && e.key !== 'Escape') { e.preventDefault(); if (document.fullscreenElement) document.exitFullscreen?.(); else location.hash = '#/'; }
-      else if (e.key === 'm') setMuted((m) => !m); else if (e.key === 'f') full('screen'); else if (e.key === 't') full('tv'); else if (e.key === 'c') setCc((c) => !c); else if (e.key === 'g') setDock((d) => !d);
+      else if (e.key === 'm') setMuted((m) => !m); else if (e.key === 'f') full('screen'); else if (e.key === 't') full('tv'); else if (e.key === 'c') ccRef.current(); else if (e.key === 'g') setDock((d) => !d);
       else if (/^[0-9]$/.test(e.key)) press(e.key);
     };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
@@ -529,7 +571,7 @@ function TvSet({ channels }) {
                   <span>CH {pad(ch.n)} · {ch.name}</span>
                   <button onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronUp" size={20} /></button>
                   <button onClick={() => setDock(true)} aria-label="Ver los canales" title="Canales"><Ico name="Rows3" size={19} /></button>
-                  <button onClick={() => setCc((c) => !c)} aria-label="Subtítulos" className={cc ? 'on' : ''}><Ico name="Subtitles" size={19} /></button>
+                  <button onClick={toggleCc} aria-label="Subtítulos" className={ccOn ? 'on' : ''}><Ico name="Subtitles" size={19} /></button>
                   <button onClick={() => full(fs === 'tv' ? 'screen' : 'tv')} aria-label={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'} title={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'}><Ico name={fs === 'tv' ? 'Maximize' : 'Tv'} size={19} /></button>
                   <button onClick={nextLook} aria-label="Cambiar el estilo de la tele" title="Estilo de la tele"><Ico name="Palette" size={19} /></button>
                   <button onClick={() => document.exitFullscreen?.()} aria-label="Salir de pantalla completa"><Ico name="Minimize" size={20} /></button>
@@ -549,7 +591,7 @@ function TvSet({ channels }) {
             <button className="rk" onClick={() => tune(ci - 1)} aria-label="Canal anterior"><Ico name="ChevronLeft" size={22} /></button>
             <span className="ptv-qch"><b>{pad(ch.n)}</b><small>{ch.name}</small></span>
             <button className="rk" onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronRight" size={22} /></button>
-            <button className={'rk' + (cc ? ' on' : '')} onClick={() => setCc((c) => !c)} aria-label="Subtítulos en español"><b>CC</b></button>
+            <button className={'rk' + (ccOn ? ' on' : '')} onClick={toggleCc} aria-label="Subtítulos en español"><b>CC</b></button>
             <button className={'rk red' + (muted ? ' on' : '')} onClick={() => (muted ? unmute() : setMuted(true))} aria-label={muted ? 'Activar sonido' : 'Silenciar'}><Ico name={muted ? 'VolumeX' : 'Volume2'} size={18} /></button>
             <button className={'rk wide' + (dock ? ' on' : '')} onClick={() => setDock((d) => !d)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
             <button className="rk" onClick={() => setRemoteOpen(true)} aria-label="Abrir el mando a distancia" title="Mando"><Ico name="LayoutGrid" size={18} /></button>
@@ -583,10 +625,11 @@ function TvSet({ channels }) {
             <div className="rm-ir" aria-hidden="true" />
             <div className="rm-row">
               <button className={'rk red' + (muted ? ' on' : '')} onClick={() => (muted ? unmute() : setMuted(true))} aria-label={muted ? 'Activar sonido' : 'Silenciar'}><Ico name={muted ? 'VolumeX' : 'Volume2'} size={18} /></button>
-              <button className={'rk' + (cc ? ' on' : '')} onClick={() => setCc((c) => !c)} aria-label="Subtítulos en español" title="Subtítulos en español"><b>CC</b><small>ES</small></button>
+              <button className={'rk' + (ccOn ? ' on' : '')} onClick={toggleCc} aria-label="Subtítulos en español" title="Subtítulos en español"><b>CC</b><small>ES</small></button>
               <button className="rk" onClick={() => castVideo(vref.current, toast)} aria-label="Ver en la tele" title="Ver en la tele (Chromecast, Smart TV, AirPlay)"><Ico name="Cast" size={17} /></button>
               <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa"><Ico name="Maximize" size={17} /></button>
             </div>
+            <label className="rm-looks"><Ico name="Subtitles" size={14} /><select aria-label="Subtítulos" value={ccOn ? ccLang : 'off'} onChange={(e) => elegirCc(e.target.value)}><option value="off">Sin subtítulos</option>{Object.entries(CC_LANGS).map(([k, l]) => <option key={k} value={k}>Subtítulos: {l}</option>)}</select></label>
             <label className="rm-looks"><Ico name="Tv" size={14} /><select aria-label="Estilo de la tele" value={look} onChange={(e) => { setLook(e.target.value); try { localStorage.setItem('patotv:look', e.target.value); } catch {} }}>{STYLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <div className="rm-pad">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <button key={n} className="rk num" onClick={() => press(String(n))}>{n}</button>)}
