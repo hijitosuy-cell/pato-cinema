@@ -53,19 +53,19 @@ const ROWS = [
 // Todo se abre dentro de Buscar (catálogo en cuadrícula), no en las salas 3D del videoclub
 const bx = (kind, key) => (key == null ? `#/buscar?k=${kind}` : `#/buscar?k=${kind}&v=${encodeURIComponent(key)}`);
 let _logos;
-const studioLogos = () => { _logos ||= fetch('seed/studio-logos.json?v=3').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return _logos; };
+const studioLogos = () => { _logos ||= fetch('seed/studio-logos.json?v=6').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return _logos; };
 // logo en blanco (como en las plataformas) solo si la imagen es transparente y calada; si no, va sobre placa clara
 function mono(e) {
   const im = e.currentTarget;
   try {
     const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 40, 40);
-    const p = x.getImageData(0, 0, 40, 40).data; let n = 0; for (let i = 3; i < p.length; i += 4) if (p[i] > 128) n++;
-    if (n / 1600 < 0.5 && n > 20) im.parentElement.classList.add('mono');
+    const p = x.getImageData(0, 0, 40, 40).data; let n = 0, luz = 0; for (let i = 3; i < p.length; i += 4) if (p[i] > 128) { n++; luz += p[i - 2]; }
+    if (n > 20 && (n / 1600 < 0.5 || (n < 1590 && luz / n > 235))) im.parentElement.classList.add('mono');
   } catch {}
 }
 function StudioCard({ d, logos }) {
   const logo = logos?.[d.name];
-  return <a className={'nfx-studio' + (logo ? ' logo' : '')} href={bx('studio', d.key)} style={{ '--h': hue(d.name) }} title={d.name}>{logo ? <img src={logo} alt={d.name} loading="lazy" crossOrigin={/(upload|thumb)\.wikimedia/.test(logo) ? 'anonymous' : undefined} onLoad={mono} onError={(e) => { e.currentTarget.parentElement.classList.remove('logo'); e.currentTarget.replaceWith(Object.assign(document.createElement('b'), { textContent: d.name })); }} /> : <b>{d.name}</b>}</a>;
+  return <a className={'nfx-studio' + (logo ? ' logo' : '') + (/the-archers|gainsborough/.test(logo || '') ? ' foto' : '')} href={bx('studio', d.key)} style={{ '--h': hue(d.name) }} title={d.name}>{logo ? <img src={logo} alt={d.name} loading="lazy" crossOrigin={/(upload|thumb)\.wikimedia/.test(logo) ? 'anonymous' : undefined} onLoad={mono} onError={(e) => { e.currentTarget.parentElement.classList.remove('logo'); e.currentTarget.replaceWith(Object.assign(document.createElement('b'), { textContent: d.name })); }} /> : <b>{d.name}</b>}</a>;
 }
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 360; };
 
