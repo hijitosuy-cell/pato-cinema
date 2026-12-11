@@ -16,11 +16,14 @@ r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.1; r.shadowM
 const sc = new THREE.Scene(); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .03).texture; sc.environmentIntensity = .7;
 const cam = new THREE.PerspectiveCamera(20, W / H, .1, 100); cam.position.set(-.02, .55, 12.7); cam.lookAt(0, .02, 0);
 const sol = new THREE.DirectionalLight(0xffffff, 2); sol.position.set(-4, 6, 8); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 4, bottom: -4 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; sc.add(sol);
-const canto = new THREE.PointLight(0xff9ad5, 26, 20); canto.position.set(5.5, 1.5, 2.5); sc.add(canto);
+const canto = new THREE.PointLight(0xfff0c8, 18, 20); canto.position.set(5.5, 1.5, 2.5); sc.add(canto);
 const brillo = new THREE.PointLight(0xfff6d8, 0, 9); sc.add(brillo);
 const M = (o) => new THREE.MeshPhysicalMaterial(o);
-const violeta = M({ color: 0x6421e8, roughness: .2, metalness: .1, clearcoat: 1, clearcoatRoughness: .08 });
-const violetaO = M({ color: 0x3a0f9c, roughness: .3, metalness: .1, clearcoat: 1, clearcoatRoughness: .15 });
+const cuerpo = M({ color: 0xf08c00, roughness: .35, clearcoat: .6, clearcoatRoughness: .1, envMapIntensity: .5 });
+const naranja = M({ color: 0xff7a0a, roughness: .28, clearcoat: 1, clearcoatRoughness: .15 });
+const noche = M({ color: 0x1c1046, roughness: .28, clearcoat: 1, clearcoatRoughness: .12 });
+const rojo = M({ color: 0xf0182d, roughness: .18, clearcoat: 1, clearcoatRoughness: .06 });
+const crema = M({ color: 0xfff6e4, roughness: .25, clearcoat: 1, clearcoatRoughness: .1 });
 const blanco = M({ color: 0xffffff, roughness: .25, clearcoat: 1, clearcoatRoughness: .12 });
 const oro = M({ color: 0xffc93d, roughness: .2, metalness: .75, envMapIntensity: 1.7, emissive: 0x7a4600, emissiveIntensity: .35 });
 const add = (g, geo, m, p = [0, 0, 0], s = [1, 1, 1], rot = [0, 0, 0]) => { const x = new THREE.Mesh(geo, m); x.position.set(...p); x.scale.set(...s); x.rotation.set(...rot); x.castShadow = x.receiveShadow = true; g.add(x); return x; };
@@ -32,17 +35,18 @@ const logo = new THREE.Group(); logo.position.y = -.28; sc.add(logo);
 // ---- la tele
 const tele = new THREE.Group(); logo.add(tele);
 const PW = 2.42, PH = 1.82;
-add(tele, new RoundedBoxGeometry(3, 2.4, 1, 10, .38), violeta);
-add(tele, new RoundedBoxGeometry(2.4, 1.8, .9, 8, .34), violetaO, [0, 0, -.35]);
-{ const f = redondo(PW + .16, PH + .16, .46); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f.parameters.shapes, { depth: .06, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 5, curveSegments: 20 }), oro); m.position.z = .47; m.receiveShadow = true; tele.add(m); }
-const pant = (t, e) => { const m = new THREE.Mesh(redondo(PW, PH, .38), M({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: e, roughness: .25, clearcoat: 1, clearcoatRoughness: .1 })); m.position.z = .595; m.receiveShadow = true; tele.add(m); return m; };
-const sSol = pant(lienzo(512, 384, (c, w, h) => { const g = c.createRadialGradient(w / 2, h * .6, 20, w / 2, h * .6, w * .62); g.addColorStop(0, '#fff3a0'); g.addColorStop(.5, '#ffc62b'); g.addColorStop(1, '#ff8a12'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.28)'; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; c.beginPath(); c.moveTo(w / 2, h * .6); c.arc(w / 2, h * .6, w, a, a + .22); c.fill(); } }), .28);
-const sRoja = pant(lienzo(512, 384, (c, w, h) => { const g = c.createLinearGradient(0, 0, w * .3, h); g.addColorStop(0, '#ff3b4e'); g.addColorStop(1, '#c4001c'); c.fillStyle = g; c.fillRect(0, 0, w, h); }), .25);
+add(tele, new RoundedBoxGeometry(3, 2.4, 1, 10, .38), cuerpo);
+add(tele, new RoundedBoxGeometry(2.4, 1.8, .9, 8, .34), naranja, [0, 0, -.35]);
+{ const f = redondo(PW + .16, PH + .16, .46); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f.parameters.shapes, { depth: .06, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 5, curveSegments: 20 }), noche); m.position.z = .47; m.receiveShadow = true; tele.add(m); }
+{ const f = redondo(PW + .34, PH + .34, .54); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f.parameters.shapes, { depth: .03, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 4, curveSegments: 20 }), crema); m.position.z = .46; m.receiveShadow = true; tele.add(m); }
+const pant = (t, e) => { const m = new THREE.Mesh(redondo(PW, PH, .38), M({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: e, color: 0xd0d0d0, envMapIntensity: .5, roughness: .3, clearcoat: 1, clearcoatRoughness: .1 })); m.position.z = .595; m.receiveShadow = true; tele.add(m); return m; };
+const sSol = pant(lienzo(512, 384, (c, w, h) => { const g = c.createRadialGradient(w / 2, h * .6, 20, w / 2, h * .6, w * .62); g.addColorStop(0, '#d9fbff'); g.addColorStop(.5, '#3fd0ff'); g.addColorStop(1, '#1272f0'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.28)'; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; c.beginPath(); c.moveTo(w / 2, h * .6); c.arc(w / 2, h * .6, w, a, a + .22); c.fill(); } }), .28);
+const sRoja = pant(lienzo(512, 384, (c, w, h) => { const g = c.createLinearGradient(0, 0, w * .3, h); g.addColorStop(0, '#ff2a2a'); g.addColorStop(1, '#b80020'); c.fillStyle = g; c.fillRect(0, 0, w, h); }), .25);
 const ruidos = [0, 1, 2].map(() => pant(lienzo(64, 48, (c, w, h) => { const d = c.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v * .9; d.data[i + 1] = v * .93; d.data[i + 2] = v; d.data[i + 3] = 255; } c.putImageData(d, 0, 0); }), .5));
 const antenas = [];
-for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * .2, 1.12, -.1); tele.add(a); add(a, new THREE.CylinderGeometry(.045, .06, .95, 16), oro, [0, .47, 0]); add(a, ESF, oro, [0, .97, 0], [.14, .14, .14]); a.rotation.z = -s * .72; antenas.push(a); }
-add(tele, ESF, violetaO, [0, 1.14, -.1], [.42, .18, .3]);
-for (const s of [-1, 1]) add(tele, new THREE.CylinderGeometry(.13, .09, .26, 24), oro, [s * .85, -1.26, .05], [1, 1, 1], [0, 0, s * .25]);
+for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * .2, 1.12, -.1); tele.add(a); add(a, new THREE.CylinderGeometry(.045, .06, .95, 16), noche, [0, .47, 0]); add(a, ESF, rojo, [0, .97, 0], [.17, .17, .17]); a.rotation.z = -s * .72; antenas.push(a); }
+add(tele, ESF, naranja, [0, 1.14, -.1], [.42, .18, .3]);
+for (const s of [-1, 1]) add(tele, new THREE.CylinderGeometry(.15, .1, .26, 24), noche, [s * .85, -1.26, .05], [1, 1, 1], [0, 0, s * .25]);
 
 // ---- el pato (la ilustración de la app), inflado en 3D
 const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/mascot/pato-taquillero.png'; });
@@ -66,18 +70,22 @@ const plana = new THREE.PlaneGeometry(PA, PALTO); plana.translate(0, PALTO / 2, 
 for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(plana, borde); m.position.z = i * .014; pato.add(m); }
 
 // ---- letras
-const font = new Font(new TTFLoader().parse(await (await fetch('/scripts/anton.ttf')).arrayBuffer()));
-const letra = (t, alt, depth, bis) => { const g = new TextGeometry(t, { font, size: 1, depth: depth, curveSegments: 18, bevelEnabled: true, bevelThickness: bis, bevelSize: bis, bevelSegments: 7 }); g.computeBoundingBox(); const b = g.boundingBox, e = alt / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -depth / 2); g.scale(e, e, 1); g.computeBoundingBox(); return g; };
-const letras = []; let x = 0;
-for (const c of 'PATO') { const g = letra(c, 2.02, .42, .075); g.scale(1.06, 1, 1); g.computeBoundingBox(); const an = g.boundingBox.max.x - g.boundingBox.min.x; const pa = new THREE.Group(); const m = new THREE.Mesh(g, [blanco, violetaO]); m.castShadow = m.receiveShadow = true; pa.add(m); logo.add(pa); letras.push({ pa, x: x + an / 2 }); x += an + .03; }
+const font = new Font(new TTFLoader().parse(await (await fetch('/scripts/lilita.ttf')).arrayBuffer()));
+const forma = (t, depth, bz, bxy) => { const g = new TextGeometry(t, { font, size: 1, depth, curveSegments: 20, bevelEnabled: bxy > 0, bevelThickness: bz, bevelSize: bxy, bevelSegments: 8 }); g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -depth / 2); g.computeBoundingBox(); return g; };
+const altoBase = (() => { const b = forma('T', .1, 0, 0).boundingBox; return b.max.y - b.min.y; })();
+// cara en degradé de arriba abajo + contorno oscuro y grueso por detrás
+const cartel = (t, alt, cols, ex, o) => { const e = alt / altoBase, g3 = new THREE.Group(); const a = forma(t, .34, .09, o.bisel / e), p = a.attributes.position, col = new Float32Array(p.count * 3), c1 = new THREE.Color(cols[0]), c2 = new THREE.Color(cols[1]), k = new THREE.Color(); const y0 = a.boundingBox.min.y, y1 = a.boundingBox.max.y; for (let i = 0; i < p.count; i++) { k.copy(c2).lerp(c1, (p.getY(i) - y0) / (y1 - y0)); col.set([k.r, k.g, k.b], i * 3); } a.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const b = forma(t, .3, .08, (o.bisel + o.contorno) / e); for (const [g, m, z] of [[a, M({ vertexColors: true, color: o.luz ? 0xc9c9c9 : 0xffffff, roughness: .45, clearcoat: .35, clearcoatRoughness: .12, envMapIntensity: .45 }), .12], [b, noche, -.1]]) { g.scale(e * ex, e, 1); const h = new THREE.Mesh(g, m); h.position.z = z; h.renderOrder = z; h.castShadow = h.receiveShadow = true; g3.add(h); } b.computeBoundingBox(); g3.userData.an = b.boundingBox.max.x - b.boundingBox.min.x; return g3; };
+const letras = []; let x = 0; const anchoDe = (ex) => [...'PATO'].reduce((q, c) => q + cartel(c, 1.8, ['#fff', '#fff'], ex, { bisel: .05, contorno: .17 }).userData.an - .2, 0); const EX = Math.min(1.1, 4.98 / anchoDe(1));
+for (const c of 'PATO') { const m = cartel(c, 1.8, ['#ffe100', '#ff5e00'], EX, { bisel: .05, contorno: .17, luz: 0xff9d00 }); const an = m.userData.an, pa = new THREE.Group(); pa.add(m); logo.add(pa); letras.push({ pa, x: x + an / 2 }); x += an - .2; }
 const ancho = x; const FX = 2.32, FE = .84; // la tele convertida en «TV»
-const x0 = FX - 1.5 * FE - .1 - ancho; letras.forEach((l) => { l.x += x0; });
-const gTv = letra('TV', 1.3, .16, .05); gTv.scale(1.12, 1, 1); const mTv = new THREE.Mesh(gTv, [blanco, M({ color: 0x8c0014, roughness: .3, clearcoat: 1 })]); mTv.castShadow = true; mTv.position.z = .7; tele.add(mTv);
+const x0 = FX - 1.5 * FE - .12 - ancho; letras.forEach((l) => { l.x += x0; });
+const mTv = cartel('TV', 1.15, ['#ffffff', '#ffe9c9'], 1.05, { bisel: .04, contorno: .07 }); mTv.position.z = .72; tele.add(mTv);
 // estrellas
 const es = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, q = i % 2 ? .45 : 1; es[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } es.closePath();
 const gEs = new THREE.ExtrudeGeometry(es, { depth: .3, bevelEnabled: true, bevelSize: .12, bevelThickness: .12, bevelSegments: 3 });
 const estrellas = [...Array(14)].map((_, i) => { const m = new THREE.Mesh(gEs, oro); sc.add(m); const a = i / 14 * Math.PI * 2 + (i % 3) * .2; return { m, a, v: .8 + (i * 7 % 5) * .22, t: .06 + (i % 3) * .035 }; });
-window.datos = { ancho, x0 };
+window.datos = { ancho, x0, EX };
 
 const cl = (v) => Math.min(1, Math.max(0, v)), tr = (f, a, b) => cl((f - a) / (b - a)), suave = (t) => t * t * (3 - 2 * t), arco = (t) => Math.sin(t * Math.PI), atras = (t, c = 1.7) => 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2), mez = (a, b, t) => a + (b - a) * t;
 const HX = 1.95;
@@ -97,7 +105,7 @@ function pose(f) {
   // letras: salen disparadas de la pantalla, dan la vuelta y frenan en su lugar
   letras.forEach((l, i) => { const a = 23 + i * 3.2, t = tr(f, a, a + 15), b = 58 + (3 - i) * 2.2, q = Math.pow(tr(f, b, b + 10), 2); const s = f < 58 ? (t > 0 ? atras(t, 1.5) : 0) : 1 - q; l.pa.visible = s > .02; const ox = FX, d = cl(Math.max(0, s)); const g = f < 58 ? t : 1 - q; l.pa.position.set(mez(ox, l.x, f < 58 ? atras(t, 1.1) : 1 - q), arco(g) * .5 + .02 + arco(tr(f, 44 + i * 2, 51 + i * 2)) * .14, arco(g) * 1.1); l.pa.scale.setScalar(Math.max(.01, mez(.1, 1, s))); l.pa.rotation.set(0, -.1 + (1 - suave(g)) * -Math.PI * 2, (1 - g) * .6); });
   const te = tr(f, 33, 56), te2 = tr(f, 85, 96); estrellas.forEach((o) => { const t = te > 0 && te < 1 ? te : te2 > 0 && te2 < 1 ? te2 : 0; o.m.visible = t > 0; const d = (1 - Math.pow(1 - t, 2.2)) * o.v * 1.7; o.m.position.set((te2 > 0 ? HX : FX) + Math.cos(o.a) * (1 + d * .7), -.1 + Math.sin(o.a) * (.8 + d * .75) - t * t * .6, .9); o.m.scale.setScalar(o.t * (1 - t) * 1.3); o.m.rotation.set(t * 4, t * 6, o.a); });
-  const b = tr(f, 44, 58); brillo.position.set(-4.5 + b * 9, .6, 2.1); brillo.intensity = arco(b) * 38;
+  const b = tr(f, 44, 58); brillo.position.set(-4.5 + b * 9, .6, 2.1); brillo.intensity = arco(b) * 26;
 }
 window.pose = pose; window.ver = (f) => { pose(f); r.render(sc, cam); };
 const hoja = document.createElement('canvas'); hoja.width = W * COL; hoja.height = H * Math.ceil(N / COL); const c = hoja.getContext('2d'); c.imageSmoothingQuality = 'high';
