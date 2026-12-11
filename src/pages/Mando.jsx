@@ -1,0 +1,95 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Ico } from '../components/icons.jsx';
+import { conectarCelular } from '../lib/mando.js';
+
+// El celular como control remoto de la tele (Pato TV abierto en la tele o en la compu)
+const CLAVE = 'patotv:mando-tele', ESTILO = 'patotv:mando-estilo';
+const pad = (n) => String(n).padStart(2, '0');
+const vibrar = () => { try { navigator.vibrate?.(12); } catch {} };
+
+export default function Mando({ id: id0 }) {
+  const [id, setId] = useState(() => { const x = (id0 || '').toLowerCase(); if (x) return x; try { return localStorage.getItem(CLAVE) || ''; } catch { return ''; } });
+  const [codigo, setCodigo] = useState('');
+  const [st, setSt] = useState('conectando');
+  const [tele, setTele] = useState({});
+  const [lista, setLista] = useState(false);
+  const [num, setNum] = useState('');
+  const [estilo, setEstilo] = useState(() => { try { return localStorage.getItem(ESTILO) || 'real'; } catch { return 'real'; } });
+  const [led, setLed] = useState(false); const ledT = useRef(), repT = useRef();
+  const cx = useRef(null), numT = useRef();
+  useEffect(() => {
+    if (!id) return; try { localStorage.setItem(CLAVE, id); } catch {}
+    let vivo = true, h = null;
+    conectarCelular(id, { onEstado: (d) => vivo && setTele((t) => ({ ...t, ...d })), onCambio: (s) => vivo && setSt(s) }).then((x) => { if (vivo) { h = x; cx.current = x; } else x.cerrar(); }).catch(() => setSt('sin-red'));
+    return () => { vivo = false; h?.cerrar(); cx.current = null; };
+  }, [id]);
+  const m = (d) => { vibrar(); setLed(true); clearTimeout(ledT.current); ledT.current = setTimeout(() => setLed(false), 140); if (!cx.current?.mandar(d)) setSt((s) => (s === 'listo' ? 'perdido' : s)); };
+  // el volumen se repite mientras se mantiene apretado, como un control de verdad
+  const soltar = () => clearInterval(repT.current);
+  const rep = (d) => ({ onPointerDown: (e) => { e.preventDefault(); m(d); soltar(); repT.current = setInterval(() => m(d), 180); }, onPointerUp: soltar, onPointerLeave: soltar, onPointerCancel: soltar, onContextMenu: (e) => e.preventDefault() });
+  useEffect(() => soltar, []);
+  const tecla = (d) => { const s = (num + d).slice(-3); setNum(s); clearTimeout(numT.current); numT.current = setTimeout(() => { m({ c: 'num', n: +s }); setNum(''); }, s.length >= 3 ? 250 : 1400); vibrar(); };
+
+  if (!id) return (
+    <div className="mando">
+      <div className="mando-hola">
+        <Ico name="Smartphone" size={40} />
+        <h1>Usá el celular como control</h1>
+        <p>En la tele o la compu, abrí Pato TV y tocá <b>Control con el celular</b>. Escaneá el código QR con la cámara o escribí acá las letras que aparecen.</p>
+        <form onSubmit={(e) => { e.preventDefault(); const c = codigo.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length >= 4) setId(c); }}>
+          <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Código de la tele" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={8} />
+          <button type="submit">Conectar</button>
+        </form>
+        <a className="mando-volver" href="#/tv">Volver a Pato TV</a>
+      </div>
+    </div>
+  );
+  const estadoTxt = { conectando: 'Conectando con la tele…', listo: null, perdido: 'Se cortó: reconectando…', 'no-esta': 'La tele no aparece: ¿está abierto Pato TV?', 'sin-red': 'Sin conexión a internet' }[st];
+  const cambiarEstilo = () => { const e = estilo === 'real' ? 'digital' : 'real'; setEstilo(e); try { localStorage.setItem(ESTILO, e); } catch {} };
+  return (
+    <div className={'mando estilo-' + estilo}>
+      <header className="mando-top">
+        <a href="#/tv" aria-label="Volver a Pato TV"><Ico name="ChevronLeft" size={22} /></a>
+        <button className="mando-estilo" onClick={cambiarEstilo} aria-label="Cambiar el estilo del control"><span className={estilo === 'digital' ? 'on' : ''}>Digital</span><span className={estilo === 'real' ? 'on' : ''}>Realista</span></button>
+        <button aria-label="Desconectar" onClick={() => { try { localStorage.removeItem(CLAVE); } catch {} setId(''); }}><Ico name="X" size={18} /></button>
+      </header>
+      <div className="mando-cuerpo">
+        <div className="mando-ir" aria-hidden="true"><i className={led ? 'on' : ''} /></div>
+        <div className="mando-pantalla" role="status">
+          {estadoTxt ? <span className="mando-estado"><i />{estadoTxt}</span> : <>
+            <b>{num ? num.padEnd(3, '-') : tele.n ? `CH ${pad(tele.n)}` : 'CH --'}</b>
+            <span><strong>{tele.name || ''}</strong><small>{tele.title || ''}</small></span>
+          </>}
+        </div>
+        <div className="mando-rockers">
+          <div className="mando-rocker"><button {...rep({ c: 'vol', d: 0.05 })} aria-label="Subir volumen"><Ico name="Plus" size={26} /></button><span>VOL</span><button {...rep({ c: 'vol', d: -0.05 })} aria-label="Bajar volumen"><Ico name="Minus" size={26} /></button></div>
+          <div className="mando-centro">
+            <button className={'mando-mute' + (tele.muted ? ' on' : '')} onClick={() => m({ c: 'mute' })} aria-label={tele.muted ? 'Activar sonido' : 'Silenciar'}><Ico name={tele.muted ? 'VolumeX' : 'Volume2'} size={26} /></button>
+            <button className="mando-chico" onClick={() => m({ c: 'cc' })} aria-label="Subtítulos"><b>CC</b></button>
+            <button className="mando-chico" onClick={() => m({ c: 'atras' })} aria-label="Volver al canal anterior"><Ico name="Undo2" size={20} /></button>
+          </div>
+          <div className="mando-rocker ch"><button onClick={() => m({ c: 'ch', d: 1 })} aria-label="Canal siguiente"><Ico name="ChevronUp" size={30} /></button><span>CH</span><button onClick={() => m({ c: 'ch', d: -1 })} aria-label="Canal anterior"><Ico name="ChevronDown" size={30} /></button></div>
+        </div>
+        <div className="mando-numeros">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => <button key={d} onClick={() => tecla(String(d))}>{d}</button>)}<button className="mando-guia" onClick={() => { vibrar(); setLista(true); }}><Ico name="Rows3" size={20} /><small>Canales</small></button><button onClick={() => tecla('0')}>0</button><button className="mando-guia" onClick={() => m({ c: 'guia' })}><Ico name="LayoutGrid" size={20} /><small>Guía</small></button></div>
+        <span className="mando-marca">PATO<b>TV</b></span>
+      </div>
+      {lista && <Lista tele={tele} onPick={(k) => { m({ c: 'pick', key: k }); setLista(false); }} onClose={() => setLista(false)} />}
+    </div>
+  );
+}
+
+function Lista({ tele, onPick, onClose }) {
+  const [q, setQ] = useState(''), [g, setG] = useState(null);
+  const todos = tele.lista || [];
+  const grupos = useMemo(() => [...new Set(todos.map((c) => c[2]))], [todos]);
+  const n = q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const vis = todos.filter((c) => (n ? (c[1] + ' ' + c[2]).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(n) || String(c[0]) === n : !g || c[2] === g));
+  return (
+    <div className="mando-lista">
+      <header><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar canal o número" /><button onClick={onClose} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
+      {!n && <nav>{[null, ...grupos].map((x) => <button key={x || 'todos'} className={g === x ? 'on' : ''} onClick={() => setG(x)}>{x || 'Todos'}</button>)}</nav>}
+      <ul>{vis.map(([num, name, , key]) => <li key={key}><button className={key === tele.key ? 'on' : ''} onClick={() => onPick(key)}><b>{pad(num)}</b>{name}</button></li>)}</ul>
+      {!todos.length && <p className="mando-vacio">La lista llega cuando se conecta la tele.</p>}
+    </div>
+  );
+}

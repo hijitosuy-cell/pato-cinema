@@ -20,6 +20,7 @@ const Recommender = lazy(() => import('./pages/Recommender.jsx'));
 const Roulette = lazy(() => import('./pages/Roulette.jsx'));
 const Free = lazy(() => import('./pages/Free.jsx'));
 const Tv = lazy(() => import('./pages/Tv.jsx'));
+const Mando = lazy(() => import('./pages/Mando.jsx'));
 const Clips = lazy(() => import('./pages/Clips.jsx'));
 const Dvd = lazy(() => import('./pages/Dvd.jsx'));
 
@@ -62,7 +63,7 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
 
-  const immersive = page === '' || page === 'sala' || page === 'ver' || page === 'tv' || page === 'clips' || page === 'dvd';
+  const immersive = page === '' || page === 'sala' || page === 'ver' || page === 'tv' || page === 'mando' || page === 'clips' || page === 'dvd';
   // la barra de secciones también se ve en el vestíbulo (inicio) y en Pato TV
   const showNav = !immersive || page === '' || page === 'tv';
   let view;
@@ -83,6 +84,7 @@ export default function App() {
     case 'ruleta': view = <Roulette />; break;
     case 'libre': view = <Free />; break;
     case 'tv': view = <Tv />; break;
+    case 'mando': view = <Mando id={parts[1]} />; break;
     default: view = <Home />;
   }
 

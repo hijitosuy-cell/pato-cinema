@@ -72,6 +72,34 @@ export const DEF = [
   ['remates', 'Remates, casas de empeño y tesoros', 'Documentales', ['@HistoryLA', '@DiscoveryLAT', '@tlclatinoamerica'], { min: 3, q: ['el precio de la historia', 'casa de empeño', 'subasta', 'cazadores de tesoros', '¿quién da más?'], soloq: 1, re: /precio de la historia|empe[ñn]|subast|remat|tesoro|qui[eé]n da m[aá]s|rick|antig[uü]edad|chumlee/i }],
   ['talleres', 'Taller: restauración y reparaciones', 'Vida y hogar', ['@DiscoveryTurboLAT', '@ladbrestoration', '@BrothersGarageGu', '@MIMRestauraciones', '@DiscoveryLAT', '@HistoryLA'], { min: 4, q: ['restauración', 'mecánicos rebeldes', 'reparación'], soloq: 1, re: /restaur|repar|mec[aá]nic|taller|motor|autos?\b|camion/i, all: ['@MIMRestauraciones', '@DiscoveryTurboLAT', '@ladbrestoration', '@BrothersGarageGu'] }],
   ['talleresobra', 'Construcción y carpintería paso a paso', 'Vida y hogar', ['@lucasalarcon1788', '@ConstruyendoCasas', '@AlejandroLuis', '@Enredandonogaraxe', '@IdeasCarpinteria'], { min: 4 }],
+  ['tn', 'TN: Todo Noticias', 'Noticias del mundo', ['@todonoticias'], { min: 2 }],
+  ['c5n', 'C5N', 'Noticias del mundo', ['@c5n'], { min: 2 }],
+  ['lnmas', 'LN+: La Nación', 'Noticias del mundo', ['@lanacion'], { min: 2 }],
+  ['a24ar', 'A24', 'Noticias del mundo', ['@A24com'], { min: 2 }],
+  ['ntn24yt', 'NTN24', 'Noticias del mundo', ['@ntn24'], { min: 2 }],
+  ['dwyt', 'DW Español: noticias y reportajes', 'Noticias del mundo', ['@dwespanol'], { min: 3 }],
+  ['ruzzarin', 'Diego Ruzzarin', 'Política y geopolítica', ['@DiegoRuzzarin'], { min: 5 }],
+  ['geopolitica', 'Geopolítica: Ariel Umpierrez, El Orden Mundial y más', 'Política y geopolítica', ['@GeopoliticaArielUmpierrez', '@ClaveGeopolitica', '@HistoriaGeopolítica', '@elordenmundial', '@CaspianReport'], { min: 6, es: 1 }],
+  ['enperspectiva', 'En Perspectiva: política uruguaya', 'Política y geopolítica', ['@EnPerspectiva'], { min: 6 }],
+  ['politicaar', 'Política argentina: entrevistas y debates', 'Política y geopolítica', ['@lanacion', '@todonoticias', '@c5n', '@A24com'], { min: 15, re: /entrevista|debate|milei|kicillof|cristina|bullrich|macri|congreso|diputad|senad|gobierno|elecci|pol[ií]tic|ministr/i }],
+  ['memoriaspez', 'Memorias de Pez: historia y actualidad', 'Política y geopolítica', ['@MemoriasDePez'], { min: 6 }],
+  ['coronel', 'Pedro Baños: El Canal del Coronel', 'Política y geopolítica', ['@geoestratego_oficial'], { min: 6 }],
+  ['jalife', 'Alfredo Jalife: Radar Geopolítico', 'Política y geopolítica', ['@AlfredoJalifeR'], { min: 6 }],
+  ['quemarropa', 'Geopolítica al día: A Quemarropa y DMP', 'Política y geopolítica', ['@AQuemarropaTv', '@dmpgeopolitica', '@geopoliticaactual'], { min: 6, es: 1 }],
+  ['labase', 'La Base: actualidad y política', 'Política y geopolítica', ['@La_Base_', '@LaBaseLATAM'], { min: 10 }],
+  ['iker', 'Iker Jiménez: misterio, ovnis y enigmas', 'Misterio y terror', ['@iker-jimenez'], { min: 8 }],
+  ['ovnis', 'Ovnis y enigmas', 'Misterio y terror', ['@nOoneTops', '@VerdadOculta', '@enigmasenlahistoriaOA'], { min: 5, es: 1 }],
+  ['bluey', 'Bluey', 'Infantil', ['@BlueyEspanol'], { min: 3 }],
+  ['peppa', 'Peppa Pig', 'Infantil', ['@PeppaPigEspanolLatinoOficial'], { min: 8 }],
+  ['pocoyo', 'Pocoyó', 'Infantil', ['@pocoyocapitulosenespanol'], { min: 5 }],
+  ['swat', 'S.W.A.T. en español', 'Series y clásicos', ['@SWATenEspanol'], { min: 8 }],
+  ['suspenso', 'Películas de suspenso y misterio', N, ['@suspensochannel'], { min: 60 }],
+  ['rplay', 'RPLAY: películas de acción y suspenso', N, ['@rplayespanol'], { min: 60 }],
+  ['cinemex', 'Cine mexicano', N, ['@cinemexicanotv'], { min: 60 }],
+  ['electricidad', 'Electricidad para la casa', 'Vida y hogar', ['@tecney_ie', '@AprendaElectricidad', '@InstalacionesElectricaswindsor'], { min: 5 }],
+  ['moto', 'Viajeros en moto: la vuelta al mundo', V, ['@charlysinewan', '@Nico-RideMeFive', '@Gravedad11', '@yagoxamerica', '@PabloImhoff'], { min: 8, es: 1, no: /sinewaneros|sin anuncios|miembros|members/i }],
+  ['bici', 'Viajeros en bici y a pie', V, ['@natalialartiteguii', '@Bajauncambioche', '@Bikesunrise'], { min: 6, es: 1, no: /miembros|members/i }],
+  ['historia2', 'Historia, mitología y la Segunda Guerra', K, ['@MitologiaHistoria', '@BTNDocumentaries'], { min: 10 }],
   ['veronika', 'Veronika Films: historias cristianas', 'Cristianos', ['@veronikafilms'], { min: 4 }],
   ['cinecristiano', 'Películas y cortos cristianos', 'Cristianos', ['@PelículasCristianasOBMPRODUCCI', '@veronikafilms'], { min: 8 }],
   ['gebel', 'Dante Gebel', 'Cristianos', ['@DanteGebelOficial'], { min: 8, no: /^english|migente/i }],
@@ -299,6 +327,6 @@ export const RADIOS = [
   ['futurock', 'Futurock', 'Argentina', '#500724', '#fb7185', 'Charlas y actualidad', 'https://mdstrm.com/audio/5d9d019112cbbb45d6a50960/live.m3u8'],
 ];
 // actualidad: al sintonizar ponen lo último que publicó cada fuente (la lista oficial de videos de YouTube, siempre al día)
-export const ACTUAL = new Set('tyc espn dsports 412 picado futradio futespana futmexico futlatino azz chiringuito basquet mma boxeo lucha kings liberta river grandesarg luzu olga streaming streaming2 neura lacobra davoo'.split(' '));
+export const ACTUAL = new Set('tn c5n lnmas a24ar ntn24yt dwyt tyc espn dsports 412 picado futradio futespana futmexico futlatino azz chiringuito basquet mma boxeo lucha kings liberta river grandesarg luzu olga streaming streaming2 neura lacobra davoo'.split(' '));
 // y estos, solo la fuente principal
 export const ACTUAL1 = new Set(['penarol', 'nacional']);

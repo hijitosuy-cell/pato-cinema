@@ -14,7 +14,7 @@ const mix = (ls, cap = 320) => { const out = [], seen = new Set(); for (let i = 
 const hs = (a) => a.reduce((x, v) => x + (v.dur ?? v[2]), 0) / 3600;
 const items = (a) => a.map(([yt, title, dur]) => ({ yt, title, dur }));
 // los que transmiten por YouTube: al sintonizar se prueba su directo
-const LIVE = { neura: '@NeuraMedia', camaras: '@ExploreLiveNatureCams', lofi: '@LofiGirl', tierra: '@NASA', 412: '@programa412', azz: '@somosazz', tyc: '@tycsports', dsports: '@dsportsradio', chiringuito: '@ChiringuitoTvInside', luzu: '@luzutv', olga: '@olgaenvivo_', streaming: '@VorterixOficial', wild: 'x', lacobra: '@lacobraaa', davoo: '@DavooXeneizePlusX', picado: '@picadotvok', futradio: '@TiempodeJuegoCOPE' };
+const LIVE = { tn: '@todonoticias', c5n: '@c5n', lnmas: '@lanacion', a24ar: '@A24com', ntn24yt: '@ntn24', dwyt: '@dwespanol', neura: '@NeuraMedia', camaras: '@ExploreLiveNatureCams', lofi: '@LofiGirl', tierra: '@NASA', 412: '@programa412', azz: '@somosazz', tyc: '@tycsports', dsports: '@dsportsradio', chiringuito: '@ChiringuitoTvInside', luzu: '@luzutv', olga: '@olgaenvivo_', streaming: '@VorterixOficial', wild: 'x', lacobra: '@lacobraaa', davoo: '@DavooXeneizePlusX', picado: '@picadotvok', futradio: '@TiempodeJuegoCOPE' };
 const used = new Set(), made = [], rep = [];
 for (const [k, name, cat, ss, o = {}] of DEF) {
   const seen = new Set(), src = ss.flatMap((s) => { const c = cats(s); if (c.length && s.startsWith('cr:')) used.add(s.slice(3)); return c; }).filter((d) => !seen.has(d.h) && seen.add(d.h));

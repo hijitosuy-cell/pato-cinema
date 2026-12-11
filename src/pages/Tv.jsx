@@ -6,6 +6,8 @@ import { workPath } from '../lib/router.js';
 import { iaFiles } from '../lib/archive.js';
 import { AContinuacion, Placa } from '../components/Continuacion.jsx';
 import Radio from '../components/Radio.jsx';
+import qrcode from 'qrcode-generator';
+import { abrirTele, contarALosCelulares, codigoGuardado } from '../lib/mando.js';
 import Mosca from '../components/Mosca.jsx';
 import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { probarVivo } from '../lib/ytvivo.js';
@@ -48,6 +50,7 @@ const CATS = [
   ['Vida y hogar', (c) => c.key === 'vivo-mascotas'],
   ['Cine por dentro', (c) => c.key === 'vivo-n-trailers-es'],
   ['Radios en vivo', (c) => c.cat === 'Radios en vivo'],
+  ['Política y geopolítica', (c) => c.cat === 'Política y geopolítica'],
   ['Cristianos', (c) => c.cat === 'Cristianos' || c.key === 'yt-biblia'],
   ['Dibujos clásicos', (c) => c.cat === 'Dibujos clásicos' || /^(yt-clasicos|yt-hanna|yt-80s|yt-tarde|yt-garfield|ytc-popeye|ytc-topo)$/.test(c.key)],
   ['Dibujos y series', (c) => /^(yt-sin-palabras|vivo-mrbean)$/.test(c.key)],
@@ -193,6 +196,17 @@ function Portada({ c, air }) {
     {av && <img className="pt-fondo" src={u.slice(5)} alt="" referrerPolicy="no-referrer" loading="lazy" />}
     <img key={u} src={logo ? u.slice(5) : u} alt="" loading="lazy" referrerPolicy="no-referrer" onError={sig} onLoad={(e) => { const w = e.currentTarget.naturalWidth; if (!logo && w <= 120 && /ytimg/.test(u) || w <= 1) sig(); }} />
   </span>;
+}
+// el código para conectar el celular como control
+function MandoQR({ id, onClose }) {
+  const url = `${location.origin}${location.pathname}#/mando/${id}`;
+  const svg = useMemo(() => { if (id === '…') return ''; const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }, [url]);
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  return createPortal(<div className="mando-qr" onClick={onClose}><div onClick={(e) => e.stopPropagation()}>
+    <button className="cerrar" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
+    <div className="mando-qr-code" dangerouslySetInnerHTML={{ __html: svg }} />
+    <div><h2>Control con el celular</h2><p>Escaneá el código con la cámara del celular. También podés abrir Pato TV en el celular, ir a <b>Control</b> y escribir:</p><code>{id === '…' ? '· · ·' : id.toUpperCase()}</code><small>El código queda guardado: la próxima vez el celular se conecta solo.</small></div>
+  </div></div>, document.body);
 }
 function ChLogo({ c, air }) {
   return (
@@ -725,6 +739,20 @@ function TvSet({ channels, onVivo }) {
     return () => { removeEventListener('click', g, true); removeEventListener('touchend', g, true); removeEventListener('pointerdown', f, true); removeEventListener('keydown', f, true); }; }, []);
   const unmute = () => { window.__ptvGesture = true; setMuted(false); setNeedTap(false); if (yt) { ytCmd('unMute'); ytCmd('playVideo'); } else vref.current?.play().catch(() => {}); };
   unmuteRef.current = unmute;
+  // el celular como control: lo que manda el celular y lo que la tele le cuenta
+  const [mandoQR, setMandoQR] = useState(null); const antCanal = useRef(null);
+  const cmdRef = useRef(); cmdRef.current = (d) => {
+    if (d?.c === 'ch') tune(ci + (d.d > 0 ? 1 : -1)); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
+    else if (d?.c === 'mute') { if (needTap || muted) unmute(); else setMuted(true); showOsd(); } else if (d?.c === 'cc') toggleCc();
+    else if (d?.c === 'guia') setDock((x) => !x); else if (d?.c === 'pick') { const j = channels.findIndex((c) => c.key === d.key); if (j >= 0) tune(j); }
+    else if (d?.c === 'atras' && antCanal.current) { const j = channels.findIndex((c) => c.key === antCanal.current); if (j >= 0) tune(j); }
+  };
+  const listaCel = () => channels.map((c) => [c.n, c.name, c.g, c.key]);
+  const abrirMando = (mostrar) => { if (mostrar) setMandoQR('…'); abrirTele((d) => cmdRef.current(d)).then((id) => { contarALosCelulares({ lista: listaCel() }); if (mostrar) setMandoQR(id); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };
+  useEffect(() => { if (codigoGuardado()) abrirMando(false); }, []);
+  useEffect(() => { if (channels.length) contarALosCelulares({ lista: listaCel() }); }, [channels]);
+  const canalAhora = useRef(ch.key); useEffect(() => { if (canalAhora.current !== ch.key) { antCanal.current = canalAhora.current; canalAhora.current = ch.key; } }, [ch.key]);
+  useEffect(() => { contarALosCelulares({ n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap }); }, [ch.key, air?.it.title, muted, needTap]);
   const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted || needTap) unmute(); showOsd(); };
 
   const mins = air ? Math.floor(air.offset / 60) : 0;
@@ -792,7 +820,7 @@ function TvSet({ channels, onVivo }) {
               <div className="crt-panel">
                 <div className="crt-led">{pad(ch.n)}</div>
                 <button className="crt-knob" onClick={() => tune(ci + 1)} aria-label="Canal siguiente" title="Canal +" style={{ transform: `rotate(${ci * 40}deg)` }}><i /></button>
-                <button className="crt-knob sm" onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Activar sonido' : 'Silenciar'} title="Volumen" style={{ transform: `rotate(${muted ? -120 : vol * 240 - 120}deg)` }}><i /></button>
+                <button className="crt-knob sm" onWheel={(e) => { e.stopPropagation(); volBy(e.deltaY < 0 ? 0.05 : -0.05); }} onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Activar sonido' : 'Silenciar'} title="Volumen" style={{ transform: `rotate(${muted ? -120 : vol * 240 - 120}deg)` }}><i /></button>
                 <div className="crt-grill" />
                 <span className="crt-brand">PATO</span>
               </div>
@@ -804,12 +832,18 @@ function TvSet({ channels, onVivo }) {
             <span className="ptv-qch" onClick={() => cel && abrirCanalera()}><b>{pad(ch.n)}</b><small>{ch.name}</small></span>
             <button className="rk" onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronRight" size={22} /></button>
             <button className={'rk' + (ccOn ? ' on' : '')} onClick={toggleCc} aria-label="Subtítulos en español"><b>CC</b></button>
-            <button className={'rk red' + (muted ? ' on' : '')} onClick={() => (muted ? unmute() : setMuted(true))} aria-label={muted ? 'Activar sonido' : 'Silenciar'}><Ico name={muted ? 'VolumeX' : 'Volume2'} size={18} /></button>
+            <div className={'ptv-vol' + (muted || needTap ? ' mudo' : '')} role="group" aria-label="Volumen">
+              <button onClick={() => volBy(-0.1)} aria-label="Bajar volumen"><Ico name="Minus" size={16} /></button>
+              <button className="m" onClick={() => (muted || needTap ? unmute() : setMuted(true))} aria-label={muted || needTap ? 'Activar sonido' : 'Silenciar'}><Ico name={muted || needTap ? 'VolumeX' : 'Volume2'} size={17} /><i style={{ '--v': muted || needTap ? 0 : vol }} /></button>
+              <button onClick={() => volBy(0.1)} aria-label="Subir volumen"><Ico name="Plus" size={16} /></button>
+            </div>
             <button className={'rk wide' + (dock ? ' on' : '')} onClick={() => setDock((d) => !d)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
+            {!cel && <button className="rk" onClick={() => abrirMando(true)} aria-label="Usar el celular como control" title="Control con el celular"><Ico name="Smartphone" size={18} /></button>}
             <button className="rk" onClick={() => setRemoteOpen((v) => !v)} aria-label="Abrir el mando a distancia" title="Mando"><Ico name="LayoutGrid" size={18} /></button>
             <button className="rk" onClick={() => full('tv')} aria-label="Pantalla completa con el marco de la tele" title="Pantalla completa con la tele"><Ico name="Tv" size={18} /></button>
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>
           </div>
+          {mandoQR && <MandoQR id={mandoQR} onClose={() => setMandoQR(null)} />}
           {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}
           {dock && !fs && cel && createPortal(<Canalera key={String(dock)} channels={channels} ci={ci} cat={typeof dock === 'string' ? dock : null} onPick={(i) => tune(i)} onClose={() => setDock(false)} />, document.body)}
           {dock && !fs && !cel && <Dock inline channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => tune(i)} onClose={() => setDock(false)} />}
