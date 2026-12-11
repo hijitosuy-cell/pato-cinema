@@ -23,7 +23,12 @@ export const descOf = (c) => c.desc || DESC[c.g] || '';
 const SEEN = 'patotv:visto', DAY = 864e5;
 const read = () => { try { return JSON.parse(localStorage.getItem(SEEN)) || {}; } catch { return {}; } };
 export function marcarVisto(id) { if (!id) return; const m = read(); m[id] = Math.floor(Date.now() / DAY); try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch {} }
+// los que YouTube no deja ver (borrados, solo para miembros, bloqueados en el país) no vuelven a salir en este aparato
+const MALOS = 'patotv:malos';
+const malos = () => { try { return JSON.parse(localStorage.getItem(MALOS) || '[]'); } catch { return []; } };
+export function marcarMalo(id) { const l = malos(); if (!id || l.includes(id) || !navigator.onLine) return; try { localStorage.setItem(MALOS, JSON.stringify([...l, id].slice(-1500))); } catch {} }
 export function sinRepetir(list) {
+  const mal = new Set(malos()); if (mal.size) list = list.map((c) => { if (c.live || c.mine) return c; const items = c.items.filter((i) => !mal.has(i.yt)); return items.length && items.length < c.items.length ? { ...c, items } : c; });
   const m = read(), min = Math.floor(Date.now() / DAY) - 60; let dirty = false;
   for (const k in m) if (m[k] < min) { delete m[k]; dirty = true; } if (dirty) try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch {}
   return list.map((c) => { if (c.live || c.mine) return c; const left = c.items.filter((i) => !m[i.yt || i.iaId]); return left.length !== c.items.length && left.reduce((a, b) => a + b.dur, 0) > 4 * 3600 ? { ...c, items: left } : c; });

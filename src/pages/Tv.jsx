@@ -4,7 +4,8 @@ import { Ico } from '../components/icons.jsx';
 import { Loader, useAsync, toast, SubLines } from '../components/ui.jsx';
 import { workPath } from '../lib/router.js';
 import { iaFiles } from '../lib/archive.js';
-import { numerar, descOf, marcarVisto, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
+import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
+import { probarVivo } from '../lib/ytvivo.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, castVideo, seedSpanish, twoLines } from '../lib/subs.js';
 
 // Pato TV: canales que emiten «en vivo» películas y series completas de dominio público.
@@ -137,6 +138,7 @@ function Dock({ channels, ci, onPick, onTune, onClose, inline }) {
   const cur = useRef();
   const root = useRef();
   useEffect(() => { if (inline && innerWidth > 1020) root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []);
+  useEffect(() => { const b = root.current?.querySelector('.dock-cats .on'), p = b?.parentElement; if (p) p.scrollTo({ left: b.offsetLeft - p.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); }, [g]);
   const once = useRef(true);
   useEffect(() => { const b = cur.current, row = b?.parentElement; if (!row) return; const a = b.getBoundingClientRect(), w = row.getBoundingClientRect(); row.scrollBy({ left: a.left + a.width / 2 - (w.left + w.width / 2), behavior: once.current ? 'auto' : 'smooth' }); once.current = false; }, [ci]);
   // ← → recorren los canales de la categoría abierta
@@ -158,7 +160,7 @@ function Dock({ channels, ci, onPick, onTune, onClose, inline }) {
       <div className="dock-sheet">
         <div className="dock-head">
           <b>Canales</b>
-          <Strip cls="dock-cats" small>{groups.map(([n, l]) => <button key={n} className={g === n ? 'on' : ''} ref={g === n ? (el) => { const p = el?.parentElement; if (p) p.scrollTo({ left: el.offsetLeft - p.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' }); } : undefined} onClick={() => setG(n)}>{n}<small>{l.length}</small></button>)}</Strip>
+          <Strip cls="dock-cats" small>{groups.map(([n, l]) => <button key={n} className={g === n ? 'on' : ''} onClick={() => setG(n)}>{n}<small>{l.length}</small></button>)}</Strip>
           <button className="dock-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
         </div>
         <Strip cls="dock-row" resetKey={g}>
@@ -208,8 +210,9 @@ function Epg({ channels, ci, now, onPick }) {
   const nav = useRef();
   // la categoría activa siempre queda a la vista en la barra (en el celular es horizontal)
   useEffect(() => { const n = nav.current, b = n?.querySelector('.epg-cat.on'); if (n && b && n.scrollWidth > n.clientWidth) n.scrollTo({ left: b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); }, [cat]);
-  const jump = (n) => { setCat(n); const el = secs.current[n], sc = scroller.current; if (el && sc) sc.scrollTo({ top: el.offsetTop - 40, behavior: 'smooth' }); };
-  const onScroll = () => { const sc = scroller.current; if (!sc) return; let cur = groups[0]?.[0]; for (const n of [...groups.map(([g]) => g), 'Pluto']) { const el = secs.current[n]; if (el && el.offsetTop - 60 <= sc.scrollTop) cur = n; } if (cur !== cat) setCat(cur); };
+  const salto = useRef(0);
+  const jump = (n) => { salto.current = Date.now(); setCat(n); const el = secs.current[n], sc = scroller.current; if (el && sc) sc.scrollTo({ top: el.offsetTop - 40, behavior: 'smooth' }); };
+  const onScroll = () => { const sc = scroller.current; if (!sc || Date.now() - salto.current < 900) return; let cur = groups[0]?.[0]; for (const n of [...groups.map(([g]) => g), 'Pluto']) { const el = secs.current[n]; if (el && el.offsetTop - 60 <= sc.scrollTop) cur = n; } if (cur !== cat) setCat(cur); };
   const blocks = (c) => {
     if (c.live) return [{ t: c.items[0].title, a: start, b: start + SPAN, live: true }];
     const out = []; let t = start;
@@ -281,7 +284,15 @@ export default function Tv() {
     return { base: out, on: dir.on };
   }, []);
   const [on, setOn] = useState(null);
-  const channels = useMemo(() => cargado && numerar([...cargado.base, ...(on || cargado.on)], catOf), [cargado, on]);
+  const [vivos, setVivos] = useState({}); // canales de YouTube que están transmitiendo ahora
+  const onVivo = useCallback((k, v) => setVivos((m) => (m[k]?.id === v?.id ? m : { ...m, [k]: v || undefined })), []);
+  const channels = useMemo(() => cargado && numerar([...cargado.base, ...(on || cargado.on)], catOf).map((c) => (vivos[c.key] ? { ...c, vivo: vivos[c.key] } : c)), [cargado, on, vivos]);
+  useEffect(() => {
+    if (!cargado) return; let stop = false;
+    const l = cargado.base.map((c) => [c.key, ytDe(c)]).filter((x) => x[1]);
+    const ver = async () => { for (const [k, y] of l) { if (stop) return; if (document.hidden) continue; const v = await probarVivo(y); if (stop) return; if (v !== undefined) onVivo(k, v); await new Promise((ok) => setTimeout(ok, 1200)); } };
+    const t = setTimeout(ver, 8000), i = setInterval(ver, 600000); return () => { stop = true; clearTimeout(t); clearInterval(i); };
+  }, [cargado]);
   // cada minuto se mira quién sigue en directo; se da por terminado recién a la segunda vez que no aparece
   useEffect(() => {
     if (!cargado) return; let cur = cargado.on, stop = false; const faltas = new Map();
@@ -295,7 +306,7 @@ export default function Tv() {
   }, [cargado]);
   if (loading) return <div className="ptv"><div className="ptv-center"><Loader text="Encendiendo la tele…" /></div></div>;
   if (error || !channels?.length) return <div className="ptv"><div className="ptv-center"><Ico name="Tv" size={44} /><p>No hay programación disponible ahora.</p><a className="btn" href="#/">Volver</a></div></div>;
-  return <TvSet channels={channels} />;
+  return <TvSet channels={channels} onVivo={onVivo} />;
 }
 
 const STYLES = [['retro', 'Retro de madera'], ['consola50', 'Consola años 50'], ['portatil', 'Portátil roja 70'], ['neon', 'Neón 80'], ['plasma', 'Plateada 2000'], ['moderna', 'Pantalla plana'], ['oled', 'OLED marco fino'], ['cine', 'Cine sin marco']];
@@ -303,11 +314,71 @@ const STYLES = [['retro', 'Retro de madera'], ['consola50', 'Consola años 50'],
 // en iPhone y iPad un reproductor ajeno solo puede sonar si el toque es sobre el propio video: ahí los directos esperan el toque en ▶
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const gestured = () => !!(window.__ptvGesture || navigator.userActivation?.hasBeenActive);
-function TvSet({ channels }) {
+const ytDe = (c) => c.ytlive || c.items[0]?.ytlive;
+function useCelular() {
+  const q = '(max-width: 640px)'; const [si, set] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return si;
+}
+// Canalera del celular: categorías a la izquierda y canales a la derecha, todo hacia abajo con el dedo, y un buscador
+const recientes = () => { try { return JSON.parse(localStorage.getItem('patotv:rec') || '[]'); } catch { return []; } };
+const llano = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function Canalera({ channels, ci, onPick, onClose, cat }) {
+  const groups = useMemo(() => {
+    const m = new Map(); channels.forEach((c, i) => { const g = catOf(c); if (g === 'En directo ahora') return; if (!m.has(g)) m.set(g, []); m.get(g).push(i); });
+    const vivo = channels.flatMap((c, i) => (c.vivo || c.cat === 'En directo ahora' ? [i] : []));
+    const rec = recientes().map((k) => channels.findIndex((c) => c.key === k)).filter((i) => i >= 0);
+    return [...(rec.length > 1 ? [['Últimos vistos', rec]] : []), ...(vivo.length ? [['En directo ahora', vivo]] : []), ['Todos', channels.map((_, i) => i)], ...[...m].sort((x, y) => DOCK_ORDER.indexOf(x[0]) - DOCK_ORDER.indexOf(y[0]))];
+  }, [channels]);
+  const [g, setG] = useState(() => cat || catOf(channels[ci])); const [q, setQ] = useState('');
+  const navR = useRef(), lisR = useRef(); const primera = useRef(true);
+  const list = useMemo(() => {
+    if (!q.trim()) return (groups.find(([n]) => n === g) || groups.find(([n]) => n === 'Todos'))[1];
+    const t = llano(q.trim()); if (/^\d+$/.test(t)) return channels.flatMap((c, i) => (String(c.n).startsWith(t) ? [i] : []));
+    return channels.flatMap((c, i) => (llano(c.name + ' ' + (descOf(c) || '') + ' ' + catOf(c)).includes(t) ? [i] : []));
+  }, [groups, g, q, channels]);
+  useEffect(() => {
+    const l = lisR.current; if (!l) return;
+    const on = primera.current && l.querySelector('.can-r.on'); l.scrollTop = on ? on.offsetTop - l.offsetTop - 8 : 0;
+    if (primera.current) { const b = navR.current?.querySelector('.on'); if (b) navR.current.scrollTop = b.offsetTop - navR.current.offsetTop - 50; }
+    primera.current = false;
+  }, [g, q]);
+  return (
+    <div className="can" role="dialog" aria-label="Canales" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+      <div className="can-top">
+        <label className="can-q"><Ico name="Search" size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar canal o número" enterKeyHint="search" aria-label="Buscar canal" />{q && <button onClick={() => setQ('')} aria-label="Borrar"><Ico name="X" size={16} /></button>}</label>
+        <button className="can-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={22} /></button>
+      </div>
+      <div className="can-b">
+        {!q && <nav className="can-cats" ref={navR} aria-label="Categorías">{groups.map(([n]) => <button key={n} className={(g === n ? 'on' : '') + (n === 'En directo ahora' ? ' vivo' : '')} onClick={() => setG(n)}>{n}</button>)}</nav>}
+        <div className="can-l" ref={lisR}>
+          {!list.length && <p className="can-nada">No hay canales con «{q}»</p>}
+          {list.map((i) => { const c = channels[i], a = onAir(c), v = c.vivo || c.live && !c.items[0]?.feed; return (
+            <button key={c.key} className={'can-r' + (i === ci ? ' on' : '')} onClick={() => onPick(i)}>
+              <span className="dock-img" style={{ '--h': hue(c.name) }}><Portada c={c} air={a} />{v && <em>EN VIVO</em>}</span>
+              <span className="can-t"><strong><b>{c.n}</b> {shortName(c.name)}</strong><small>{c.vivo ? c.vivo.title : c.live ? descOf(c) : a?.it.title || ''}</small></span>
+            </button>); })}
+        </div>
+      </div>
+    </div>
+  );
+}
+// Guía del celular: las categorías en mosaico; al tocar una se abre la canalera ahí
+function GuiaCel({ channels, onCat }) {
+  const groups = useMemo(() => { const m = new Map(); channels.forEach((c) => { const g = catOf(c); m.set(g, (m.get(g) || 0) + 1); }); const v = channels.filter((c) => c.vivo).length; if (v) m.set('En directo ahora', (m.get('En directo ahora') || 0) + v); return [...m].sort((x, y) => (y[0] === 'En directo ahora') - (x[0] === 'En directo ahora') || DOCK_ORDER.indexOf(x[0]) - DOCK_ORDER.indexOf(y[0])); }, [channels]);
+  return (
+    <div className="guia-cel">
+      <h2 className="ptv-gh"><Ico name="LayoutGrid" size={20} /> Todos los canales</h2>
+      <div>{groups.map(([n, k]) => <button key={n} className={n === 'En directo ahora' ? 'vivo' : ''} style={{ '--h': hue(n) }} onClick={() => onCat(n)}><b>{n}</b><small>{k} {k === 1 ? 'canal' : 'canales'}</small></button>)}</div>
+    </div>
+  );
+}
+function TvSet({ channels, onVivo }) {
   const [look, setLook] = useState(() => { try { return localStorage.getItem('patotv:look') || 'retro'; } catch { return 'retro'; } });
   const nextLook = () => { const i = STYLES.findIndex(([k]) => k === look); const n = STYLES[(i + 1) % STYLES.length]; setLook(n[0]); try { localStorage.setItem('patotv:look', n[0]); } catch {} toast(`Tele: ${n[1]}`, 'Tv'); };
   // el canal se recuerda por su clave: aunque entren o salgan directos, la tele sigue en el mismo
   const [key, setKey] = useState(() => { let k; try { k = localStorage.getItem('patotv:canal'); } catch {} return (channels.find((c) => c.key === k) || channels.find((c) => !c.live) || channels[0]).key; });
+  useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem('patotv:rec', JSON.stringify([key, ...recientes().filter((k) => k !== key)].slice(0, 15))); } catch {} }, 6000); return () => clearTimeout(t); }, [key]);
   const ultimo = useRef(null); const pos = channels.findIndex((c) => c.key === key);
   const ci = pos >= 0 ? pos : 0;
   const ch = pos >= 0 ? channels[pos] : ultimo.current || channels[0];
@@ -341,7 +412,14 @@ function TvSet({ channels }) {
     medir(); const t = setTimeout(medir, 350); addEventListener('resize', medir);
     return () => { clearTimeout(t); removeEventListener('resize', medir); };
   }, [remoteOpen]);
-  const [dock, setDock] = useState(false);
+  const [dock, setDock] = useState(false); const cel = useCelular();
+  const abrirCanalera = (cat) => { setRemoteOpen(false); setDock(cat || true); };
+  // en el celular la canalera va debajo de la imagen: la tele queda a la vista
+  useEffect(() => {
+    if (!dock || !cel) return; window.scrollTo(0, 0);
+    const medir = () => { const e = document.querySelector('.crt-screen'); if (e) document.documentElement.style.setProperty('--can-top', Math.round(Math.min(e.getBoundingClientRect().bottom + 10, innerHeight * 0.52)) + 'px'); };
+    medir(); document.documentElement.classList.add('can-on'); return () => document.documentElement.classList.remove('can-on');
+  }, [!!dock, cel]);
   const [fs, setFs] = useState(false); const [pf, setPf] = useState(false); const toque = useRef(null);
   const [digits, setDigits] = useState('');
   const [cc, setCc] = useState(() => { try { return localStorage.getItem('patotv:cc') !== '0'; } catch { return true; } });
@@ -376,7 +454,7 @@ function TvSet({ channels }) {
     const v = vref.current; if (!v || !a) return;
     if (a.it.twitch || a.it.kick || a.it.feed) {
       v.pause(); v.removeAttribute('src'); v.load(); setYtOn(false); setYtWait(false);
-      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : { list: a.it.feed, live: IOS ? null : a.it.ytlive, k: Date.now() });
+      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : { list: a.it.feed, k: Date.now() });
       if (!gestured()) setNeedTap(true);
       const s = setTimeout(() => setStatic(false), a.it.feed ? 9000 : 2500);
       return () => clearTimeout(s);
@@ -386,12 +464,12 @@ function TvSet({ channels }) {
       v.pause(); v.removeAttribute('src'); v.load();
       // creador que también transmite: primero se prueba su directo; si no está en vivo, sigue la programación
       const prog0 = { id: a.it.yt, start: Math.floor(a.offset), k: Date.now() };
-      if (ch.ytlive && !IOS && Date.now() - (liveNo.current[ch.key] || 0) > 300000) setYt({ live: ch.ytlive, fb: a.it.yt, k: Date.now() });
+      if (ch.vivo) setYt({ id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() });
       else setYt(prog0);
       setYtOn(false); setYtWait(false);
       // los celulares no dejan arrancar con sonido: arranca sin sonido y con un toque se activa
       if (!gestured()) setNeedTap(true);
-      const s = setTimeout(() => setStatic(false), 1100);
+      const s = setTimeout(() => setStatic(false), 9000); // la imagen aparece recién cuando el video arrancó de verdad
       const end = setTimeout(() => { if (ytLiveOn.current) return; setProg((x) => x + 1); }, Math.max(1000, (a.it.dur - a.offset) * 1000 + 800));
       return () => { clearTimeout(s); clearTimeout(end); };
     }
@@ -434,19 +512,33 @@ function TvSet({ channels }) {
     return () => clearTimeout(t);
   }, [ci]);
   useEffect(() => () => pre.current.forEach((v) => { v.removeAttribute('src'); v.load(); }), []);
+  // ¿el canal está transmitiendo en YouTube? Se averigua al sintonizarlo y cada tres minutos; si empieza, la tele pasa sola al directo
+  const malVisto = useRef(0); const listaMal = useRef({ t: 0 });
+  const finVivo = () => { liveNo.current[ch.key] = Date.now(); ytLiveOn.current = false; onVivo(ch.key, null); };
+  const vivoDe = useRef({});
+  useEffect(() => {
+    const y = ytDe(ch); if (!y) return; let off = false;
+    const ver = async () => { if (document.hidden || vivoDe.current.id || Date.now() - (liveNo.current[ch.key] || 0) < 120000) return; const r = await probarVivo(y); if (!off && r !== undefined) onVivo(ch.key, r); };
+    const t = setTimeout(ver, 700), i = setInterval(ver, 180000); return () => { off = true; clearTimeout(t); clearInterval(i); };
+  }, [ch.key]);
+  useEffect(() => {
+    const antes = vivoDe.current; vivoDe.current = { k: ch.key, id: ch.vivo?.id }; if (antes.k !== ch.key || antes.id === ch.vivo?.id) return;
+    if (ch.vivo) { toast(`${ch.name} está en directo`, 'Tv'); setYt({ id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() }); }
+    else { toast('Terminó el directo: seguimos con su programación', 'Tv'); setProg((x) => x + 1); }
+  }, [ch.key, ch.vivo?.id]);
   // un solo reproductor de YouTube para todos los canales: al cambiar se le pide otro video. Así, con un toque al abrir
   // ya queda el sonido prendido (si se creara uno nuevo por canal, el iPhone lo volvería a callar cada vez)
   const [frame, setFrame] = useState(null); const ytListo = useRef(false); const ytNuevo = useRef(0); const sonando = useRef(false);
   useEffect(() => {
     if (!yt || yt.tw) { ytCmd('pauseVideo'); return; }
     ytNuevo.current = Date.now();
-    if (ytListo.current && ytRef.current && !yt.live) { if (yt.list) ytCmd('loadPlaylist', [{ list: yt.list, listType: 'playlist' }]); else ytCmd('loadVideoById', [yt.id, yt.start]); if (!muted && gestured()) ytCmd('unMute'); return; }
+    if (ytListo.current && ytRef.current) { if (yt.vivo) ytCmd('loadVideoById', [yt.id]); else if (yt.list) ytCmd('loadPlaylist', [{ list: yt.list, listType: 'playlist' }]); else ytCmd('loadVideoById', [yt.id, yt.start]); if (!muted && gestured()) ytCmd('unMute'); return; }
     ytListo.current = false;
-    setFrame({ k: yt.k, src: `https://www.youtube-nocookie.com/embed/${yt.live ? `live_stream?channel=${yt.live}&` : yt.list ? `videoseries?list=${yt.list}&` : `${yt.id}?start=${yt.start}&`}autoplay=1&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}` });
+    setFrame({ k: yt.k, src: `https://www.youtube-nocookie.com/embed/${yt.vivo ? `${yt.id}?` : yt.list ? `videoseries?list=${yt.list}&` : `${yt.id}?start=${yt.start}&`}autoplay=1&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}` });
   }, [yt]);
   // sonido del reproductor de YouTube (silencio, volumen) por la API de mensajes
   useEffect(() => {
-    if (!yt || yt.tw) return;
+    if (!yt || yt.tw) return; let tries = 0;
     const onMsg = (e) => {
       if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
       let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
@@ -455,26 +547,30 @@ function TvSet({ channels }) {
       const st = d?.info?.playerState ?? (d?.event === 'onStateChange' ? d.info : undefined);
       const antes = ytState.current; if (st !== undefined) ytState.current = st;
       { const c = d?.info?.captions; if (c?.tracklist?.length) ytTracks.current = c.tracklist; else if (c?.track?.languageCode && !ytTracks.current.length) ytTracks.current = [c.track]; }
-      if (st === 1 && yt.live) ytLiveOn.current = true;
       if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); if (ytNuevo.current && Date.now() - ytNuevo.current > 900) { ytNuevo.current = 0; ytStart.current?.(); } ytCmd('setPlaybackQuality', ['hd1080']); }
       if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) { sonando.current = true; setNeedTap(false); } }
-      if (d?.event === 'onError' && yt.live) { liveNo.current[ch.key] = Date.now(); const a = yt.fb && onAir(ch, now2()); setYt(a ? { id: a.it.yt, start: Math.floor(a.offset), k: Date.now() } : { list: yt.list, k: Date.now() }); return; }
-      if (d?.event === 'onError' && yt.list) { ytCmd('nextVideo'); return; }
+      if (d?.event === 'onError' && yt.vivo) { finVivo(); return; }
+      const vd = d?.info?.videoData; const roto = d?.event === 'onError' || (vd?.errorCode && vd.video_id !== 'live_stream');
+      // en las listas de noticias, si uno está bloqueado se pide el que sigue (tapado con estática); si fallan varios, otro canal
+      if (roto && yt.list) {
+        if (Date.now() - listaMal.current.t < 1200) return; if (listaMal.current.k !== yt.k) listaMal.current = { k: yt.k, n: 0 };
+        listaMal.current.t = Date.now(); const n = ++listaMal.current.n; tries = 0; setStatic(true); setYtWait(false);
+        if (n > 10) { toast(`${ch.name} no tiene videos disponibles ahora`, 'Tv'); tune(ci + 1); return; }
+        ytCmd('loadPlaylist', [{ list: yt.list, listType: 'playlist', index: n }]); return;
+      }
+      const malo = d?.event === 'onError' || (d?.info?.videoData?.errorCode && d.info.videoData.video_id === yt.id);
       // video que YouTube no deja ver (borrado, bloqueado en el país…): se pasa solo al programa siguiente
-      if (d?.event === 'onError') { const a = onAir(ch, now2()); shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
+      if (malo && malVisto.current !== yt.k) { malVisto.current = yt.k; setStatic(true); if (yt.id && ![2, 5].includes(d?.info)) marcarMalo(yt.id); const a = onAir(ch, now2()); shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
     };
     window.addEventListener('message', onMsg);
-    ytState.current = -1; ytLiveOn.current = false; ytTracks.current = [];
+    ytState.current = -1; ytLiveOn.current = !!yt.vivo; ytTracks.current = [];
     // arranque automático: si no empezó, se le vuelve a dar play (sin sonido, que los navegadores siempre permiten)
-    let tries = 0;
     const kick = setInterval(() => {
       const st = ytState.current; if (st === 1 || st === 3) { tries = 0; return; }
-      if (st === 0) { if (yt.live) { liveNo.current[ch.key] = Date.now(); toast('Terminó el directo', 'Tv'); if (yt.fb) { ytLiveOn.current = false; setProg((x) => x + 1); } else setYt({ list: yt.list, k: Date.now() }); } else if (yt.list) ytCmd('nextVideo'); return; } tries++;
-      // se probó el directo del canal y no está transmitiendo: sigue su programación
-      if (yt.live && yt.fb && tries >= 4) { liveNo.current[ch.key] = Date.now(); const q = onAir(ch, now2()); setYt({ id: q?.it.yt || yt.fb, start: Math.floor(q?.offset || 0), k: Date.now() }); return; }
+      if (st === 0) { if (yt.vivo) finVivo(); else if (yt.list) ytCmd('nextVideo'); return; } tries++;
       if (tries >= (sonando.current ? 6 : 2)) { ytCmd('mute'); setNeedTap(true); }
       ytCmd('playVideo');
-      if (tries >= 8) setYtWait(true);
+      if (tries >= 5) setYtWait(true);
     }, 1500);
     return () => { window.removeEventListener('message', onMsg); clearInterval(kick); };
   }, [yt]);
@@ -625,11 +721,11 @@ function TvSet({ channels }) {
           <div className="crt" ref={crtRef}>
             <div className="crt-body">
               <span className="crt-antenna l" /><span className="crt-antenna r" />
-              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (pf ? ' pf' + (osd || yt?.tw || ytWait ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '')} ref={screenRef}
+              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (pf ? ' pf' + (osd || yt?.tw || ytWait ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '') + (yt && !yt.tw && !needTap && !ytWait ? ' sono' : '')} ref={screenRef}
                 onTouchStart={(e) => { const t = e.touches[0]; toque.current = { x: t.clientX, y: t.clientY }; }}
-                onTouchEnd={(e) => { const a = toque.current, t = e.changedTouches[0]; toque.current = null; if (!pf || !a || dock || e.target.closest('.dock, .crt-fsbar')) return;
+                onTouchEnd={(e) => { const a = toque.current, t = e.changedTouches[0]; toque.current = null; if (!a || (pf && dock) || fs && !pf || e.target.closest('.dock, .can, .crt-fsbar')) return;
                   // deslizar el dedo a lo ancho de la imagen cambia de canal (parado, la imagen está girada)
-                  const parado = innerHeight > innerWidth, d = parado ? t.clientY - a.y : t.clientX - a.x, o = parado ? t.clientX - a.x : t.clientY - a.y;
+                  const parado = pf && innerHeight > innerWidth, d = parado ? t.clientY - a.y : t.clientX - a.x, o = parado ? t.clientX - a.x : t.clientY - a.y;
                   if (Math.abs(d) > 60 && Math.abs(d) > Math.abs(o) * 1.5) { tune(ci + (d < 0 ? 1 : -1)); showOsd(); } }}
                 onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}
                 onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
@@ -645,7 +741,12 @@ function TvSet({ channels }) {
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
                 {IOS && yt?.tw && !muted && <div key={'i' + yt.k} className="crt-ythint ios"><Ico name="Play" size={16} /> Tocá ▶ en el video para verlo con sonido</div>}
                 {needTap && !ytWait && !(IOS && yt?.tw) && <button className={'crt-tap' + (yt ? ' top' : '')} onClick={(e) => { e.stopPropagation(); unmute(); }}><Ico name="Volume2" size={18} /> Toca para activar el sonido</button>}
-                {dock && fs && <Dock channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
+                {((cel || pf) && !(pf && dock)) && <>
+                  <button className={'crt-lado l' + (osd || yt?.tw || ytWait ? ' ve' : '')} onClick={(e) => { e.stopPropagation(); tune(ci - 1); showOsd(); }} aria-label="Canal anterior"><Ico name="ChevronLeft" size={30} /></button>
+                  <button className={'crt-lado r' + (osd || yt?.tw || ytWait ? ' ve' : '')} onClick={(e) => { e.stopPropagation(); tune(ci + 1); showOsd(); }} aria-label="Canal siguiente"><Ico name="ChevronRight" size={30} /></button>
+                </>}
+                {dock && pf && <Canalera channels={channels} ci={ci} cat={typeof dock === 'string' ? dock : null} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
+                {dock && fs && !pf && <Dock channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => { tune(i); setDock(false); }} onClose={() => setDock(false)} />}
                 {fs && <div className="crt-fsbar" onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => tune(ci - 1)} aria-label="Canal anterior"><Ico name="ChevronDown" size={20} /></button>
                   <span>CH {pad(ch.n)} · {ch.name}</span>
@@ -669,7 +770,7 @@ function TvSet({ channels }) {
           </div>
           <div className="ptv-quick" role="group" aria-label="Cambiar de canal">
             <button className="rk" onClick={() => tune(ci - 1)} aria-label="Canal anterior"><Ico name="ChevronLeft" size={22} /></button>
-            <span className="ptv-qch"><b>{pad(ch.n)}</b><small>{ch.name}</small></span>
+            <span className="ptv-qch" onClick={() => cel && abrirCanalera()}><b>{pad(ch.n)}</b><small>{ch.name}</small></span>
             <button className="rk" onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronRight" size={22} /></button>
             <button className={'rk' + (ccOn ? ' on' : '')} onClick={toggleCc} aria-label="Subtítulos en español"><b>CC</b></button>
             <button className={'rk red' + (muted ? ' on' : '')} onClick={() => (muted ? unmute() : setMuted(true))} aria-label={muted ? 'Activar sonido' : 'Silenciar'}><Ico name={muted ? 'VolumeX' : 'Volume2'} size={18} /></button>
@@ -679,7 +780,8 @@ function TvSet({ channels }) {
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>
           </div>
           {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}
-          {dock && !fs && <Dock inline channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => tune(i)} onClose={() => setDock(false)} />}
+          {dock && !fs && cel && createPortal(<Canalera key={String(dock)} channels={channels} ci={ci} cat={typeof dock === 'string' ? dock : null} onPick={(i) => tune(i)} onClose={() => setDock(false)} />, document.body)}
+          {dock && !fs && !cel && <Dock inline channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => tune(i)} onClose={() => setDock(false)} />}
           <div className="ptv-console" aria-hidden="true"><span className="vcr"><i>{hm(new Date(now))}</i></span><span className="ptv-tapes"><i /><i /><i /><i /></span></div>
         </section>
 
@@ -688,8 +790,8 @@ function TvSet({ channels }) {
             <div className="ptv-now">
               <small className="ptv-kicker">Ahora en el {pad(ch.n)} · {ch.name}</small>
               {descOf(ch) && <span className="ptv-desc">{descOf(ch)}</span>}
-              <b>{air.it.title}</b>
-              {air.it.live ? <span className="muted">{air.it.feed ? 'Lo último del canal, siempre actualizado' : '● En vivo · señal oficial y gratuita del canal'}</span> : <>
+              <b>{yt?.vivo && ch.vivo ? ch.vivo.title : air.it.title}</b>
+              {yt?.vivo ? <span className="muted" style={{ color: '#ff8080' }}>● En directo por YouTube</span> : air.it.live ? <span className="muted">{air.it.feed ? 'Lo último del canal, siempre actualizado' : '● En vivo · señal oficial y gratuita del canal'}</span> : <>
               <span className="muted">{air.it.year ? `${air.it.year} · ` : ''}{hm(air.startedAt)} – {hm(air.endsAt)}</span>
               <div className="ptv-bar"><i style={{ width: `${pct}%` }} /></div>
               <span className="faint">Luego, a las {hm(air.nextAt)}: {air.next.title}</span></>}
@@ -727,7 +829,7 @@ function TvSet({ channels }) {
       </div>
 
       <section className="ptv-guide" aria-label="Guía de canales">
-        <Epg channels={channels} ci={ci} now={now} onPick={(k) => { tune(k); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+        {cel ? <GuiaCel channels={channels} onCat={abrirCanalera} /> : <Epg channels={channels} ci={ci} now={now} onPick={(k) => { tune(k); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </section>
     </div>
   );
