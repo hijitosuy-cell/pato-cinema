@@ -2483,7 +2483,7 @@ html.can-on, html.can-on body { overflow: hidden; } html.can-on .tabbar, html.ca
 
 /* logo de Pato TV en la esquina de la pantalla (mosca), como en los canales de verdad */
 .crt-screen { container-type: inline-size; }
-.mosca { position: absolute; z-index: 20; right: 3.5%; bottom: 5%; width: clamp(108px, 17cqw, 280px); display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; opacity: .92; filter: drop-shadow(0 2px 5px rgba(0,0,0,.6)); animation: mo-entra .6s cubic-bezier(.2,1.4,.4,1); }
+.mosca { position: absolute; z-index: 20; right: 2.5%; bottom: 4.5%; width: clamp(116px, 19cqw, 310px); display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; opacity: .92; filter: drop-shadow(0 2px 5px rgba(0,0,0,.6)); animation: mo-entra .6s cubic-bezier(.2,1.4,.4,1); }
 .mosca canvas { width: 100%; height: auto; display: block; }
 .mosca-vivo { display: flex; align-items: center; gap: .4em; margin: 0 6% 0 0; font: 800 clamp(8px, 1.2cqw, 16px)/1 system-ui, sans-serif; letter-spacing: .1em; color: #fff; padding: .35em .6em; border-radius: .3em; background: rgba(210,16,31,.92); }
 .mosca-vivo i { width: .6em; height: .6em; border-radius: 50%; background: #fff; animation: mo-late 1.4s ease-in-out infinite; }

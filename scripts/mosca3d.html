@@ -1,103 +1,110 @@
 <!doctype html>
 <meta charset="utf8"><body style="background:#345;margin:0;color:#fff">
-<!-- Genera public/mascot/mosca3d.webp: el logo de Pato TV en 3D, cuadro por cuadro. Se abre con el servidor de desarrollo. -->
+<!-- Genera public/mascot/mosca3d.webp: el pato dentro de una tele 3D que se transforma en «PATO TV», cuadro por cuadro. Se abre con el servidor de desarrollo. -->
 <script type="module">
 import * as THREE from 'three';
-import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
+import { Font } from 'three/examples/jsm/loaders/FontLoader.js';
+import { TTFLoader } from 'three/examples/jsm/loaders/TTFLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import fuente from 'three/examples/fonts/helvetiker_bold.typeface.json';
 
-const W = 420, H = 180, N = 72, COL = 8, SS = 2;
+const W = 400, H = 210, N = 96, COL = 8, SS = 2;
 const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 r.setSize(W * SS, H * SS, false); r.setPixelRatio(1); r.setClearColor(0, 0);
-r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-const sc = new THREE.Scene(); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .03).texture; sc.environmentIntensity = .75;
-const cam = new THREE.PerspectiveCamera(20, W / H, .1, 100); cam.position.set(0, .7, 12.6); cam.lookAt(0, -.02, 0);
-const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.position.set(-4, 6, 7); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 4, bottom: -4 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; sc.add(sol);
-const azul = new THREE.PointLight(0x6aa8ff, 30, 20); azul.position.set(6, 1, 3); sc.add(azul);
-const brillo = new THREE.PointLight(0xfff1c0, 0, 9); sc.add(brillo);
-
+r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const sc = new THREE.Scene(); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .03).texture; sc.environmentIntensity = .7;
+const cam = new THREE.PerspectiveCamera(20, W / H, .1, 100); cam.position.set(-.02, .55, 12.7); cam.lookAt(0, .02, 0);
+const sol = new THREE.DirectionalLight(0xffffff, 2); sol.position.set(-4, 6, 8); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 4, bottom: -4 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; sc.add(sol);
+const canto = new THREE.PointLight(0xff9ad5, 26, 20); canto.position.set(5.5, 1.5, 2.5); sc.add(canto);
+const brillo = new THREE.PointLight(0xfff6d8, 0, 9); sc.add(brillo);
 const M = (o) => new THREE.MeshPhysicalMaterial(o);
-const blanco = M({ color: 0xffffff, roughness: .22, metalness: .05, clearcoat: 1, clearcoatRoughness: .12 });
-const oro = M({ color: 0xffd452, roughness: .2, metalness: .85, envMapIntensity: 1.7, emissive: 0x6b3d00, emissiveIntensity: .35 });
-const oroV = M({ color: 0xffb417, roughness: .35, metalness: .25, clearcoat: 1, emissive: 0xff8a00, emissiveIntensity: .16 });
-const rojo = M({ color: 0xe0101f, roughness: .18, metalness: .1, clearcoat: 1, clearcoatRoughness: .08 });
-const pluma = M({ color: 0xffffff, roughness: .55, sheen: 1, sheenColor: 0xbfd4ff, sheenRoughness: .5 });
-const pico = M({ color: 0xff9d12, roughness: .3, clearcoat: .8, clearcoatRoughness: .25 });
-const picoB = M({ color: 0xf0700a, roughness: .35, clearcoat: .6 });
-const boca = M({ color: 0xb3121c, roughness: .5 });
-const negro = M({ color: 0x0b0912, roughness: .1, metalness: .3, clearcoat: 1, clearcoatRoughness: .03 });
-const lente = M({ color: 0x1a1140, roughness: .03, metalness: .9, clearcoat: 1 });
+const violeta = M({ color: 0x6421e8, roughness: .2, metalness: .1, clearcoat: 1, clearcoatRoughness: .08 });
+const violetaO = M({ color: 0x3a0f9c, roughness: .3, metalness: .1, clearcoat: 1, clearcoatRoughness: .15 });
+const blanco = M({ color: 0xffffff, roughness: .25, clearcoat: 1, clearcoatRoughness: .12 });
+const oro = M({ color: 0xffc93d, roughness: .2, metalness: .75, envMapIntensity: 1.7, emissive: 0x7a4600, emissiveIntensity: .35 });
 const add = (g, geo, m, p = [0, 0, 0], s = [1, 1, 1], rot = [0, 0, 0]) => { const x = new THREE.Mesh(geo, m); x.position.set(...p); x.scale.set(...s); x.rotation.set(...rot); x.castShadow = x.receiveShadow = true; g.add(x); return x; };
-const ESF = new THREE.SphereGeometry(1, 64, 48);
+const ESF = new THREE.SphereGeometry(1, 48, 32);
+const lienzo = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d'), w, h); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const redondo = (w, h, rad) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + rad, y); s.lineTo(x + w - rad, y); s.quadraticCurveTo(x + w, y, x + w, y + rad); s.lineTo(x + w, y + h - rad); s.quadraticCurveTo(x + w, y + h, x + w - rad, y + h); s.lineTo(x + rad, y + h); s.quadraticCurveTo(x, y + h, x, y + h - rad); s.lineTo(x, y + rad); s.quadraticCurveTo(x, y, x + rad, y); const g = new THREE.ShapeGeometry(s, 16), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) - x) / w, (p.getY(i) - y) / h); return g; };
 
-const logo = new THREE.Group(); sc.add(logo);
-// medalla
-const med = new THREE.Group(); med.position.set(-2.95, 0, 0); logo.add(med);
-const moneda = new THREE.Group(); med.add(moneda);
-add(moneda, new THREE.CylinderGeometry(1.3, 1.3, .3, 96), oroV, [0, 0, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
-add(moneda, new THREE.TorusGeometry(1.3, .15, 32, 96), oro);
-// rayos de sol en relieve
-for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; add(moneda, new RoundedBoxGeometry(.1, .62, .08, 3, .03), oro, [Math.cos(a) * .82, Math.sin(a) * .82, .15], [1, 1, 1], [0, 0, a - Math.PI / 2]); }
-// pato
-const pato = new THREE.Group(); pato.position.set(0, -.1, .55); pato.rotation.set(.04, .5, 0); med.add(pato);
-add(pato, ESF, pluma, [0, .14, 0], [.98, .98, .9]);
-add(pato, ESF, pluma, [0, -.36, .1], [.86, .6, .78]);
-add(pato, ESF, pluma, [0, -.72, -.1], [.78, .5, .5]);
-for (const [x, y, z, rz, l] of [[-.24, 1.12, 0, .6, .42], [0, 1.24, .04, .05, .46], [.24, 1.12, 0, -.55, .4], [-.36, .9, -.04, .95, .28]]) add(pato, ESF, pluma, [x, y, z], [.16, l, .16], [.1, 0, rz]);
-const picoG = new THREE.Group(); picoG.position.set(0, -.2, .66); pato.add(picoG);
-add(picoG, ESF, pico, [0, .08, .26], [.84, .2, .8], [-.12, 0, 0]);
-add(picoG, ESF, pico, [0, .18, .06], [.42, .2, .4]);
-for (const s of [-1, 1]) { add(picoG, ESF, pico, [s * .6, .1, .06], [.22, .13, .22], [0, 0, s * .5]); add(picoG, ESF, negro, [s * .13, .26, .62], [.035, .02, .05]); }
-add(picoG, ESF, boca, [0, -.1, .06], [.52, .16, .4]);
-const mand = new THREE.Group(); mand.position.set(0, -.08, -.1); picoG.add(mand);
-add(mand, ESF, boca, [0, -.06, .26], [.5, .06, .44]); add(mand, ESF, picoB, [0, -.13, .3], [.58, .13, .58]); add(mand, ESF, M({ color: 0xff6b7d, roughness: .4 }), [0, -.03, .34], [.28, .06, .3]);
-// anteojos
-const ant = new THREE.Group(); ant.position.set(0, .36, .84); ant.rotation.x = -.06; pato.add(ant);
-for (const s of [-1, 1]) {
-  add(ant, new RoundedBoxGeometry(.84, .58, .18, 6, .16), negro, [s * .47, 0, 0], [1, 1, 1], [0, s * .22, s * .06]);
-  add(ant, new RoundedBoxGeometry(.68, .43, .1, 6, .11), lente, [s * .475, 0, .07], [1, 1, 1], [0, s * .22, s * .06]);
-  add(ant, new RoundedBoxGeometry(.07, .3, .02, 3, .01), M({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .5, transparent: true, opacity: .75 }), [s * .475 - .16, .01, .125], [1, 1, 1], [0, s * .22, -.45]);
-  add(ant, new RoundedBoxGeometry(.1, .1, .9, 4, .04), negro, [s * .9, .12, -.46], [1, 1, 1], [0, s * .06, 0]);
-}
-add(ant, new RoundedBoxGeometry(.26, .12, .12, 4, .04), negro, [0, .1, .03]);
+const logo = new THREE.Group(); logo.position.y = -.28; sc.add(logo);
+// ---- la tele
+const tele = new THREE.Group(); logo.add(tele);
+const PW = 2.42, PH = 1.82;
+add(tele, new RoundedBoxGeometry(3, 2.4, 1, 10, .38), violeta);
+add(tele, new RoundedBoxGeometry(2.4, 1.8, .9, 8, .34), violetaO, [0, 0, -.35]);
+{ const f = redondo(PW + .16, PH + .16, .46); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f.parameters.shapes, { depth: .06, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 5, curveSegments: 20 }), oro); m.position.z = .47; m.receiveShadow = true; tele.add(m); }
+const pant = (t, e) => { const m = new THREE.Mesh(redondo(PW, PH, .38), M({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: e, roughness: .25, clearcoat: 1, clearcoatRoughness: .1 })); m.position.z = .595; m.receiveShadow = true; tele.add(m); return m; };
+const sSol = pant(lienzo(512, 384, (c, w, h) => { const g = c.createRadialGradient(w / 2, h * .6, 20, w / 2, h * .6, w * .62); g.addColorStop(0, '#fff3a0'); g.addColorStop(.5, '#ffc62b'); g.addColorStop(1, '#ff8a12'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.28)'; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; c.beginPath(); c.moveTo(w / 2, h * .6); c.arc(w / 2, h * .6, w, a, a + .22); c.fill(); } }), .28);
+const sRoja = pant(lienzo(512, 384, (c, w, h) => { const g = c.createLinearGradient(0, 0, w * .3, h); g.addColorStop(0, '#ff3b4e'); g.addColorStop(1, '#c4001c'); c.fillStyle = g; c.fillRect(0, 0, w, h); }), .25);
+const ruidos = [0, 1, 2].map(() => pant(lienzo(64, 48, (c, w, h) => { const d = c.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v * .9; d.data[i + 1] = v * .93; d.data[i + 2] = v; d.data[i + 3] = 255; } c.putImageData(d, 0, 0); }), .5));
+const antenas = [];
+for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * .2, 1.12, -.1); tele.add(a); add(a, new THREE.CylinderGeometry(.045, .06, .95, 16), oro, [0, .47, 0]); add(a, ESF, oro, [0, .97, 0], [.14, .14, .14]); a.rotation.z = -s * .72; antenas.push(a); }
+add(tele, ESF, violetaO, [0, 1.14, -.1], [.42, .18, .3]);
+for (const s of [-1, 1]) add(tele, new THREE.CylinderGeometry(.13, .09, .26, 24), oro, [s * .85, -1.26, .05], [1, 1, 1], [0, 0, s * .25]);
 
-// letras
-const font = new FontLoader().parse(fuente); const letras = [];
-let x = -1.42;
-for (const c of 'PATO') {
-  const g = new TextGeometry(c, { font, size: 1.22, depth: .34, curveSegments: 20, bevelEnabled: true, bevelThickness: .09, bevelSize: .085, bevelSegments: 8 });
-  g.computeBoundingBox(); const b = g.boundingBox, an = b.max.x - b.min.x, al = b.max.y - b.min.y; g.translate(-(b.min.x + an / 2), -(b.min.y + al / 2), -.17);
-  g.scale(.8, 1.32, 1); g.applyMatrix4(new THREE.Matrix4().makeShear(.14, 0, 0, 0, 0, 0));
-  const pa = new THREE.Group(); pa.position.set(x + an * .4, 0, .1); logo.add(pa);
-  const m = new THREE.Mesh(g, [blanco, oro]); m.castShadow = m.receiveShadow = true; pa.add(m);
-  letras.push(pa); x += an * .8 + (c === 'P' || c === 'A' ? -.02 : .1);
-}
-// bloque TV
-const tv = new THREE.Group(); tv.position.set(x + .86, 0, .1); logo.add(tv);
-const caja = new RoundedBoxGeometry(1.62, 1.56, .46, 8, .2); caja.applyMatrix4(new THREE.Matrix4().makeShear(.14, 0, 0, 0, 0, 0));
-const borde = new RoundedBoxGeometry(1.76, 1.7, .34, 8, .2); borde.applyMatrix4(new THREE.Matrix4().makeShear(.14, 0, 0, 0, 0, 0));
-add(tv, borde, oro); add(tv, caja, rojo);
-for (const s of [1, -1]) { const g = new TextGeometry('TV', { font, size: .74, depth: .1, curveSegments: 16, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelSegments: 5 }); g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.max.x + b.min.x) / 2, -(b.max.y + b.min.y) / 2, 0); g.scale(.95, 1.25, 1); g.applyMatrix4(new THREE.Matrix4().makeShear(.14 * s, 0, 0, 0, 0, 0)); const m = new THREE.Mesh(g, blanco); m.castShadow = true; m.position.z = .24 * s; m.rotation.y = s < 0 ? Math.PI : 0; tv.add(m); }
-// centrar
-{ const b = new THREE.Box3().setFromObject(logo); logo.position.x = -(b.min.x + b.max.x) / 2; const f = 9.1 / (b.max.x - b.min.x); logo.scale.setScalar(Math.min(f, 1.2)); logo.position.x *= logo.scale.x; logo.position.x += .2; window.ancho = b.max.x - b.min.x; }
+// ---- el pato (la ilustración de la app), inflado en 3D
+const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/mascot/pato-taquillero.png'; });
+const CW = 400, CH = 466, K = 2;
+const base = document.createElement('canvas'); base.width = CW * K; base.height = CH * K; const bx = base.getContext('2d', { willReadFrequently: true });
+bx.translate(CW * K, 0); bx.scale(-1, 1); bx.imageSmoothingQuality = 'high'; bx.drawImage(img, 60, 0, CW, CH, 0, 0, CW * K, CH * K); bx.setTransform(1, 0, 0, 1, 0, 0);
+{ const d = bx.getImageData(0, 0, CW * K, CH * K), a = d.data; for (let y = 0; y < CH * K; y++) for (let x = 0; x < CW * K; x++) { const i = (y * CW * K + x) * 4, ox = CW - x / K, oy = y / K; const fuera = ox > 366 && oy > 292 || oy > 400 && (ox < 92 + (466 - oy) * .0 || ox > 366); a[i + 3] = fuera ? 0 : a[i + 3] > 215 ? 255 : 0; } bx.putImageData(d, 0, 0); }
+const masc = document.createElement('canvas'); masc.width = CW; masc.height = CH + 120; const mx = masc.getContext('2d', { willReadFrequently: true });
+const sombra = document.createElement('canvas'); sombra.width = CW; sombra.height = CH; { const c = sombra.getContext('2d'); c.drawImage(base, 0, 0, CW, CH); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, CW, CH); }
+const altura = (px) => { mx.clearRect(0, 0, CW, CH + 120); mx.fillStyle = '#000'; mx.fillRect(0, 0, CW, CH + 120); mx.filter = `blur(${px}px)`; mx.drawImage(sombra, 0, 0); mx.drawImage(sombra, 0, CH - 30, CW, 30, 0, CH - 2, CW, 120); mx.filter = 'none'; return mx.getImageData(0, 0, CW, CH + 120).data; };
+const h1 = altura(9), h2 = altura(30);
+const alto = (u, v) => { const x = Math.min(CW - 1, Math.round(u * CW)), y = Math.min(CH - 1, Math.round((1 - v) * CH)), i = (y * CW + x) * 4; const f = (q) => Math.sqrt(Math.max(0, (q / 255 - .5) * 2)); return f(h1[i]) * .13 + f(h2[i]) * .3; };
+const tPato = new THREE.CanvasTexture(base); tPato.colorSpace = THREE.SRGBColorSpace; tPato.anisotropy = 8;
+const pato = new THREE.Group(); pato.position.set(0, -PH / 2 + .03, .62); tele.add(pato);
+const PA = 2.12, PALTO = PA * CH / CW;
+const gp = new THREE.PlaneGeometry(PA, PALTO, 150, 175); gp.translate(0, PALTO / 2, 0);
+{ const p = gp.attributes.position, u = gp.attributes.uv; for (let i = 0; i < p.count; i++) p.setZ(i, alto(u.getX(i), u.getY(i)) + .16); gp.computeVertexNormals(); }
+const mPato = M({ map: tPato, alphaTest: .5, roughness: .42, clearcoat: .55, clearcoatRoughness: .25, envMapIntensity: .55, emissive: 0xffffff, emissiveMap: tPato, emissiveIntensity: .16 });
+const cara = new THREE.Mesh(gp, mPato); cara.castShadow = true; pato.add(cara);
+const plana = new THREE.PlaneGeometry(PA, PALTO); plana.translate(0, PALTO / 2, 0); const borde = new THREE.MeshStandardMaterial({ map: tPato, color: 0x1b0a3c, alphaTest: .5, side: THREE.DoubleSide, roughness: .5 });
+for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(plana, borde); m.position.z = i * .014; pato.add(m); }
 
-const cl = (v) => Math.min(1, Math.max(0, v)), tr = (p, a, b) => cl((p - a) / (b - a)), suave = (t) => t * t * (3 - 2 * t), rebote = (t) => Math.sin(t * Math.PI), atras = (t) => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
-function pose(p) {
-  logo.rotation.set(0, Math.sin(p * Math.PI * 2) * .2, 0);
-  const a = tr(p, .05, .45), ap = tr(p, 0, .07) * (1 - tr(p, .07, .14)), ll = tr(p, .42, .48) * (1 - tr(p, .48, .58));
-  med.rotation.y = suave(a) * Math.PI * 2; med.position.y = rebote(a) * .32; const ap2 = ap * .12 + ll * .1; med.scale.set(1 + ap2, 1 - ap2, 1 + ap2);
-  const cua = Math.max(0, Math.sin(tr(p, .5, .85) * Math.PI * 6)) * (p > .5 && p < .85 ? 1 : 0); mand.rotation.x = .34 - cua * .3; pato.rotation.x = .04 - cua * .1; pato.rotation.z = Math.sin(tr(p, .5, .9) * Math.PI * 4) * .07;
-  letras.forEach((l, i) => { const t = tr(p, .16 + i * .07, .46 + i * .07); l.rotation.x = -suave(t) * Math.PI * 2; l.position.y = rebote(t) * .28; l.position.z = .1 + rebote(t) * .6; });
-  const t = tr(p, .46, .86); tv.rotation.y = atras(t) * Math.PI * 2 * (t > 0 ? 1 : 0); tv.position.z = .1 + rebote(t) * .5;
-  const b = tr(p, .55, 1); brillo.position.set(-5 + b * 10, .8, 2.2); brillo.intensity = rebote(b) * 45;
+// ---- letras
+const font = new Font(new TTFLoader().parse(await (await fetch('/scripts/anton.ttf')).arrayBuffer()));
+const letra = (t, alt, depth, bis) => { const g = new TextGeometry(t, { font, size: 1, depth: depth, curveSegments: 18, bevelEnabled: true, bevelThickness: bis, bevelSize: bis, bevelSegments: 7 }); g.computeBoundingBox(); const b = g.boundingBox, e = alt / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -depth / 2); g.scale(e, e, 1); g.computeBoundingBox(); return g; };
+const letras = []; let x = 0;
+for (const c of 'PATO') { const g = letra(c, 2.02, .42, .075); g.scale(1.06, 1, 1); g.computeBoundingBox(); const an = g.boundingBox.max.x - g.boundingBox.min.x; const pa = new THREE.Group(); const m = new THREE.Mesh(g, [blanco, violetaO]); m.castShadow = m.receiveShadow = true; pa.add(m); logo.add(pa); letras.push({ pa, x: x + an / 2 }); x += an + .03; }
+const ancho = x; const FX = 2.32, FE = .84; // la tele convertida en «TV»
+const x0 = FX - 1.5 * FE - .1 - ancho; letras.forEach((l) => { l.x += x0; });
+const gTv = letra('TV', 1.3, .16, .05); gTv.scale(1.12, 1, 1); const mTv = new THREE.Mesh(gTv, [blanco, M({ color: 0x8c0014, roughness: .3, clearcoat: 1 })]); mTv.castShadow = true; mTv.position.z = .7; tele.add(mTv);
+// estrellas
+const es = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, q = i % 2 ? .45 : 1; es[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } es.closePath();
+const gEs = new THREE.ExtrudeGeometry(es, { depth: .3, bevelEnabled: true, bevelSize: .12, bevelThickness: .12, bevelSegments: 3 });
+const estrellas = [...Array(14)].map((_, i) => { const m = new THREE.Mesh(gEs, oro); sc.add(m); const a = i / 14 * Math.PI * 2 + (i % 3) * .2; return { m, a, v: .8 + (i * 7 % 5) * .22, t: .06 + (i % 3) * .035 }; });
+window.datos = { ancho, x0 };
+
+const cl = (v) => Math.min(1, Math.max(0, v)), tr = (f, a, b) => cl((f - a) / (b - a)), suave = (t) => t * t * (3 - 2 * t), arco = (t) => Math.sin(t * Math.PI), atras = (t, c = 1.7) => 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2), mez = (a, b, t) => a + (b - a) * t;
+const HX = 1.95;
+function pose(f) {
+  // ida 0→46, brillo 46→58 (acá se queda quieto), vuelta 58→96
+  const ida = suave(tr(f, 11, 33)), vta = suave(tr(f, 67, 87)), k = ida - vta, hop = arco(tr(f, 11, 33)) + arco(tr(f, 67, 87));
+  const agache = arco(tr(f, 5, 12)) * .09 + arco(tr(f, 33, 39)) * .1 + arco(tr(f, 62, 68)) * .08 + arco(tr(f, 86, 92)) * .1;
+  const e = mez(1, FE, k); tele.scale.set(e * (1 + agache), e * (1 - agache), e * (1 + agache));
+  tele.position.set(mez(HX, FX, k), hop * .22 - agache * 1.2 * e + mez(0, .12, k), 0);
+  tele.rotation.set(0, -.2 + k * .06 + ida * Math.PI * 2 - vta * Math.PI * 2, Math.sin(tr(f, 33, 44) * Math.PI * 3) * .06 * (1 - tr(f, 33, 44)));
+  const tb = (a) => Math.sin(tr(f, a, a + 14) * Math.PI * 5) * (1 - tr(f, a, a + 14)) * .3; antenas.forEach((a, i) => { a.rotation.z = (i ? -.72 : .72) + (tb(33) + tb(86)) * (i ? 1 : -.8); });
+  // pantalla: sol → nieve → roja con TV → nieve → sol
+  const roja = f >= 24 && f < 77, nieve = f >= 9 && f < 24 || f >= 30 && f < 33 || f >= 68 && f < 85; sSol.visible = !roja && !nieve; sRoja.visible = roja && !nieve; ruidos.forEach((q, i) => { q.visible = nieve && Math.floor(f) % 3 === i; });
+  const t1 = tr(f, 31, 41), t2 = tr(f, 64, 69); const eT = (f < 31 ? 0 : atras(t1, 2.4)) * (1 - suave(t2)); mTv.visible = eT > .01; mTv.scale.setScalar(Math.max(.01, eT));
+  // pato: se agacha, toma envión y se mete; al volver salta de la pantalla
+  const ent = tr(f, 3, 11), sal = tr(f, 85, 95); const eP = f < 50 ? (1 - Math.pow(ent, 2) * 1) + arco(tr(f, 1, 6)) * .06 : (f < 85 ? 0 : atras(sal, 2)); pato.visible = eP > .02; pato.scale.set(Math.max(.01, eP), Math.max(.01, eP), Math.max(.01, eP)); pato.rotation.z = arco(tr(f, 1, 7)) * -.06 + Math.sin(sal * Math.PI * 2) * .07 * (1 - sal);
+  // letras: salen disparadas de la pantalla, dan la vuelta y frenan en su lugar
+  letras.forEach((l, i) => { const a = 23 + i * 3.2, t = tr(f, a, a + 15), b = 58 + (3 - i) * 2.2, q = Math.pow(tr(f, b, b + 10), 2); const s = f < 58 ? (t > 0 ? atras(t, 1.5) : 0) : 1 - q; l.pa.visible = s > .02; const ox = FX, d = cl(Math.max(0, s)); const g = f < 58 ? t : 1 - q; l.pa.position.set(mez(ox, l.x, f < 58 ? atras(t, 1.1) : 1 - q), arco(g) * .5 + .02 + arco(tr(f, 44 + i * 2, 51 + i * 2)) * .14, arco(g) * 1.1); l.pa.scale.setScalar(Math.max(.01, mez(.1, 1, s))); l.pa.rotation.set(0, -.1 + (1 - suave(g)) * -Math.PI * 2, (1 - g) * .6); });
+  const te = tr(f, 33, 56), te2 = tr(f, 85, 96); estrellas.forEach((o) => { const t = te > 0 && te < 1 ? te : te2 > 0 && te2 < 1 ? te2 : 0; o.m.visible = t > 0; const d = (1 - Math.pow(1 - t, 2.2)) * o.v * 1.7; o.m.position.set((te2 > 0 ? HX : FX) + Math.cos(o.a) * (1 + d * .7), -.1 + Math.sin(o.a) * (.8 + d * .75) - t * t * .6, .9); o.m.scale.setScalar(o.t * (1 - t) * 1.3); o.m.rotation.set(t * 4, t * 6, o.a); });
+  const b = tr(f, 44, 58); brillo.position.set(-4.5 + b * 9, .6, 2.1); brillo.intensity = arco(b) * 38;
 }
+window.pose = pose; window.ver = (f) => { pose(f); r.render(sc, cam); };
 const hoja = document.createElement('canvas'); hoja.width = W * COL; hoja.height = H * Math.ceil(N / COL); const c = hoja.getContext('2d'); c.imageSmoothingQuality = 'high';
-for (let i = 0; i < N; i++) { pose(i / N); r.render(sc, cam); c.drawImage(r.domElement, (i % COL) * W, Math.floor(i / COL) * H, W, H); }
-pose(0); r.render(sc, cam); r.domElement.style.cssText = `width:${W * 1.8}px;display:block`; document.body.append(r.domElement);
-hoja.style.cssText = 'width:800px'; document.body.append(hoja);
-window.guardar = async (q = .86) => { const b = await new Promise((f) => hoja.toBlob(f, 'image/webp', q)); await fetch('http://localhost:5199/', { method: 'POST', mode: 'no-cors', body: b }); return b.size; };
+for (let i = 0; i < N; i++) { pose(i); r.render(sc, cam); c.drawImage(r.domElement, (i % COL) * W, Math.floor(i / COL) * H, W, H); }
+ver(+(new URLSearchParams(location.search).get('f') || 0)); document.body.append(r.domElement); r.domElement.style.cssText = `width:${W}px;display:inline-block`;
+{ const k = document.createElement('canvas'); k.width = W * SS; k.height = H * SS; ver(58); k.getContext('2d').drawImage(r.domElement, 0, 0); k.style.cssText = `width:${W}px`; document.body.append(k); ver(0); }
+hoja.style.cssText = 'width:800px;display:block'; document.body.append(hoja);
+window.guardar = async (q = .84) => { const b = await new Promise((f) => hoja.toBlob(f, 'image/webp', q)); await fetch('http://localhost:5199/', { method: 'POST', mode: 'no-cors', body: b }); return b.size; };
 window.listo = 1;
 </script>
