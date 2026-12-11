@@ -2370,3 +2370,18 @@ body:has(.nfx) .main { padding-left: calc(var(--rail) + 40px); padding-right: 40
 
 .crt-ythint.ios { pointer-events: none; white-space: nowrap; bottom: 5%; animation: iosHint 12s forwards; }
 @keyframes iosHint { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* iPhone: pantalla completa propia */
+html.pf-on, html.pf-on body { overflow: hidden !important; background: #000; }
+html.pf-on .tabbar, html.pf-on .ptv-top, html.pf-on .ptv-room { display: none !important; }
+html.pf-on .ptv-main { z-index: 9999; }
+html.pf-on :is(.ptv, .ptv-main, .ptv-set, .crt, .crt-body):not(#x) { transform: none !important; filter: none !important; animation: none !important; contain: none !important; will-change: auto !important; perspective: none !important; backdrop-filter: none !important; }
+html.pf-on :is(.ptv-set, .crt, .crt-body):not(#x) { position: static !important; z-index: auto !important; }
+.ptv .crt-screen.pf:not(#x) { position: fixed; z-index: 9999; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; background: #000; }
+@media (orientation: portrait) { .ptv .crt-screen.pf:not(#x) { width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: rotate(90deg) translateY(-100%) !important; } }
+.crt-screen.pf video { object-fit: contain; }
+.crt-screen.pf.is-yt:not(.ytwait):not(.is-tw) .crt-yt { pointer-events: none; }
+.crt-screen.pf .crt-fsbar { opacity: 0; pointer-events: none; bottom: 22px; z-index: 5; max-width: 92%; }
+.crt-screen.pf.barra .crt-fsbar { opacity: .95; pointer-events: auto; }
+.crt-screen.pf.is-tw .crt-fsbar { opacity: .6; bottom: auto; top: 10px; }
+.crt-screen.pf .crt-fsbar span { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

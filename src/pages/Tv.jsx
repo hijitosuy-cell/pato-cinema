@@ -342,7 +342,7 @@ function TvSet({ channels }) {
     return () => { clearTimeout(t); removeEventListener('resize', medir); };
   }, [remoteOpen]);
   const [dock, setDock] = useState(false);
-  const [fs, setFs] = useState(false);
+  const [fs, setFs] = useState(false); const [pf, setPf] = useState(false);
   const [digits, setDigits] = useState('');
   const [cc, setCc] = useState(() => { try { return localStorage.getItem('patotv:cc') !== '0'; } catch { return true; } });
   const [sub, setSub] = useState(null); // { url, label }
@@ -470,6 +470,8 @@ function TvSet({ channels }) {
     const kick = setInterval(() => {
       const st = ytState.current; if (st === 1 || st === 3) { tries = 0; return; }
       if (st === 0) { if (yt.live) { liveNo.current[ch.key] = Date.now(); toast('Terminó el directo', 'Tv'); if (yt.fb) { ytLiveOn.current = false; setProg((x) => x + 1); } else setYt({ list: yt.list, k: Date.now() }); } else if (yt.list) ytCmd('nextVideo'); return; } tries++;
+      // se probó el directo del canal y no está transmitiendo: sigue su programación
+      if (yt.live && yt.fb && tries >= 4) { liveNo.current[ch.key] = Date.now(); const q = onAir(ch, now2()); setYt({ id: q?.it.yt || yt.fb, start: Math.floor(q?.offset || 0), k: Date.now() }); return; }
       if (tries >= (sonando.current ? 6 : 2)) { ytCmd('mute'); setNeedTap(true); }
       ytCmd('playVideo');
       if (tries >= 8) setYtWait(true);
@@ -584,12 +586,16 @@ function TvSet({ channels }) {
   useEffect(() => { const f = () => { const e = document.fullscreenElement; setFs(!e ? false : e === crtRef.current ? 'tv' : 'screen'); }; document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
   // pantalla completa: solo la imagen, o la tele entera con su marco
   const full = async (mode = 'screen') => {
+    if (pf) { setPf(false); setFs(false); return; }
     if (document.fullscreenElement) { const was = fs; await document.exitFullscreen?.().catch(() => {}); if (was === mode || typeof mode !== 'string') return; }
     if (typeof mode !== 'string') mode = 'screen';
     const el = mode === 'tv' ? crtRef.current : screenRef.current;
     if (el?.requestFullscreen) { try { await el.requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(() => {}); return; } catch {} }
-    vref.current?.webkitEnterFullscreen?.(); // iPhone: pantalla completa nativa del vídeo
+    // iPhone: no tiene pantalla completa para esto, así que la tele ocupa toda la pantalla (acostada, si el teléfono está parado)
+    setPf(true); setFs('screen'); showOsd();
   };
+  const salirFull = () => { if (pf) { setPf(false); setFs(false); } else document.exitFullscreen?.(); };
+  useEffect(() => { document.documentElement.classList.toggle('pf-on', pf); return () => document.documentElement.classList.remove('pf-on'); }, [pf]);
   const mutedRef = useRef(muted); mutedRef.current = muted; const unmuteRef = useRef(); const needTapRef = useRef(false); needTapRef.current = needTap;
   useEffect(() => { const f = () => { window.__ptvGesture = true; if (needTapRef.current) unmuteRef.current?.(); }; addEventListener('pointerdown', f, true); addEventListener('keydown', f, true);
     // en iPhone el permiso de sonido se gana al soltar el dedo: se le da al reproductor de video y al de YouTube en ese momento
@@ -619,7 +625,7 @@ function TvSet({ channels }) {
           <div className="crt" ref={crtRef}>
             <div className="crt-body">
               <span className="crt-antenna l" /><span className="crt-antenna r" />
-              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '')} ref={screenRef} onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}
+              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (pf ? ' pf' + (osd || (yt?.tw) ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '')} ref={screenRef} onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}
                 onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
                 onTouchEnd={(e) => { const s0 = swipe.current; if (!s0) return; const t = e.changedTouches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; swipe.current = null; if (Math.max(Math.abs(dx), Math.abs(dy)) > 50) tune(ci + ((Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0) ? 1 : -1)); }}>
                 {yt?.tw && <iframe key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}
@@ -640,9 +646,9 @@ function TvSet({ channels }) {
                   <button onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronUp" size={20} /></button>
                   <button onClick={() => setDock(true)} aria-label="Ver los canales" title="Canales"><Ico name="Rows3" size={19} /></button>
                   <button onClick={toggleCc} aria-label="Subtítulos" className={ccOn ? 'on' : ''}><Ico name="Subtitles" size={19} /></button>
-                  <button onClick={() => full(fs === 'tv' ? 'screen' : 'tv')} aria-label={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'} title={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'}><Ico name={fs === 'tv' ? 'Maximize' : 'Tv'} size={19} /></button>
-                  <button onClick={nextLook} aria-label="Cambiar el estilo de la tele" title="Estilo de la tele"><Ico name="Palette" size={19} /></button>
-                  <button onClick={() => document.exitFullscreen?.()} aria-label="Salir de pantalla completa"><Ico name="Minimize" size={20} /></button>
+                  {!pf && <button onClick={() => full(fs === 'tv' ? 'screen' : 'tv')} aria-label={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'} title={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'}><Ico name={fs === 'tv' ? 'Maximize' : 'Tv'} size={19} /></button>}
+                  {!pf && <button onClick={nextLook} aria-label="Cambiar el estilo de la tele" title="Estilo de la tele"><Ico name="Palette" size={19} /></button>}
+                  <button onClick={salirFull} aria-label="Salir de pantalla completa"><Ico name="Minimize" size={20} /></button>
                 </div>}
               </div>
               <div className="crt-panel">
