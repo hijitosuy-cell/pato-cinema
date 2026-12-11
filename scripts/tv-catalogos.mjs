@@ -27,7 +27,7 @@ async function cat(h, qs = []) { const f = cf(h); let d = fs.existsSync(f) ? JSO
     d = { h, id, name, ok: yes >= no && items.length > 0, items, q: {} }; fs.writeFileSync(f, JSON.stringify(d)); console.log(`${d.ok ? '✓' : '✗'} ${h} (${name}): ${items.length} videos, ${(items.reduce((a, b) => a + b[2], 0) / 3600).toFixed(0)} h`); }
   if (d.ok) for (const q of qs) if (!d.q[q]) { d.q[q] = videos(await page(`${B}/search?query=${encodeURIComponent(q)}`)); fs.writeFileSync(f, JSON.stringify(d)); console.log(`   ${h} «${q}»: ${d.q[q].length}`); } }
 try {
-  for (const [, , , ss, o = {}] of DEF) for (const s of ss) for (const h of await handles(s)) await cat(h, o.q);
+  for (const [, , , ss, o = {}] of DEF) for (const s of ss) for (const h of await handles(s)) await cat(h, [...(o.q || []), ...(o.qx?.[h] || [])]);
   console.log('== fiestas'); for (const [, , , ss, qs] of FIESTAS) for (const s of ss) for (const h of await handles(s)) await cat(h, qs);
   console.log('== mezclados'); for (const [k] of DEEP) for (const h of await handles('cr:' + k)) await cat(h);
   console.log('FIN');
