@@ -6,7 +6,7 @@ const D = 'scripts/canales', IDX = D + '/cat/index.json', ix = fs.existsSync(IDX
 const save = () => fs.writeFileSync(IDX, JSON.stringify(ix)); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const secs = (t) => t.split(':').reduce((a, x) => a * 60 + +x, 0), nrm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 class Stop extends Error {}
-async function page(u) { await sleep(4200); const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(25000) }).catch(() => null); if (r && (r.status === 429 || /google\.com\/sorry/.test(r.url))) throw new Stop('YouTube pidió frenar'); return r?.ok ? r.text() : ''; }
+async function page(u) { await sleep(4200); const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(25000) }).catch(() => null); if (r && (r.status === 429 || /google\.com\/sorry/.test(r.url))) throw new Stop('YouTube pidió frenar'); return r?.ok ? r.text().catch(() => '') : ''; }
 const data = (h) => { const m = h.match(/var ytInitialData = (\{.*?\});<\/script>/s); try { return m ? JSON.parse(m[1]) : {}; } catch { return {}; } };
 function videos(h) { const out = [], seen = new Set(); const add = (id, t, len, js) => { if (id && len && !seen.has(id) && !/solo para miembros|members only|"miembros"/i.test(js)) { seen.add(id); out.push([id, t, secs(len)]); } };
   JSON.stringify(data(h), (k, v) => { if ((k === 'videoRenderer' || k === 'gridVideoRenderer' || k === 'playlistVideoRenderer') && v?.videoId) add(v.videoId, v.title?.runs?.map((r) => r.text).join('') || v.title?.simpleText || '', v.lengthText?.simpleText, JSON.stringify(v.badges || '')); if (k === 'lockupViewModel' && v?.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') { const js = JSON.stringify(v); add(v.contentId, v.metadata?.lockupMetadataViewModel?.title?.content || '', (js.match(/"text":"(\d{1,2}(?::\d{2}){1,2})"/) || [])[1], js); } return v; }); return out; }
@@ -27,8 +27,8 @@ async function cat(h, qs = []) { const f = cf(h); let d = fs.existsSync(f) ? JSO
     d = { h, id, name, ok: yes >= no && items.length > 0, items, q: {} }; fs.writeFileSync(f, JSON.stringify(d)); console.log(`${d.ok ? '✓' : '✗'} ${h} (${name}): ${items.length} videos, ${(items.reduce((a, b) => a + b[2], 0) / 3600).toFixed(0)} h`); }
   if (d.ok) for (const q of qs) if (!d.q[q]) { d.q[q] = videos(await page(`${B}/search?query=${encodeURIComponent(q)}`)); fs.writeFileSync(f, JSON.stringify(d)); console.log(`   ${h} «${q}»: ${d.q[q].length}`); } }
 try {
-  for (const [, , , ss, o = {}] of DEF) for (const s of ss) for (const h of await handles(s)) await cat(h, [...(o.q || []), ...(o.qx?.[h] || [])]);
   console.log('== fiestas'); for (const [, , , ss, qs] of FIESTAS) for (const s of ss) for (const h of await handles(s)) await cat(h, qs);
+  for (const [, , , ss, o = {}] of DEF) for (const s of ss) for (const h of await handles(s)) await cat(h, [...(o.q || []), ...(o.qx?.[h] || [])]);
   console.log('== mezclados'); for (const [k] of DEEP) for (const h of await handles('cr:' + k)) await cat(h);
   console.log('FIN');
 } catch (e) { console.log('PARÉ:', e.message); }

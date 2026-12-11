@@ -2362,3 +2362,11 @@ body:has(.nfx) .main { padding-left: calc(var(--rail) + 40px); padding-right: 40
 .epg-logo:has(.pt.logo) .epg-logo-t { left: calc(40% + 8px); right: 6px; top: 0; bottom: 0; margin: auto 0; height: fit-content; -webkit-line-clamp: 3; }
 .epg-logo:has(.pt.av) .epg-logo-t { left: 70px; }
 .epg-logo:has(.pt.logo) .epg-vivo { display: none; }
+
+/* directo sin sonido: un toque en cualquier parte de la pantalla lo prende */
+.crt-screen.is-tw.mudo { cursor: pointer; }
+.crt-screen.is-tw.mudo .crt-yt { pointer-events: none !important; }
+.crt-screen.is-tw.mudo .crt-tap { top: 50%; transform: translate(-50%, -50%); padding: 14px 22px; font-size: 16px; box-shadow: 0 6px 30px rgba(0,0,0,.6); }
+
+.crt-ythint.ios { pointer-events: none; white-space: nowrap; bottom: 5%; animation: iosHint 12s forwards; }
+@keyframes iosHint { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
