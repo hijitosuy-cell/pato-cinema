@@ -11,6 +11,8 @@ import { startCloud } from './lib/cloud.js';
 import { startFit } from './lib/fit.js';
 import { startArrows } from './lib/arrows.js';
 import { loadSagas } from './data/rooms.js';
+// al abrir la app, lo primero es Pato TV
+if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/tv');
 startCloud();
 
 createRoot(document.getElementById('root')).render(<App />);

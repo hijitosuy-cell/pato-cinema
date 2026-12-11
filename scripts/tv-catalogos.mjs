@@ -28,7 +28,7 @@ async function cat(h, qs = []) { const f = cf(h); let d = fs.existsSync(f) ? JSO
   if (d.ok) for (const q of qs) if (!d.q[q]) { d.q[q] = videos(await page(`${B}/search?query=${encodeURIComponent(q)}`)); fs.writeFileSync(f, JSON.stringify(d)); console.log(`   ${h} «${q}»: ${d.q[q].length}`); } }
 try {
   console.log('== fiestas'); for (const [, , , ss, qs] of FIESTAS) for (const s of ss) for (const h of await handles(s)) await cat(h, qs);
-  for (const [, , , ss, o = {}] of DEF) for (const s of ss) for (const h of await handles(s)) await cat(h, [...(o.q || []), ...(o.qx?.[h] || [])]);
+  const N = /^(humor|franco|sketchs|curiocine|cantos|gym|entrenafut|remates|talleres|tomyjerry|looney|scooby|abdala|lucascastel|sacer|puntomuerto|zepfilms|resenas|analisiscine|resumo|animadulto|cocina|deco|retos|heman|abejamaya|vicky|yestertoons|luckyluke|ositos|mario|condorito|littlepony)/; for (const [, , , ss, o = {}] of [...DEF].sort((a, b) => N.test(b[0]) - N.test(a[0]))) for (const s of ss) for (const h of await handles(s)) await cat(h, [...(o.q || []), ...(o.qx?.[h] || [])]);
   console.log('== mezclados'); for (const [k] of DEEP) for (const h of await handles('cr:' + k)) await cat(h);
   console.log('FIN');
 } catch (e) { console.log('PARÉ:', e.message); }

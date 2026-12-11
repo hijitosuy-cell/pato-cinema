@@ -45,6 +45,7 @@ const CATS = [
   ['Vida y hogar', (c) => c.key === 'vivo-mascotas'],
   ['Cine por dentro', (c) => c.key === 'vivo-n-trailers-es'],
   ['Cristianos', (c) => c.key === 'yt-biblia'],
+  ['Dibujos clásicos', (c) => c.cat === 'Dibujos clásicos' || /^(yt-clasicos|yt-hanna|yt-80s|yt-tarde|yt-garfield|ytc-popeye|ytc-topo)$/.test(c.key)],
   ['Dibujos y series', (c) => /^(yt-sin-palabras|vivo-mrbean)$/.test(c.key)],
   ['Documentales', (c) => c.key === 'naturaleza' || c.key === 'vivo-historia'],
   ['Noticias de Uruguay', (c) => c.cat === 'Noticias de Uruguay' || c.key === 'vivo-canal-mas' || /^Canal Más \(Uruguay/.test(c.name)],
@@ -426,7 +427,7 @@ function TvSet({ channels, onVivo }) {
   const [sub, setSub] = useState(null); // { url, label }
   const [ccMsg, setCcMsg] = useState(null);
   const [, tick] = useState(0);
-  const vref = useRef(); const swipe = useRef(null); const screenRef = useRef(); const crtRef = useRef(); const noiseRef = useRef(); const osdT = useRef(); const digT = useRef();
+  const vref = useRef(); const screenRef = useRef(); const crtRef = useRef(); const noiseRef = useRef(); const osdT = useRef(); const digT = useRef();
 
   const showOsd = () => { setOsd(true); clearTimeout(osdT.current); osdT.current = setTimeout(() => setOsd(false), document.documentElement.classList.contains('pf-on') ? 6000 : 3500); };
   const autoMuted = useRef(false);
@@ -577,6 +578,7 @@ function TvSet({ channels, onVivo }) {
   const ytListen = () => { const w = ytRef.current?.contentWindow; if (!w) return; [0, 600, 1500].forEach((ms) => setTimeout(() => w.postMessage(JSON.stringify({ event: 'listening', id: 'ptv', channel: 'widget' }), '*'), ms)); };
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   useEffect(() => { if (!yt) return; const t = setTimeout(() => { ytCmd(muted || !gestured() ? 'mute' : 'unMute'); ytCmd('playVideo'); ytCmd('setVolume', [Math.round(vol * 100)]); }, 1500); return () => clearTimeout(t); }, [yt, muted, vol]);
+  useEffect(() => { if (yt && !yt.tw) ytCmd('setVolume', [Math.round(vol * 100)]); }, [vol]);
   useEffect(() => { const v = vref.current; if (v) { v.muted = muted; v.volume = vol; } }, [muted, vol]);
   useEffect(() => { const t = setInterval(() => { setAir(onAir(ch, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ch.key]);
 
@@ -701,7 +703,7 @@ function TvSet({ channels, onVivo }) {
     return () => { removeEventListener('click', g, true); removeEventListener('touchend', g, true); removeEventListener('pointerdown', f, true); removeEventListener('keydown', f, true); }; }, []);
   const unmute = () => { window.__ptvGesture = true; setMuted(false); setNeedTap(false); if (yt) { ytCmd('unMute'); ytCmd('playVideo'); } else vref.current?.play().catch(() => {}); };
   unmuteRef.current = unmute;
-  const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted) unmute(); showOsd(); };
+  const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted || needTap) unmute(); showOsd(); };
 
   const mins = air ? Math.floor(air.offset / 60) : 0;
   const pct = air ? (air.offset / air.it.dur) * 100 : 0;
@@ -726,16 +728,17 @@ function TvSet({ channels, onVivo }) {
                 onTouchEnd={(e) => { const a = toque.current, t = e.changedTouches[0]; toque.current = null; if (!a || (pf && dock) || fs && !pf || e.target.closest('.dock, .can, .crt-fsbar')) return;
                   // deslizar el dedo a lo ancho de la imagen cambia de canal (parado, la imagen está girada)
                   const parado = pf && innerHeight > innerWidth, d = parado ? t.clientY - a.y : t.clientX - a.x, o = parado ? t.clientX - a.x : t.clientY - a.y;
-                  if (Math.abs(d) > 60 && Math.abs(d) > Math.abs(o) * 1.5) { tune(ci + (d < 0 ? 1 : -1)); showOsd(); } }}
-                onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}
-                onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
-                onTouchEnd={(e) => { const s0 = swipe.current; if (!s0) return; const t = e.changedTouches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; swipe.current = null; if (Math.max(Math.abs(dx), Math.abs(dy)) > 50) tune(ci + ((Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0) ? 1 : -1)); }}>
+                  if (Math.abs(d) > 60 && Math.abs(d) > Math.abs(o) * 1.5) { tune(ci + (d < 0 ? 1 : -1)); showOsd(); }
+                  // en pantalla completa, deslizar para arriba o para abajo maneja el volumen (en el iPhone, sus botones del costado)
+                  else if (fs && !IOS && Math.abs(o) > 40 && Math.abs(o) > Math.abs(d) * 1.5) { const sube = parado ? o > 0 : o < 0; volBy((sube ? 1 : -1) * Math.min(.5, Math.abs(o) / 300)); } }}
+                onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}>
                 {yt?.tw && <iframe key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}
                 {frame && <iframe key={frame.k} ref={ytRef} className="crt-yt" style={yt && !yt.tw ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen} src={frame.src} />}
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
+                {!yt?.tw && !ytWait && !staticOn && !(osd && air) && <div className="crt-mosca" aria-hidden="true"><span className="mosca-pato"><img src="icons/pato.webp" alt="" /></span><span className="mosca-txt"><b>PATO</b><i>TV</i></span></div>}
                 {osd && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(3, '-') : `CH ${pad(ch.n)}`}</span><span>{ch.name.toUpperCase()}</span>{!muted && <span className="vol">VOL {'▮'.repeat(Math.round(vol * 10))}</span>}</div>}
                 {osd && air && <div className="crt-info">{descOf(ch) && <em>{descOf(ch)}</em>}<b>{air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.feed ? 'Lo último, siempre actualizado' : air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
@@ -752,6 +755,9 @@ function TvSet({ channels, onVivo }) {
                   <span>CH {pad(ch.n)} · {ch.name}</span>
                   <button onClick={() => tune(ci + 1)} aria-label="Canal siguiente"><Ico name="ChevronUp" size={20} /></button>
                   <button onClick={() => setDock(true)} aria-label="Ver los canales" title="Canales"><Ico name="Rows3" size={19} /></button>
+                  {!IOS && <button onClick={() => volBy(-.1)} aria-label="Bajar el volumen" title="Bajar el volumen"><Ico name="Minus" size={20} /></button>}
+                  <button onClick={() => { if (needTap || muted) unmute(); else setMuted(true); showOsd(); }} aria-label={muted || needTap ? 'Activar sonido' : 'Silenciar'} title={muted || needTap ? 'Activar sonido' : 'Silenciar'} className={muted ? 'on' : ''}><Ico name={muted || needTap ? 'VolumeX' : 'Volume2'} size={20} /></button>
+                  {!IOS && <button onClick={() => volBy(.1)} aria-label="Subir el volumen" title="Subir el volumen"><Ico name="Plus" size={20} /></button>}
                   <button onClick={toggleCc} aria-label="Subtítulos" className={ccOn ? 'on' : ''}><Ico name="Subtitles" size={19} /></button>
                   {!pf && <button onClick={() => full(fs === 'tv' ? 'screen' : 'tv')} aria-label={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'} title={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'}><Ico name={fs === 'tv' ? 'Maximize' : 'Tv'} size={19} /></button>}
                   {!pf && <button onClick={nextLook} aria-label="Cambiar el estilo de la tele" title="Estilo de la tele"><Ico name="Palette" size={19} /></button>}

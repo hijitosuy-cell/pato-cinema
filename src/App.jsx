@@ -24,8 +24,8 @@ const Clips = lazy(() => import('./pages/Clips.jsx'));
 const Dvd = lazy(() => import('./pages/Dvd.jsx'));
 
 const NAV = [
-  ['#/', 'Videoclub', 'Store', (p) => !p[0] || p[0] === 'sala'],
   ['#/tv', 'Pato TV', 'Tv', (p) => p[0] === 'tv'],
+  ['#/', 'Videoclub', 'Store', (p) => !p[0] || p[0] === 'sala'],
   ['#/buscar', 'Buscar', 'Search', (p) => p[0] === 'buscar' || p[0] === 'explorar' || p[0] === 'salas' || p[0] === 'libre'],
   ['#/pato', 'Pato elige', 'Sparkles', (p) => p[0] === 'pato' || p[0] === 'ruleta'],
   ['#/club', 'Mi Casa', 'Home', (p) => p[0] === 'club'],
@@ -93,7 +93,7 @@ export default function App() {
       {showNav && (
         <>
           <nav className="rail glass">
-            <a href="#/"><img className="logo" src="icons/icon-192.png" alt="Pato Cinema" /></a>
+            <a href="#/tv"><img className="logo" src="icons/icon-192.png" alt="Pato Cinema" /></a>
             {NAV.map(([href, label, ic, on]) => <a key={href} href={href} className={'navbtn' + (on(parts) ? ' on' : '')}><Ico name={ic} size={23} />{label}</a>)}
           </nav>
           <nav className="tabbar glass strong">
