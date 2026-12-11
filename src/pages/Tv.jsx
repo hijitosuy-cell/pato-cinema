@@ -4,7 +4,7 @@ import { Ico } from '../components/icons.jsx';
 import { Loader, useAsync, toast, SubLines } from '../components/ui.jsx';
 import { workPath } from '../lib/router.js';
 import { iaFiles } from '../lib/archive.js';
-import { numerar, descOf, marcarVisto, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ORDER } from '../lib/tvcanales.js';
+import { numerar, descOf, marcarVisto, sinRepetir, directos, grabadosDe, boton, ES_TV, MUNDO, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, castVideo, seedSpanish, twoLines } from '../lib/subs.js';
 
 // Pato TV: canales que emiten «en vivo» películas y series completas de dominio público.
@@ -16,7 +16,7 @@ const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 function onAir(ch, now = Date.now()) {
   const total = ch.items.reduce((a, b) => a + b.dur, 0);
   if (!total) return null;
-  let t = ((now - EPOCH) / 1000 + ch.n * 7919) % total; // cada canal va desfasado
+  let t = ((now - EPOCH) / 1000 + desfase(ch)) % total; // cada canal va desfasado
   for (let i = 0; i < ch.items.length; i++) {
     const it = ch.items[i];
     if (t < it.dur) {
@@ -54,7 +54,14 @@ const CATS = [
   ['Documentales y ciencia', (c) => !c.live && c.cat === 'Cultura y documentales'],
   ['Cristianos', (c) => c.cat === 'Cristianos en vivo' || /alabanza|biblia/.test(c.key)],
   ['Música', (c) => c.cat === 'Música'],
-  ['Peleas y otros deportes', (c) => c.cat === 'Peleas y otros deportes' || c.key === 'yt-deportes'],
+  ['Más deportes', (c) => c.cat === 'Más deportes' || c.key === 'yt-deportes'],
+  ['Podcasts y charlas', (c) => c.cat === 'Podcasts y charlas'],
+  ['Humor', (c) => c.cat === 'Humor'],
+  ['Concursos y realities', (c) => c.cat === 'Concursos y realities'],
+  ['Vida y hogar', (c) => c.cat === 'Vida y hogar'],
+  ['Cine por dentro', (c) => c.cat === 'Cine por dentro'],
+  ['Anime', (c) => c.cat === 'Anime'],
+  ['Para relajarse', (c) => c.cat === 'Para relajarse'],
   ['Fútbol: partidos y goles', (c) => !c.live && c.cat === 'Deportes'],
   ['Series y clásicos', (c) => c.cat === 'Series clásicas'],
   ['Cine en español', (c) => !c.live && c.cat === 'Cine'],
@@ -71,7 +78,7 @@ const CATS = [
   ['Subtitulados', () => true],
 ];
 // orden de las pestañas de la canalera, por tema
-const DOCK_ORDER = ORDER;
+const DOCK_ORDER = ORDEN_GUIA;
 const catOf = (c) => CATS.find(([, f]) => f(c))[0];
 const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
@@ -142,9 +149,9 @@ function Dock({ channels, ci, onPick, onTune, onClose, inline }) {
           <button className="dock-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
         </div>
         <Strip cls="dock-row" resetKey={g}>
-          {list.map((i) => { const c = channels[i]; const a = onAir(c); const t = thumb(a?.it); return (
+          {list.map((i) => { const c = channels[i]; const a = onAir(c); return (
             <button key={c.key} ref={i === ci ? cur : undefined} className={'dock-card' + (i === ci ? ' on' : '')} onClick={() => onPick(i)}>
-              <span className={'dock-img' + (!t && c.logo ? ' has-logo' : '')} style={{ '--h': hue(c.name) }}>{t ? <img src={t} alt="" loading="lazy" /> : c.logo ? <><img className="dock-logo" src={c.logo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.replaceWith(Object.assign(document.createElement('i'), { textContent: shortName(c.name) })); }} /><span className="dock-glow" /></> : <i>{shortName(c.name)}</i>}{c.live && <em>● EN VIVO</em>}</span>
+              <span className="dock-img" style={{ '--h': hue(c.name) }}><Portada c={c} air={a} />{c.live && <em>● EN VIVO</em>}</span>
               <span className="dock-meta"><b>{pad(c.n)}</b><span><strong>{shortName(c.name)}</strong><em>{descOf(c)}</em><small>{c.live ? '● En vivo' : `Ahora: ${a?.it.title || ''}`}</small></span></span>
             </button>); })}
         </Strip>
@@ -154,11 +161,22 @@ function Dock({ channels, ci, onPick, onTune, onClose, inline }) {
 }
 const SPAN = 2 * 3600 * 1000; const PX = 6; // px por minuto
 const PLUTO = [['Nickelodeon Clásico', '6824cda00101510f9eeaa011'], ['Hey Arnold!', '66c79221b1a34600087e264d'], ['Kenan y Kel', '5fcea93ffcf94500071c4b2f'], ['Los Padrinos Mágicos', '6322099c822bbc00074857db'], ['Bob Esponja', '6254598f5083f800076d8563'], ['Las Tortugas Ninja', '63dd5d7a4e83e700088fbca8'], ['Los Pitufos', '68a3a97fd8f7693ae3f8575f'], ['Hechizada', '631fb6be21b7440007b9f606'], ['Mi Bella Genio', '68ffc086a530e036bc8f0305'], ['Daria', '62d0895ebe7a970008785244'], ['Series Retro', '5de802659167b10009e7deba'], ['Cine Clásico', '609059dc63be6e0007b4eca6']];
+// la portada de un canal: lo que está dando, el directo o su logo; si una foto no carga, prueba la siguiente
+function Portada({ c, air }) {
+  const srcs = useMemo(() => [...new Set([thumb(air?.it || c.items[0]), !c.live && thumb(c.items[1]), !c.live && thumb(c.items[5]), c.logo && 'logo:' + c.logo, ...(c.live ? [] : [9, 14, 20].map((k) => thumb(c.items[k])))].filter(Boolean))], [c.key, c.logo, air?.it.yt, air?.it.iaId, air?.it.img]);
+  const [n, setN] = useState(0); useEffect(() => setN(0), [srcs]);
+  const u = srcs[n]; if (!u) return <span className="pt-sin"><Ico name="Tv" size={30} /></span>;
+  const logo = u.startsWith('logo:'); const av = logo && /googleusercontent|yt3\./.test(u); const sig = () => setN((x) => x + 1);
+  return <span className={'pt' + (logo ? ' logo' : '') + (av ? ' av' : '')}>
+    {av && <img className="pt-fondo" src={u.slice(5)} alt="" referrerPolicy="no-referrer" loading="lazy" />}
+    <img key={u} src={logo ? u.slice(5) : u} alt="" loading="lazy" referrerPolicy="no-referrer" onError={sig} onLoad={(e) => { const w = e.currentTarget.naturalWidth; if (!logo && w <= 120 && /ytimg/.test(u) || w <= 1) sig(); }} />
+  </span>;
+}
 function ChLogo({ c, air }) {
-  const img = c.live ? null : thumb(air?.it);
   return (
     <span className="epg-logo" style={{ '--h': hue(c.name) }}>
-      {img && <img src={img} alt="" loading="lazy" />}
+      <Portada c={c} air={air || onAir(c)} />
+      {c.cat === 'En directo ahora' && <em className="epg-vivo">● EN VIVO</em>}
       <span className="epg-logo-t">{shortName(c.name)}</span>
     </span>
   );
@@ -170,7 +188,7 @@ function Epg({ channels, ci, now, onPick }) {
   const groups = useMemo(() => {
     const m = new Map(CATS.map(([n]) => [n, []]));
     channels.forEach((c, k) => m.get(catOf(c)).push([c, k]));
-    return [...m].filter(([, l]) => l.length);
+    return [...m].filter(([, l]) => l.length).sort((a, b) => ORDEN_GUIA.indexOf(a[0]) - ORDEN_GUIA.indexOf(b[0]));
   }, [channels]);
   const [cat, setCat] = useState(groups[0]?.[0]);
   const scroller = useRef(); const secs = useRef({});

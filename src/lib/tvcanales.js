@@ -1,14 +1,18 @@
-// Pato TV: números de canal por bloques (como en el cable), qué da cada canal, lo ya visto y los directos de creadores.
+// Pato TV: números de canal, qué da cada canal, lo ya visto y los directos de creadores.
 export const MUNDO = /^(dw|france 24|24 horas( rtve| \(españa\)|\b.*en vivo)|euronews|cnn|ntn24|cgtn|telesur|rt en|bbc|canal 26|milenio|t13|estrella news|prensa latina)/i;
-// desde qué número arranca cada categoría
-const BLOCK = { 'Mi videoteca': 1, 'En directo ahora': 2, Fiestas: 50, 'Noticias de Uruguay': 100, 'Noticias del mundo': 110, Uruguay: 130, 'Programas de fútbol': 200, 'Creadores de fútbol': 220, 'Hinchadas y clubes': 230, 'Fútbol: partidos y goles': 250, 'Peleas y otros deportes': 260, 'Deportes en vivo': 270, 'Streamers y streaming': 300, Youtubers: 320, Videojuegos: 332, Viajes: 340, 'Misterio y terror': 350, 'Exploración y aventura': 360, 'Ciencia e historia': 370, Documentales: 375, 'Arte y pensamiento': 382, Cocina: 388, 'Documentales y ciencia': 380, Cultura: 385, 'Dibujos y series': 400, Infantil: 430, 'Sin palabras': 445, 'Cine en español': 500, Cine: 530, Novelas: 545, 'Series y clásicos': 550, Subtitulados: 600, 'En inglés': 640, 'Música': 700, Cristianos: 750, 'Canales de América': 800 };
-export const ORDER = Object.keys(BLOCK);
+// orden de las categorías: los canales van numerados de corrido, sin saltos. Lo que entra y sale (tu videoteca
+// y los directos) lleva los últimos números, así los demás no cambian nunca durante el día
+export const ORDER = ['Fiestas', 'Noticias de Uruguay', 'Noticias del mundo', 'Uruguay', 'Programas de fútbol', 'Fútbol: partidos y goles', 'Hinchadas y clubes', 'Creadores de fútbol', 'Más deportes', 'Deportes en vivo', 'Streamers y streaming', 'Podcasts y charlas', 'Humor', 'Concursos y realities', 'Youtubers', 'Videojuegos', 'Documentales', 'Documentales y ciencia', 'Ciencia e historia', 'Exploración y aventura', 'Viajes', 'Misterio y terror', 'Arte y pensamiento', 'Cocina', 'Vida y hogar', 'Cine por dentro', 'Cine en español', 'Cine', 'Novelas', 'Series y clásicos', 'Anime', 'Dibujos y series', 'Infantil', 'Sin palabras', 'Subtitulados', 'En inglés', 'Música', 'Para relajarse', 'Cultura', 'Cristianos', 'Canales de América', 'Mi videoteca', 'En directo ahora'];
+// la guía va en el mismo orden que los números
+export const ORDEN_GUIA = ORDER;
+const pos = (g) => { const i = ORDER.indexOf(g); return i < 0 ? 99 : i; };
 export function numerar(list, catOf) {
   const by = new Map(); list.forEach((c) => { const g = catOf(c); if (!by.has(g)) by.set(g, []); by.get(g).push(c); });
-  const out = []; let last = 0;
-  for (const g of [...by.keys()].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))) { last = Math.max(last, (BLOCK[g] ?? 900) - 1); for (const c of by.get(g)) out.push({ ...c, g, n: ++last }); }
+  const out = []; for (const g of [...by.keys()].sort((a, b) => pos(a) - pos(b))) for (const c of by.get(g)) out.push({ ...c, g, n: out.length + 1 });
   return out;
 }
+// desfase de la programación de cada canal: depende del canal, no del número
+export const desfase = (c) => { let h = 7; for (const x of c.key) h = (h * 31 + x.charCodeAt(0)) % 1e6; return h; };
 const DESC = { Fiestas: 'Especial de temporada', 'Noticias de Uruguay': 'Las últimas noticias del Uruguay', 'Noticias del mundo': 'Noticias internacionales en vivo, las 24 horas', 'Canales de América': 'Canal abierto en vivo: noticias y programas locales', 'Deportes en vivo': 'Señal deportiva en vivo', 'Fútbol: partidos y goles': 'Partidos, goles y resúmenes oficiales', 'Dibujos y series': 'Dibujos animados en español', Infantil: 'Para los más chicos', 'Cine en español': 'Películas clásicas en español', Cine: 'Películas en vivo, las 24 horas', 'Series y clásicos': 'Series y novelas', Subtitulados: 'Clásicos con subtítulos en español', 'En inglés': 'Clásicos en inglés', 'Música': 'Videos oficiales, uno atrás del otro', Cristianos: 'Programación cristiana', 'Sin palabras': 'Humor sin diálogos, para todos', Cultura: 'Cultura y documentales en vivo', 'Documentales y ciencia': 'Documentales completos' };
 export const descOf = (c) => c.desc || DESC[c.g] || '';
 // lo ya visto en este aparato no vuelve a salir por dos meses (si el canal tiene con qué reemplazarlo)
