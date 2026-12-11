@@ -25,7 +25,7 @@ for (const [k, name, cat, ss, o = {}] of DEF) {
   
   if (it.length < 8) continue;
   const names = [...new Set(src.map((d) => d.name.replace(/\s*[-|(–].*$/, '').trim()))].slice(0, 5);
-  const D0 = { 'Programas de fútbol': 'Programas y debates de fútbol', 'Creadores de fútbol': 'Creadores de contenido de fútbol', 'Hinchadas y clubes': 'Videos oficiales del club', Uruguay: 'Hecho en Uruguay', 'Streamers y streaming': 'Lo mejor de sus transmisiones', Youtubers: 'Sus videos, uno atrás del otro', Viajes: 'Viajes y lugares del mundo', 'Misterio y terror': 'Misterio, enigmas y relatos', 'Ciencia e historia': 'Para aprender con ganas', Cine: 'Películas enteras en español', 'Series clásicas': 'Capítulos en español', 'Dibujos clásicos': 'Dibujos de siempre en español', Deportes: 'Deporte', Documentales: 'Documentales en español', 'Exploración y aventura': 'Recorridas y aventuras', 'Arte y pensamiento': 'Ideas, libros y arte', Cocina: 'Recetas y programas de cocina', Novelas: 'Novelas por capítulos' }[cat] || cat;
+  const D0 = { 'Programas de fútbol': 'Programas y debates de fútbol', 'Creadores de fútbol': 'Creadores de contenido de fútbol', 'Hinchadas y clubes': 'Videos oficiales del club', Uruguay: 'Hecho en Uruguay', 'Streamers y streaming': 'Lo mejor de sus transmisiones', Youtubers: 'Sus videos, uno atrás del otro', Viajes: 'Viajes y lugares del mundo', 'Misterio y terror': 'Misterio, enigmas y relatos', 'Ciencia e historia': 'Para aprender con ganas', Cine: 'Películas enteras en español', 'Series clásicas': 'Capítulos en español', 'Dibujos clásicos': 'Dibujos de siempre en español', Deportes: 'Deporte', Documentales: 'Documentales en español', 'Exploración y aventura': 'Recorridas y aventuras', 'Arte y pensamiento': 'Ideas, libros y arte', Cocina: 'Recetas y programas de cocina', 'Peleas y otros deportes': 'Peleas, carreras y más', Videojuegos: 'Partidas, historia y novedades de los videojuegos', Novelas: 'Novelas por capítulos' }[cat] || cat;
   made.push({ key: 'tv-' + k, name, es: 'audio', kids: false, ads: true, cat, desc: names.length > 1 ? `${D0}: ${names.join(', ')}` : D0, ...(LIVE[k] && src[0] && { ytlive: (src.find((d) => d.h === LIVE[k]) || src[0]).id }), items: items(it) });
 }
 // fiestas
@@ -39,12 +39,17 @@ for (const [k, name, months, ss, qs, re, o] of FIESTAS) {
   if (keep.length >= 4) made.push({ key: k + '-clasica', name: 'Navidad de antes · subtitulado', es: 'en', kids: false, months, desc: 'Clásicos navideños con subtítulos en español', items: keep });
 }
 // mezclados que ya existían
+const INGLES = /madonna|@aha$|4nonblondes|nirvana|evanescence|acdc|audioslave|bonjovi|bonnietyler|hoobastank|totovevo|scorpions|systemofadown|survivor|kissvevo|thepolice|bryanadams|roxette|eltonjohn|50cent|cardib|postmalone|travisscott|futurevevo|nickiminaj|marshmello|plimplim/i;
+const SALSA = /romeosantos|princeroyce|carlosvives|gentedezona|nattinatasha|marcanthony|aventura|zacarias|silvestredangond/i;
+const SINVIDEO = /[([](official )?(cover )?audio( oficial)?[)\]]|\(audio|official audio|visuali[sz]er|lyric|\bepk\b|merch|\(track\)|anuncia|making|behind the|detr[aá]s de|trailer|episod|vlog|\btour\b/i;
 for (const [k, o] of DEEP) { const c = l.find((x) => x.key === k); if (!c) continue; const h0 = hs(c.items);
-  const ls = cats('cr:' + k).map((d) => d.items.filter((v) => good(v, o)).slice(0, o.per || 200)); if (!ls.length) continue;
+  const ls = cats('cr:' + k).filter((d) => k === 'yt-musica-salsa' ? SALSA.test(d.h) : !/^yt-musica-(rock|pop|trap|cumbia)$/.test(k) || !INGLES.test(d.h)).map((d) => d.items.filter((v) => good(v, o) && !(k.startsWith('yt-musica') && SINVIDEO.test(v[1]))).slice(0, o.per || 200)); if (!ls.length) continue;
   const have = new Set(c.items.map((i) => i.yt)); c.items = [...c.items, ...items(mix(ls, 300).filter((v) => !have.has(v[0])))]; rep.push(`+ ${c.name}: ${h0.toFixed(0)} → ${hs(c.items).toFixed(0)} h`); }
 // los mezclados viejos que ahora tienen reemplazo
-const R = { 'yt-viajes': 'viajesmundo', 'yt-viajeros': 'mochileros', 'yt-misterio': 'misterios', 'yt-misterios2': 'misterios', 'yt-terror': 'relatos', 'yt-retos': 'mrbeast', 'yt-docs': 'docs', 'yt-futbol': 'partidos', 'yt-futbol-clasicos': 'partidos' };
-const has = new Set(made.map((c) => c.key)); l = l.filter((c) => !(R[c.key] && has.has('tv-' + R[c.key])));
+const R = { 'yt-golazos': 'golazos', 'yt-resumenes': 'resumenes', 'yt-futbol-clasicos': 'partidos', 'yt-viajes': 'viajesmundo', 'yt-viajeros': 'mochileros', 'yt-misterio': 'misterios', 'yt-misterios2': 'misterios', 'yt-terror': 'relatos', 'yt-retos': 'mrbeast', 'yt-docs': 'docs', 'yt-futbol': 'partidos' };
+// goles y resúmenes: lo que ya había se suma a lo nuevo
+for (const [k, m] of [['yt-golazos', 'golazos'], ['yt-resumenes', 'resumenes']]) { const viejo = l.find((c) => c.key === k), nuevo = made.find((c) => c.key === 'tv-' + m); if (viejo && nuevo) { const h = new Set(nuevo.items.map((i) => i.yt)); nuevo.items.push(...rd(D + '/base.json').find((c) => c.key === k).items.filter((i) => !h.has(i.yt) && good([i.yt, i.title, i.dur], { min: 1.5, no: /#auftv.*show|show de goles/i })).map(({ yt, title, dur }) => ({ yt, title, dur }))); } }
+const has = new Set(made.map((c) => c.key)); l = l.filter((c) => c.key !== 'cr-djmariio' && !(R[c.key] && has.has('tv-' + R[c.key])));
 const NAMES = new Set(made.map((c) => nrm(c.name))); const FUTOLD = /espn|tyc|azz|davoo|cobra|chiringuito|412|dsports|marca|as$|copetiempo|carrusel|tiempode|fox|claro|djmario|postunited|picado|bolavip|gerard|media|punto|lacobra/;
 if (process.argv.includes('final')) l = l.filter((c) => !c.key.startsWith('cr-')); else l = l.filter((c) => !c.key.startsWith('cr-') || (!used.has(c.key) && !FUTOLD.test(c.key) && !NAMES.has(nrm(c.name))));
 // cine y series del Archive: se juntan los chicos para que duren

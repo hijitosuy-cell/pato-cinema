@@ -4,6 +4,18 @@ const FUT = /f[uú]tbol|gol|selecci[oó]n|mundial|liga|copa|cl[aá]sico|jugador|
 const UY = ['@PUNTOPENALURUGUAY', '@damianylapelota', '@elespectador810', '@lasvocesdelfutboluy', '@AUFoficial', '@fipo-tv', '@estacionpenarol1891', '@PasionTricolorPlay'];
 export const XM = /navidad|navideñ|nochebuena|pap[aá] noel|santa claus|reyes magos|año nuevo|fin de año|christmas|\bsanta\b/i;
 export const DEF = [
+  ['golazos', 'Golazos', 'Deportes', ['@LaLiga', '@Libertadores', '@Sudamericana', '@ESPNFans', '@fifa', '@LigaBBVAMX', '@TNTSportsAR', '@deportes', '@TUDNMexico', '@DAZNES'], { min: 2, max: 60, q: ['mejores goles', 'golazos', 'todos los goles'], re: /golazo|mejores goles|todos los goles|goles m[aá]s|goles de|top.*gol/i, no: /#auftv|show de goles|rueda de prensa|conferencia|en vivo|pol[eé]mica|debate|radio|goals|best |every|futsal|beach/i }],
+  ['jugadas', 'Jugadas, atajadas y figuras', 'Deportes', ['@LaLiga', '@Libertadores', '@Sudamericana', '@ESPNFans', '@fifa', '@LigaBBVAMX', '@TNTSportsAR', '@deportes', '@TUDNMexico', '@DAZNES'], { min: 2, max: 60, q: ['mejores jugadas', 'mejores atajadas', 'regates'], re: /jugada|atajad|parada|regate|asistencia|caño|gambet|magia|figura|visi[oó]n de juego|recital|exhibici/i, no: /#auftv|show de goles|rueda de prensa|conferencia|en vivo|pol[eé]mica|debate|radio|goals|best |every|futsal|beach/i }],
+  ['bloopers', 'Bloopers y momentos insólitos', 'Deportes', ['@LaLiga', '@Libertadores', '@Sudamericana', '@ESPNFans', '@fifa', '@LigaBBVAMX', '@TNTSportsAR', '@deportes', '@TUDNMexico', '@DAZNES', '@MemoriasFutbol'], { min: 2, max: 60, q: ['bloopers', 'insólito', 'momentos divertidos', 'errores'], re: /blooper|ins[oó]lit|incre[ií]ble|divertid|gracios|curios|error|errad|locura|risa|en contra/i, no: /#auftv|show de goles|rueda de prensa|conferencia|en vivo|pol[eé]mica|debate|radio|goals|best |every|futsal|beach/i }],
+  ['resumenes', 'Resúmenes de los partidos', 'Deportes', ['@LaLiga', '@Libertadores', '@Sudamericana', '@ESPNFans', '@fifa', '@LigaBBVAMX', '@TNTSportsAR', '@deportes', '@TUDNMexico', '@DAZNES', '@AUFoficial', '@DAZNFutbol'], { min: 2, max: 40, q: ['resumen', 'resumen y goles'], re: /resumen|highlights/i, no: /\bfih\b|futsal|beach|radio|en vivo|handball|hockey|leonas/i }],
+  ['boxeo', 'Boxeo: peleas y programas', 'Peleas y otros deportes', ['@espnknockout', '@boxeodeprimeraoficial', '@BOXAZTECAAMERICA'], { min: 5 }],
+  ['mma', 'UFC y artes marciales', 'Peleas y otros deportes', ['@ufcespanol', '@GeneracionMMA'], { min: 4 }],
+  ['lucha', 'Lucha libre: WWE y AAA', 'Peleas y otros deportes', ['@wweespanol', '@luchalibreaaatv', '@aewenespanol', '@LuchaLibreOnline'], { min: 5 }],
+  ['tecno2', 'Tecnología e inteligencia artificial', 'Ciencia e historia', ['@DWTecnologiaymundodigital', '@canalteches', '@rincondelvaro', '@DotCSV', '@SUPRAPIXEL', '@topes'], { min: 4 }],
+  ['jugones', 'Videojuegos: historia, análisis y curiosidades', 'Videojuegos', ['@LeyendasyVideojuegos', '@TiempodeVideojuegos', '@DayoScript', '@GameranxEspañol', '@HistoriaconVideojuegos'], { min: 5 }],
+  ['retrogames', 'Videojuegos retro', 'Videojuegos', ['@RETROVIDEOJUEGOSTV', '@TuberViejuner'], { min: 5 }],
+  ['partidas', 'Partidas completas: iTownGamePlay y más', 'Videojuegos', ['@itowngameplay', '@mrbeastgamingespanol'], { min: 10 }],
+  ['nintendo', 'Nintendo: novedades y juegos', 'Videojuegos', ['@NintendoES'], { min: 3 }],
   ['uydoc', 'Uruguay: documentales e historias', 'Documentales', ['@uruguaydocumental', '@GabyZeballos'], { min: 4 }],
   ['vice', 'VICE: reportajes al límite', 'Documentales', ['@VICEEnEspanol'], { min: 6, no: /sexo|sexual|porn|prostit|fetich|desnud|er[oó]tic|weediquette|420/i }],
   ['docsmundo', 'ARTE y RTVE: grandes documentales', 'Documentales', ['@artetvdocumentales', '@FreeDocumentaryEspanol'], { min: 10, no: /sexo|sexual|porn|prostit|desnud|er[oó]tic/i }],
@@ -40,8 +52,8 @@ export const DEF = [
   ['pelioeste', 'Películas del Oeste en español', N, ['@GrjngoPelículaDelOeste', '@CineDelOestePeliculas'], { min: 55, no: XM }],
   ['dibujosclasicos', 'Dibujos clásicos: Érase una vez, Popeye y la Pantera Rosa', 'Dibujos clásicos', ['@eraseunavezchannel', '@popeyeyamigos-espanol1854', '@panterarosalatino5899', '@LosPitufosLATAM'], { min: 4 }],
   ['supercampeones', 'Super Campeones', 'Dibujos clásicos', ['@supercampeones_oficial'], { min: 8 }],
-  ['partidos', 'Partidos completos', 'Deportes', ['cr:yt-futbol-clasicos', 'cr:yt-futbol', '@AUFoficial', '@Sudamericana', 'Copa América', 'Liga Profesional de Fútbol de AFA'], { min: 75, q: ['partido completo'], re: /partido completo|full match|completo/i }],
-  ['partidosuy', 'Uruguay y Peñarol: partidos completos', 'Deportes', ['@AUFoficial', 'cr:yt-futbol-clasicos'], { min: 75, q: ['uruguay partido completo', 'peñarol partido completo'], re: /uruguay|peñarol|nacional/i }],
+  ['partidos', 'Partidos completos', 'Deportes', ['cr:yt-futbol-clasicos', 'cr:yt-futbol', '@AUFoficial', '@Sudamericana', 'Copa América', 'Liga Profesional de Fútbol de AFA'], { min: 75, q: ['partido completo'], re: /partido completo|full match|completo/i, no: /futsal/i }],
+  ['partidosuy', 'Uruguay y Peñarol: partidos completos', 'Deportes', ['@AUFoficial', 'cr:yt-futbol-clasicos'], { min: 75, q: ['uruguay partido completo', 'peñarol partido completo'], re: /uruguay|peñarol|nacional/i, no: /radio|lqt|futsal|playa|debate/i }],
   ['412', '412: El Programa del Fútbol', F, ['@programa412', '@412-BurradasyDomadas'], { min: 5 }],
   ['chiringuito', 'El Chiringuito', F, ['@ChiringuitoTvInside'], { min: 4 }],
   ['azz', 'AZZ: Azzaro, CEF y Zona Liberada', F, ['@somosazz', '@FlavioAzzaro'], { min: 8 }],
@@ -86,7 +98,7 @@ export const DEF = [
   ['mrbeast', 'MrBeast y los retos', Y, ['cr:cr-mrbeastenespanol', 'cr:yt-retos'], { min: 5 }],
   ['luisito', 'Luisito Comunica', Y, ['cr:cr-luisitocomunica'], { min: 6 }],
   ['vigevani', 'Fede Vigevani, Ramilla y Polinesios', Y, ['cr:cr-fedevigevani', 'cr:cr-ramilla', 'LosPolinesios'], { min: 6 }],
-  ['gamers', 'Vegetta, Mikecrack y YoSoyPlex', Y, ['cr:cr-vegetta777', 'cr:cr-mikecrack', 'cr:cr-yosoyplex', 'Fernanfloo'], { min: 6 }],
+  ['gamers', 'Vegetta, Mikecrack y YoSoyPlex', 'Videojuegos', ['cr:cr-vegetta777', 'cr:cr-mikecrack', 'cr:cr-yosoyplex', 'Fernanfloo'], { min: 6 }],
   ['cocina', 'Locos X el Asado y Paulina Cocina', 'Cocina', ['cr:cr-locosxelasado', 'cr:cr-paulinacocina'], { min: 4 }],
   ['humor', 'Humor: Enchufe TV, Franco Escamilla y Alvinsch', Y, ['enchufetv', 'Franco Escamilla', 'Alvinsch'], { min: 2 }],
   ['teloresumo', 'Te lo resumo', Y, ['@Teloresumoasinomas'], { min: 3 }],
@@ -107,7 +119,7 @@ export const DEF = [
   ['docs', 'DW y grandes documentales', 'Documentales', ['@DWDocumental', '@artetvdocumentales', '@FreeDocumentaryEspanol', '@DNIdocumentales', '@NatGeoLA', '@NationalGeographicEspanol', 'cr:yt-docs'], { min: 8 }],
   ['geopolitica', 'VisualPolitik: geopolítica', K, ['cr:cr-visualpolitik'], { min: 5 }],
   ['arte', 'Música y arte: Jaime Altozano y Ter', K, ['cr:cr-jaimealtozano', 'cr:cr-ter'], { min: 4 }],
-  ['autos', 'Campeones: automovilismo', 'Deportes', ['@CampeonesTV'], { min: 5 }],
+  ['autos', 'Campeones: automovilismo', 'Peleas y otros deportes', ['@CampeonesTV'], { min: 5 }],
 ];
 // Fiestas: se buscan DENTRO del canal oficial (q) y se filtra por título (re). months: meses en que sale al aire
 const KIDS = ['cr:fiesta-navidad-yt'], PEL = ['cr:fiesta-navidad', '@CINETELMULTIMEDIA', '@ArtflixPelículasClásicas'], DOB = ['@popeyeyamigos-espanol1854', '@panterarosalatino5899', '@eraseunavezchannel', '@elchavodel8', 'cr:yt-80s', 'cr:yt-tarde', 'cr:yt-peques', 'cr:yt-garfield', 'cr:ytc-popeye', 'cr:ytc-topo', 'cr:yt-sin-palabras', 'cr:yt-biblia'];
@@ -128,5 +140,5 @@ export const DEEP = [
   ...['reggaeton', 'trap', 'rap', 'pop', 'rock', 'cumbia', 'salsa', 'regional', 'rap-en', 'alabanza'].map((k) => ['yt-musica-' + k, MUS]),
   ['yt-clasicos', { min: 2, re: /looney|tom y jerry|bugs|lucas|correcaminos|silvestre|porky|piol[ií]n/i }], ['yt-hanna', { min: 2, re: /picapiedra|scooby|don gato|jetson|supers[oó]nicos|yogi|pedro|vilma|jonny|dick dastardly|aut os locos/i }],
   ['yt-tarde', { min: 3 }], ['yt-80s', { min: 3 }], ['yt-garfield', { min: 3 }], ['yt-peques', { min: 3 }], ['ytc-popeye', { min: 3 }], ['ytc-topo', { min: 3 }], ['ytc-pokemon', { min: 2 }], ['ytc-chiflados', { min: 8 }], ['yt-sin-palabras', { min: 2 }], ['yt-biblia', { min: 3 }],
-  ['yt-futbol', { min: 60 }], ['yt-futbol-clasicos', { min: 60 }], ['yt-resumenes', { min: 2, re: /resumen|goles|highlights/i }], ['yt-golazos', { min: 2, re: /gol|jugad|blooper|atajad|mejor|top|insólit|curios/i }], ['yt-deportes', { min: 3 }],
+  ['yt-futbol', { min: 60 }], ['yt-futbol-clasicos', { min: 60 }], ['yt-resumenes', { min: 2, re: /resumen|goles|highlights/i }], ['yt-golazos', { min: 2, no: /#auftv|show de goles/i, re: /gol|jugad|blooper|atajad|mejor|top|insólit|curios/i }], ['yt-deportes', { min: 3 }],
 ];
