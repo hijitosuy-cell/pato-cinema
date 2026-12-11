@@ -206,7 +206,7 @@ function MandoQR({ id, onClose }) {
     <button className="cerrar" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
     <div className="mando-qr-code" dangerouslySetInnerHTML={{ __html: svg }} />
     <div><h2>Control con el celular</h2><p>Escaneá el código con la cámara del celular. También podés abrir Pato TV en el celular, tocar el botón <b>Control</b> y escribir:</p><code>{id === '…' ? '· · ·' : id.toUpperCase()}</code><small>El código queda guardado: la próxima vez el celular se conecta solo.</small></div>
-  </div></div>, document.body);
+  </div></div>, document.fullscreenElement || document.body);
 }
 function ChLogo({ c, air }) {
   return (
@@ -695,6 +695,7 @@ function TvSet({ channels, onVivo }) {
       else if (open && /^(arriba|abajo|izq|der|ok|volver)$/.test(b || '')) return; // lo maneja la lista de canales
       else if (b === 'arriba' || b === 'abajo') { e.preventDefault(); tune(ci + (b === 'arriba' ? 1 : -1)); }
       else if (b === 'izq' || b === 'der') { e.preventDefault(); tune(ci + (b === 'der' ? 1 : -1)); }
+      else if (b === 'celular' || e.key === 'q') { e.preventDefault(); abrirMandoRef.current?.(true); }
       else if (b === 'ok') { e.preventDefault(); if (digits) { clearTimeout(digT.current); tuneNum(+digits); setDigits(''); } else if (needTapRef.current) unmuteRef.current?.(); else if (ES_TV && !document.fullscreenElement) full('screen'); else setDock(true); }
       else if (b === 'lista') { e.preventDefault(); setDock((d) => !d); }
       else if (b === 'info') showOsd();
@@ -749,6 +750,7 @@ function TvSet({ channels, onVivo }) {
   };
   const listaCel = () => channels.map((c) => [c.n, c.name, c.g, c.key]);
   const abrirMando = (mostrar) => { if (mostrar) setMandoQR('…'); abrirTele((d) => cmdRef.current(d)).then((id) => { contarALosCelulares({ lista: listaCel() }); if (mostrar) setMandoQR(id); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };
+  const abrirMandoRef = useRef(); abrirMandoRef.current = abrirMando;
   useEffect(() => { if (codigoGuardado()) abrirMando(false); }, []);
   useEffect(() => { if (channels.length) contarALosCelulares({ lista: listaCel() }); }, [channels]);
   const canalAhora = useRef(ch.key); useEffect(() => { if (canalAhora.current !== ch.key) { antCanal.current = canalAhora.current; canalAhora.current = ch.key; } }, [ch.key]);
@@ -812,6 +814,7 @@ function TvSet({ channels, onVivo }) {
                   <button onClick={() => { if (needTap || muted) unmute(); else setMuted(true); showOsd(); }} aria-label={muted || needTap ? 'Activar sonido' : 'Silenciar'} title={muted || needTap ? 'Activar sonido' : 'Silenciar'} className={muted ? 'on' : ''}><Ico name={muted || needTap ? 'VolumeX' : 'Volume2'} size={20} /></button>
                   {!IOS && <button onClick={() => volBy(.1)} aria-label="Subir el volumen" title="Subir el volumen"><Ico name="Plus" size={20} /></button>}
                   <button onClick={toggleCc} aria-label="Subtítulos" className={ccOn ? 'on' : ''}><Ico name="Subtitles" size={19} /></button>
+                  {!cel && <button onClick={() => abrirMando(true)} aria-label="Usar el celular como control" title="Control con el celular (Q)"><Ico name="Smartphone" size={19} /></button>}
                   {!pf && <button onClick={() => full(fs === 'tv' ? 'screen' : 'tv')} aria-label={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'} title={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'}><Ico name={fs === 'tv' ? 'Maximize' : 'Tv'} size={19} /></button>}
                   {!pf && <button onClick={nextLook} aria-label="Cambiar el estilo de la tele" title="Estilo de la tele"><Ico name="Palette" size={19} /></button>}
                   <button onClick={salirFull} aria-label="Salir de pantalla completa"><Ico name="Minimize" size={20} /></button>
@@ -844,7 +847,7 @@ function TvSet({ channels, onVivo }) {
             <button className="rk" onClick={() => full('tv')} aria-label="Pantalla completa con el marco de la tele" title="Pantalla completa con la tele"><Ico name="Tv" size={18} /></button>
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>
           </div>
-          {mandoQR && <MandoQR id={mandoQR} onClose={() => setMandoQR(null)} />}
+          {mandoQR && <MandoQR key={String(fs)} id={mandoQR} onClose={() => setMandoQR(null)} />}
           {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}
           {dock && !fs && cel && createPortal(<Canalera key={String(dock)} channels={channels} ci={ci} cat={typeof dock === 'string' ? dock : null} onPick={(i) => tune(i)} onClose={() => setDock(false)} />, document.body)}
           {dock && !fs && !cel && <Dock inline channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => tune(i)} onClose={() => setDock(false)} />}
@@ -877,6 +880,7 @@ function TvSet({ channels, onVivo }) {
               <button className="rk" onClick={() => castVideo(vref.current, toast)} aria-label="Ver en la tele" title="Ver en la tele (Chromecast, Smart TV, AirPlay)"><Ico name="Cast" size={17} /></button>
               <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa"><Ico name="Maximize" size={17} /></button>
             </div>
+            {!cel && <button className="rm-cel" onClick={() => abrirMando(true)}><Ico name="Smartphone" size={16} /><span><b>Control con el celular</b><small>{ES_TV ? 'O tocá el botón amarillo del control' : 'Escaneá el código y manejá la tele · tecla Q'}</small></span></button>}
             <label className="rm-looks"><Ico name="Subtitles" size={14} /><select aria-label="Subtítulos" value={ccOn ? ccLang : 'off'} onChange={(e) => elegirCc(e.target.value)}><option value="off">Sin subtítulos</option>{Object.entries(CC_LANGS).map(([k, l]) => <option key={k} value={k}>Subtítulos: {l}</option>)}</select></label>
             <label className="rm-looks"><Ico name="Tv" size={14} /><select aria-label="Estilo de la tele" value={look} onChange={(e) => { setLook(e.target.value); try { localStorage.setItem('patotv:look', e.target.value); } catch {} }}>{STYLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <div className="rm-pad">

@@ -56,8 +56,8 @@ export function grabadosDe(quien, list) { const q = plano(quien); const l = list
 export const ES_TV = typeof navigator !== 'undefined' && (/\b(smart-?tv|smarttv|googletv|android tv|web0s|webos|tizen|bravia|hbbtv|viera|aquos|netcast|roku|aft[a-z]|crkey|vidaa|hisense)\b/i.test(navigator.userAgent) || /[?&]tv=1/.test(location.href));
 // Traduce los botones del control remoto de cada marca
 export function boton(e) {
-  const K = { ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izq', ArrowRight: 'der', Enter: 'ok', Select: 'ok', ChannelUp: 'ch+', PageUp: 'ch+', ChannelDown: 'ch-', PageDown: 'ch-', GoBack: 'volver', BrowserBack: 'volver', Escape: 'volver', Backspace: 'volver', XF86Back: 'volver', Info: 'info', Guide: 'lista', ColorF0Red: 'rojo' };
-  const C = { 427: 'ch+', 428: 'ch-', 33: 'ch+', 34: 'ch-', 461: 'volver', 10009: 'volver', 8: 'volver', 27: 'volver', 13: 'ok', 457: 'info', 458: 'lista', 37: 'izq', 38: 'arriba', 39: 'der', 40: 'abajo' };
+  const K = { ColorF2Yellow: 'celular', Yellow: 'celular', ArrowUp: 'arriba', ArrowDown: 'abajo', ArrowLeft: 'izq', ArrowRight: 'der', Enter: 'ok', Select: 'ok', ChannelUp: 'ch+', PageUp: 'ch+', ChannelDown: 'ch-', PageDown: 'ch-', GoBack: 'volver', BrowserBack: 'volver', Escape: 'volver', Backspace: 'volver', XF86Back: 'volver', Info: 'info', Guide: 'lista', ColorF0Red: 'rojo' };
+  const C = { 405: 'celular', 427: 'ch+', 428: 'ch-', 33: 'ch+', 34: 'ch-', 461: 'volver', 10009: 'volver', 8: 'volver', 27: 'volver', 13: 'ok', 457: 'info', 458: 'lista', 37: 'izq', 38: 'arriba', 39: 'der', 40: 'abajo' };
   if (/^[0-9]$/.test(e.key)) return e.key;
   return K[e.key] || C[e.keyCode] || null;
 }
