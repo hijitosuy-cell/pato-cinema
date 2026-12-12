@@ -3,9 +3,6 @@
 <!-- Genera public/mascot/mosca3d.webp: el pato dentro de una tele 3D que se transforma en «PATO TV», cuadro por cuadro. Se abre con el servidor de desarrollo. -->
 <script type="module">
 import * as THREE from 'three';
-import { Font } from 'three/examples/jsm/loaders/FontLoader.js';
-import { TTFLoader } from 'three/examples/jsm/loaders/TTFLoader.js';
-import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
@@ -70,22 +67,37 @@ const plana = new THREE.PlaneGeometry(PA, PALTO); plana.translate(0, PALTO / 2, 
 for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(plana, borde); m.position.z = i * .014; pato.add(m); }
 
 // ---- letras
-const font = new Font(new TTFLoader().parse(await (await fetch('/scripts/lilita.ttf')).arrayBuffer()));
-const forma = (t, depth, bz, bxy) => { const g = new TextGeometry(t, { font, size: 1, depth, curveSegments: 20, bevelEnabled: bxy > 0, bevelThickness: bz, bevelSize: bxy, bevelSegments: 8 }); g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -depth / 2); g.computeBoundingBox(); return g; };
-const altoBase = (() => { const b = forma('T', .1, 0, 0).boundingBox; return b.max.y - b.min.y; })();
-// cara en degradé de arriba abajo + contorno oscuro y grueso por detrás
-const cartel = (t, alt, cols, ex, o) => { const e = alt / altoBase, g3 = new THREE.Group(); const a = forma(t, .34, .09, o.bisel / e), p = a.attributes.position, col = new Float32Array(p.count * 3), c1 = new THREE.Color(cols[0]), c2 = new THREE.Color(cols[1]), k = new THREE.Color(); const y0 = a.boundingBox.min.y, y1 = a.boundingBox.max.y; for (let i = 0; i < p.count; i++) { k.copy(c2).lerp(c1, (p.getY(i) - y0) / (y1 - y0)); col.set([k.r, k.g, k.b], i * 3); } a.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const b = forma(t, .3, .08, (o.bisel + o.contorno) / e); for (const [g, m, z] of [[a, M({ vertexColors: true, color: o.luz ? 0xdcdcdc : 0xffffff, roughness: .45, clearcoat: .35, clearcoatRoughness: .12, envMapIntensity: .45 }), .12], [b, noche, -.1]]) { g.scale(e * ex, e, 1); const h = new THREE.Mesh(g, m); h.position.z = z; h.renderOrder = z; h.castShadow = h.receiveShadow = true; g3.add(h); } b.computeBoundingBox(); g3.userData.an = b.boundingBox.max.x - b.boundingBox.min.x; return g3; };
-const AMA = ['#ffe600', '#ffae00']; const letras = []; let x = 0; const anchoDe = (ex) => [...'PATO'].reduce((q, c) => q + cartel(c, 1.75, ['#fff', '#fff'], ex, { bisel: .05, contorno: .17 }).userData.an - .04, 0); const EX = Math.min(1.1, 5.0 / anchoDe(1));
-for (const c of 'PATO') { const m = cartel(c, 1.75, AMA, EX, { bisel: .05, contorno: .17, luz: 0xff9d00 }); const an = m.userData.an, pa = new THREE.Group(); pa.add(m); logo.add(pa); letras.push({ pa, x: x + an / 2 }); x += an - .04; }
-const ancho = x; const FX = 2.5, FE = .78; // la tele convertida en «TV»
-const x0 = FX - 1.5 * FE - .16 - ancho; letras.forEach((l) => { l.x += x0; });
-const mTv = cartel('TV', 1.2, AMA, 1.02, { bisel: .04, contorno: .1, luz: 1 }); mTv.position.z = .72; tele.add(mTv);
+// Letras propias, dibujadas con la misma forma que la tele (rectángulos de esquinas redondas): la O es una pantalla.
+const G = .34, AL = 1.3, AN = 1.12, RE = .4; // grosor, alto, ancho y redondeo
+const caja = (s, x, y, w, h, [a, b, c, d]) => { s.moveTo(x + d, y); s.lineTo(x + w - c, y); c && s.absarc(x + w - c, y + c, c, -Math.PI / 2, 0); s.lineTo(x + w, y + h - b); b && s.absarc(x + w - b, y + h - b, b, 0, Math.PI / 2); s.lineTo(x + a, y + h); a && s.absarc(x + a, y + h - a, a, Math.PI / 2, Math.PI); s.lineTo(x, y + d); d && s.absarc(x + d, y + d, d, Math.PI, Math.PI * 1.5); s.closePath(); return s; }; // radios: arriba izq, arriba der, abajo der, abajo izq
+const hueco = (s, ...a) => { s.holes.push(caja(new THREE.Path(), ...a)); return s; }; const q = .07, RI = RE - G * .55;
+const LETRA = {
+  P: () => { const s = new THREE.Shape(), y = .4; s.moveTo(q, 0); s.lineTo(G - q, 0); s.absarc(G - q, q, q, -Math.PI / 2, 0); s.lineTo(G, y); s.lineTo(AN - RE, y); s.absarc(AN - RE, y + RE, RE, -Math.PI / 2, 0); s.lineTo(AN, AL - RE); s.absarc(AN - RE, AL - RE, RE, 0, Math.PI / 2); s.lineTo(q, AL); s.absarc(q, AL - q, q, Math.PI / 2, Math.PI); s.lineTo(0, q); s.absarc(q, q, q, Math.PI, Math.PI * 1.5); return hueco(s, G, y + .29, AN - G * 2, AL - y - .29 - .3, [.04, .15, .15, .04]); },
+  A: () => { const s = new THREE.Shape(), m = .24; s.moveTo(q, 0); s.lineTo(G - q, 0); s.absarc(G - q, q, q, -Math.PI / 2, 0); s.lineTo(G, m); s.lineTo(AN - G, m); s.lineTo(AN - G, q); s.absarc(AN - G + q, q, q, Math.PI, Math.PI * 1.5); s.lineTo(AN - q, 0); s.absarc(AN - q, q, q, -Math.PI / 2, 0); s.lineTo(AN, AL - RE - .1); s.absarc(AN - RE - .1, AL - RE - .1, RE + .1, 0, Math.PI / 2); s.absarc(RE + .1, AL - RE - .1, RE + .1, Math.PI / 2, Math.PI); s.lineTo(0, q); s.absarc(q, q, q, Math.PI, Math.PI * 1.5); return hueco(s, G, m + .28, AN - G * 2, AL - m - .28 - .31, [.2, .2, .04, .04]); },
+  T: () => { const s = new THREE.Shape(), w = AN - .04, c = w / 2, b = AL - .34; s.moveTo(c - G / 2 + q, 0); s.lineTo(c + G / 2 - q, 0); s.absarc(c + G / 2 - q, q, q, -Math.PI / 2, 0); s.lineTo(c + G / 2, b); s.lineTo(w - q, b); s.absarc(w - q, b + q, q, -Math.PI / 2, 0); s.lineTo(w, AL - q); s.absarc(w - q, AL - q, q, 0, Math.PI / 2); s.lineTo(q, AL); s.absarc(q, AL - q, q, Math.PI / 2, Math.PI); s.lineTo(0, b + q); s.absarc(q, b + q, q, Math.PI, Math.PI * 1.5); s.lineTo(c - G / 2, b); s.lineTo(c - G / 2, q); s.absarc(c - G / 2 + q, q, q, Math.PI, Math.PI * 1.5); return s; },
+  O: () => hueco(caja(new THREE.Shape(), 0, 0, AN + .04, AL, [RE + .04, RE + .04, RE + .04, RE + .04]), G, .31, AN + .04 - G * 2, AL - .62, [.17, .17, .17, .17]),
+  V: () => { const s = new THREE.Shape(), w = AN + .08, c = w / 2, g = .4; s.moveTo(c - .16, 0); s.lineTo(c + .16, 0); s.lineTo(w, AL); s.lineTo(w - g, AL); s.lineTo(c, .56); s.lineTo(g, AL); s.lineTo(0, AL); s.closePath(); return s; },
+};
+// sin puntos repetidos: si no, el borde redondeado sale mordido
+const limpia = (pts) => pts.filter((v, i) => v.distanceTo(pts[(i + pts.length - 1) % pts.length]) > 1e-3);
+const neta = (f) => { const { shape, holes } = f.extractPoints(14); const s = new THREE.Shape(limpia(shape)); s.holes = holes.map((h) => new THREE.Path(limpia(h))); return s; };
+const letra = (c, m, depth, gordo = .03, z = 0) => { const g = new THREE.ExtrudeGeometry(neta(LETRA[c]()), { depth, bevelEnabled: true, bevelThickness: Math.min(.045, depth), bevelSize: gordo, bevelOffset: 0, bevelSegments: 6, curveSegments: 18 }); g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.min.x + b.max.x) / 2, -AL / 2, z); const h = new THREE.Mesh(g, m); h.castShadow = h.receiveShadow = true; h.userData.an = b.max.x - b.min.x; return h; };
+const palabra = (t, sep, ...a) => { const g = new THREE.Group(); let x = 0; const l = [...t].map((c) => { const m = letra(c, ...a), w = m.userData.an, pa = new THREE.Group(); pa.add(m); pa.userData = { x: x + w / 2 }; x += w + sep; g.add(pa); return pa; }); x -= sep; l.forEach((p) => { p.userData.x -= x / 2; p.position.x = p.userData.x; }); g.userData = { an: x, l }; return g; };
+const nieve3 = M({ color: 0xffffff, roughness: .34, clearcoat: .7, clearcoatRoughness: .1, envMapIntensity: .4, emissive: 0xffffff, emissiveIntensity: .12 });
+const FX = 2.62, FE = .78; // la tele convertida en «TV»
+// «PATO» va suelto, separado de la tele: letras blancas con un borde azul noche parejo por detrás
+const placa = new THREE.Group(); logo.add(placa);
+const SEPARA = .42, nombre = palabra('PATO', .2, nieve3, .2); placa.add(nombre);
+nombre.userData.l.forEach((pa, i) => { const f = letra('PATO'[i], noche, .34, .115, -.3); pa.add(f); });
+const ESC = .9, anNom = (nombre.userData.an + .23) * ESC; nombre.scale.set(ESC, ESC, 1);
+const letras = nombre.userData.l.map((pa) => ({ pa, x: pa.userData.x }));
+const PCX = FX - 1.5 * FE - SEPARA - anNom / 2;
+const mTv = new THREE.Group(); { const t = palabra('TV', .05, nieve3, .1); const e = .84; t.scale.set(e, e, 1); mTv.add(t); } mTv.position.z = .63; tele.add(mTv);
 // estrellas
 const es = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, q = i % 2 ? .45 : 1; es[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } es.closePath();
 const gEs = new THREE.ExtrudeGeometry(es, { depth: .3, bevelEnabled: true, bevelSize: .12, bevelThickness: .12, bevelSegments: 3 });
 const estrellas = [...Array(14)].map((_, i) => { const m = new THREE.Mesh(gEs, oro); sc.add(m); const a = i / 14 * Math.PI * 2 + (i % 3) * .2; return { m, a, v: .8 + (i * 7 % 5) * .22, t: .06 + (i % 3) * .035 }; });
-window.datos = { ancho, x0, EX };
+window.datos = { PCX, anNom };
 
 const cl = (v) => Math.min(1, Math.max(0, v)), tr = (f, a, b) => cl((f - a) / (b - a)), suave = (t) => t * t * (3 - 2 * t), arco = (t) => Math.sin(t * Math.PI), atras = (t, c = 1.7) => 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2), mez = (a, b, t) => a + (b - a) * t;
 const HX = 1.95;
@@ -102,14 +114,15 @@ function pose(f) {
   const t1 = tr(f, 31, 41), t2 = tr(f, 64, 69); const eT = (f < 31 ? 0 : atras(t1, 2.4)) * (1 - suave(t2)); mTv.visible = eT > .01; mTv.scale.setScalar(Math.max(.01, eT));
   // pato: se agacha, toma envión y se mete; al volver salta de la pantalla
   const ent = tr(f, 3, 11), sal = tr(f, 85, 95); const eP = f < 50 ? (1 - Math.pow(ent, 2) * 1) + arco(tr(f, 1, 6)) * .06 : (f < 85 ? 0 : atras(sal, 2)); pato.visible = eP > .02; pato.scale.set(Math.max(.01, eP), Math.max(.01, eP), Math.max(.01, eP)); pato.rotation.z = arco(tr(f, 1, 7)) * -.06 + Math.sin(sal * Math.PI * 2) * .07 * (1 - sal);
-  // letras: salen disparadas de la pantalla, dan la vuelta y frenan en su lugar
-  letras.forEach((l, i) => { const a = 23 + i * 3.2, t = tr(f, a, a + 15), b = 58 + (3 - i) * 2.2, q = Math.pow(tr(f, b, b + 10), 2); const s = f < 58 ? (t > 0 ? atras(t, 1.5) : 0) : 1 - q; l.pa.visible = s > .02; const ox = FX, d = cl(Math.max(0, s)); const g = f < 58 ? t : 1 - q; l.pa.position.set(mez(ox, l.x, f < 58 ? atras(t, 1.1) : 1 - q), arco(g) * .5 + .02 + arco(tr(f, 44 + i * 2, 51 + i * 2)) * .14, arco(g) * 1.1); l.pa.scale.setScalar(Math.max(.01, mez(.1, 1, s))); l.pa.rotation.set(0, -.1 + (1 - suave(g)) * -Math.PI * 2, (1 - g) * .6); });
+  // las letras salen disparadas de la pantalla, giran y frenan en su lugar; al volver, se meten de a una
+  placa.position.set(PCX, .03, 0);
+  letras.forEach((l, i) => { const a = 24 + i * 3, t = tr(f, a, a + 15), v = 1 - Math.pow(tr(f, 58 + (3 - i) * 2.2, 68 + (3 - i) * 2.2), 2), ida2 = f < 58; const s = ida2 ? (t > 0 ? atras(t, 1.5) : 0) : v, g = ida2 ? t : v; l.pa.visible = s > .02; const on = arco(tr(f, 45 + i * 1.8, 52 + i * 1.8)); l.pa.position.set(mez((FX - PCX) / ESC, l.x, ida2 ? atras(t, 1.1) : v), arco(g) * .45 + on * .1, arco(g) * 1.1); l.pa.scale.setScalar(Math.max(.01, mez(.1, 1, s))); l.pa.rotation.set(0, (1 - suave(g)) * -Math.PI * 2, (1 - g) * .5); });
   const te = tr(f, 33, 56), te2 = tr(f, 85, 96); estrellas.forEach((o) => { const t = te > 0 && te < 1 ? te : te2 > 0 && te2 < 1 ? te2 : 0; o.m.visible = t > 0; const d = (1 - Math.pow(1 - t, 2.2)) * o.v * 1.7; o.m.position.set((te2 > 0 ? HX : FX) + Math.cos(o.a) * (1 + d * .7), -.1 + Math.sin(o.a) * (.8 + d * .75) - t * t * .6, .9); o.m.scale.setScalar(o.t * (1 - t) * 1.3); o.m.rotation.set(t * 4, t * 6, o.a); });
   const b = tr(f, 44, 58); brillo.position.set(-4.5 + b * 9, .6, 2.1); brillo.intensity = arco(b) * 26;
 }
 window.pose = pose; window.ver = (f) => { pose(f); r.render(sc, cam); };
 const hoja = document.createElement('canvas'); hoja.width = W * COL; hoja.height = H * Math.ceil(N / COL); const c = hoja.getContext('2d'); c.imageSmoothingQuality = 'high';
-for (let i = 0; i < N; i++) { pose(i); r.render(sc, cam); c.drawImage(r.domElement, (i % COL) * W, Math.floor(i / COL) * H, W, H); }
+if (!new URLSearchParams(location.search).has('rapido')) for (let i = 0; i < N; i++) { pose(i); r.render(sc, cam); c.drawImage(r.domElement, (i % COL) * W, Math.floor(i / COL) * H, W, H); }
 ver(+(new URLSearchParams(location.search).get('f') || 0)); document.body.append(r.domElement); r.domElement.style.cssText = `width:${W}px;display:inline-block`;
 { const k = document.createElement('canvas'); k.width = W * SS; k.height = H * SS; ver(58); k.getContext('2d').drawImage(r.domElement, 0, 0); k.style.cssText = `width:${W}px`; document.body.append(k); ver(0); }
 hoja.style.cssText = 'width:800px;display:block'; document.body.append(hoja);

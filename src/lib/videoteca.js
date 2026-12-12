@@ -32,21 +32,35 @@ async function opfsDir() { const root = await navigator.storage.getDirectory(); 
 
 /** El archivo guardado de un vídeo (para pasarlo por partes a otro aparato de casa) */
 export async function videoBlob(v) {
-  if (v.store === 'opfs') { const dir = await opfsDir(); return (await dir.getFileHandle(v.id)).getFile(); }
+  if (v.store === 'opfs') { const dir = await opfsDir(); return (await dir.getFileHandle(v.file || v.id)).getFile(); }
   return tx(BLOBS, 'readonly', (s) => s.get(v.id));
 }
 /** Dirección para reproducir el vídeo guardado (hay que liberarla con URL.revokeObjectURL al terminar) */
 export async function videoUrl(v) {
   let blob = null;
-  if (v.store === 'opfs') { const dir = await opfsDir(); blob = await (await dir.getFileHandle(v.id)).getFile(); }
+  if (v.store === 'opfs') { const dir = await opfsDir(); blob = await (await dir.getFileHandle(v.file || v.id)).getFile(); }
   else blob = await tx(BLOBS, 'readonly', (s) => s.get(v.id));
   if (!blob) throw new Error('No encuentro el archivo de este vídeo en el dispositivo');
   return URL.createObjectURL(blob);
 }
 
+/** Cambia el archivo de un vídeo por otro que llega de la red (por ejemplo, con el sonido arreglado). El viejo se borra recién al final. */
+export async function cambiarArchivo(id, resp) {
+  const v = await getVideo(id); if (!v) return; const total = +resp.headers.get('content-length') || 0; let patch;
+  if (v.store === 'opfs') {
+    const dir = await opfsDir(); const file = `${id}-${Date.now().toString(36)}`; const w = await (await dir.getFileHandle(file, { create: true })).createWritable();
+    try { await resp.body.pipeTo(w); const f = await (await dir.getFileHandle(file)).getFile(); if (!f.size || (total && f.size !== total)) throw new Error('Llegó incompleto'); const p = await probe(f); if (!p.playable || Math.abs((p.dur || 0) - v.dur) > Math.max(5, v.dur * 0.02)) throw new Error('No quedó bien'); patch = { file, size: f.size }; }
+    catch (e) { await dir.removeEntry(file).catch(() => {}); throw e; }
+    const viejo = v.file || v.id; await updateVideo(id, { ...patch, mime: 'video/mp4', sonido: 'ok' });
+    setTimeout(() => dir.removeEntry(viejo).catch(() => {}), 8000); // la tele puede estar usándolo: se le da tiempo a cambiar
+  } else {
+    const f = await resp.blob(); if (!f.size || (total && f.size !== total) || !(await probe(f)).playable) throw new Error('No quedó bien');
+    await tx(BLOBS, 'readwrite', (s) => s.put(f, id)); await updateVideo(id, { size: f.size, mime: 'video/mp4', sonido: 'ok' });
+  }
+}
 export async function removeVideo(id) {
   const v = await getVideo(id);
-  if (v?.store === 'opfs') { try { (await opfsDir()).removeEntry(id); } catch {} }
+  if (v?.store === 'opfs') { try { (await opfsDir()).removeEntry(v.file || id); } catch {} }
   await tx(BLOBS, 'readwrite', (s) => s.delete(id)).catch(() => {});
   await tx(META, 'readwrite', (s) => s.delete(id)); emit();
 }
@@ -128,6 +142,7 @@ export async function addVideo(file, onProgress = () => {}, job = null) {
   await tx(META, 'readwrite', (s) => s.put(meta)); emit();
   // se busca sola su obra en la app (portada, ficha y año); si no aparece, queda con el fotograma
   linkToWork(meta).catch(() => {});
+  import('./sonido.js').then((m) => m.revisarSonido()).catch(() => {}); // si el audio viene en Dolby o DTS, se arregla solo
   return meta;
 }
 

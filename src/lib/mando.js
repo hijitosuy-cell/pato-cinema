@@ -44,7 +44,7 @@ async function compartirVideoteca(c, d) {
     } else if (d.vt === 'trozo') {
       const meta = await vt.getVideo(d.id); const blob = meta && await vt.videoBlob(meta);
       if (!blob) return c.send({ rid: d.rid, error: 'no-esta' });
-      const s = Math.max(0, d.s | 0), e = Math.min(blob.size - 1, d.e == null ? s + 2 ** 21 - 1 : d.e, s + 2 ** 22 - 1);
+      const s = Math.max(0, Math.floor(+d.s) || 0), e = Math.min(blob.size - 1, d.e == null ? s + 2 ** 21 - 1 : d.e, s + 2 ** 22 - 1);
       c.send({ rid: d.rid, total: blob.size, type: meta.mime || blob.type || 'video/mp4', buf: await blob.slice(s, e + 1).arrayBuffer() });
     }
   } catch { try { c.send({ rid: d.rid, error: 'fallo' }); } catch {} }

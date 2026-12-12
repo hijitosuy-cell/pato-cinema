@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 // se transforma en «PATO TV» y vuelve. Los cuadros ya vienen dibujados (scripts/mosca3d.html): quieto no gasta batería.
 const W = 400, H = 210, N = 96, COL = 8, FPS = 30, NOMBRE = 58, CADA = 18000, QUIETO = 5000;
 let hoja = null, ultima = 0;
-const cargar = () => (hoja ||= new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { hoja = null; mal(); }; i.src = 'mascot/mosca3d.webp?4'; }));
+const cargar = () => (hoja ||= new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { hoja = null; mal(); }; i.src = 'mascot/mosca3d.webp?5'; }));
 
 // en la placa entre programas: solo se transforma en el nombre y se queda
 export function Logo3D() { const cv = usePato(true); return <canvas ref={cv} width={W} height={H} />; }

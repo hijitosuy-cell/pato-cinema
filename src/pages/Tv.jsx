@@ -528,7 +528,7 @@ function TvSet({ channels, onVivo }) {
     if (a.it.local) import('../lib/videoteca.js').then(async (m) => { const meta = await m.getVideo(a.it.local); if (gone) return; if (!meta) { setProg((x) => x + 1); return; } blobUrl = await m.videoUrl(meta); if (gone) { URL.revokeObjectURL(blobUrl); return; } v.src = blobUrl; v.load(); }).catch(() => setProg((x) => x + 1));
     else if (a.it.casa) import('../lib/casa.js').then(async (m) => { const r = await m.direccion(a.it); if (gone) { if (r.blob) URL.revokeObjectURL(r.url); return; } if (r.blob) blobUrl = r.url; v.src = r.url; v.load(); }).catch(() => { toast('No llego a la PC de casa: ¿está abierto Pato TV ahí?', 'Tv'); setProg((x) => x + 1); });
     else { v.src = `${a.it.url}#t=${Math.floor(a.offset)}`; v.load(); }
-    const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.play().then(() => setNeedTap(false)).catch(callar(v)); };
+    const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.muted = mutedRef.current; v.play().then(() => setNeedTap(autoMuted.current)).catch(callar(v)); };
     const onPlaying = () => { setStatic(false); skipRef.current = 0; };
     const onEnded = () => setProg((x) => x + 1);
     const onErr = () => { setStatic(true); skipRef.current += 1; if (skipRef.current <= 3) { shift.current.ms += Math.max(1, a.it.dur - a.offset + 1) * 1000; setTimeout(() => setProg((x) => x + 1), 900); return; } skipRef.current = 0; setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => tune(ci + 1), 2000); };
@@ -773,6 +773,10 @@ function TvSet({ channels, onVivo }) {
   useEffect(() => { if (channels.length) contarALosCelulares({ lista: listaCel() }); }, [channels]);
   const tengoVideos = channels.some((c) => c.key === 'mi-videoteca' && c.items[0]?.local);
   useEffect(() => { if (!cel && tengoVideos) abrirMando(false); }, [tengoVideos]);
+  // videos con el sonido en Dolby/DTS: se arreglan solos y, si justo se está viendo uno, se vuelve a cargar ya con sonido
+  useEffect(() => { if (tengoVideos) import('../lib/sonido.js').then((m) => m.revisarSonido()); }, [tengoVideos]);
+  const airRef = useRef(); airRef.current = air;
+  useEffect(() => { const f = (e) => { if (airRef.current?.it.local === e.detail) setProg((x) => x + 1); }; addEventListener('patotv:sonido', f); return () => removeEventListener('patotv:sonido', f); }, []);
   const canalAhora = useRef(ch.key); useEffect(() => { if (canalAhora.current !== ch.key) { antCanal.current = canalAhora.current; canalAhora.current = ch.key; } }, [ch.key]);
   useEffect(() => { contarALosCelulares({ n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap }); }, [ch.key, air?.it.title, muted, needTap]);
   const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted || needTap) unmute(); showOsd(); };

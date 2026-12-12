@@ -4,16 +4,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { audio } from './audio.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const port = +process.argv[2] || 4321;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-http.createServer(async (req, res) => {
+const servidor = http.createServer(async (req, res) => {
   const U = new URL(req.url, 'http://x');
   // Direcciones de este PC en la red de casa, para abrir la app en el celular con un QR
   if (U.pathname === '/lan') {
     const ips = Object.values(os.networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(n.address)).map((n) => `http://${n.address}:${port}/`);
     res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(ips));
   }
+  // Arreglar el sonido Dolby/DTS de los videos de la videoteca (solo desde esta PC)
+  if (U.pathname === '/audio') return audio(req, res);
   // Subtítulos del Internet Archive (su servidor no permite leerlos desde el navegador)
   if (U.pathname === '/sub') {
     try {
@@ -33,4 +36,6 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': /.(html|json|webmanifest)$|sw.js$/.test(file) ? 'no-cache' : 'public, max-age=3600' });
     fs.createReadStream(file).pipe(res);
   });
-}).listen(port, '0.0.0.0', () => console.log(`Pato Cinema en http://localhost:${port}`));
+});
+servidor.requestTimeout = 0; // los videos grandes tardan en pasar
+servidor.listen(port, '0.0.0.0', () => console.log(`Pato Cinema en http://localhost:${port}`));
