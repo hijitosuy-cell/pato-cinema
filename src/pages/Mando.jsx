@@ -62,7 +62,7 @@ export default function Mando({ id: id0, local }) {
   const zf = tele.soloFav && (tele.favs || []).length > 1; // zapping solo entre favoritos
   const cambiarEstilo = () => { const e = estilo === 'real' ? 'digital' : 'real'; setEstilo(e); try { localStorage.setItem(ESTILO, e); } catch {} };
   return (
-    <div className={'mando estilo-' + estilo + (local ? ' embebido' : '')}>
+    <div className={'mando estilo-' + estilo + (local ? ' embebido' + (local.lado ? ' lado' : '') : '')}>
       {!local && <header className="mando-top">
         <a href="#/tv" aria-label="Volver a Pato TV"><Ico name="ChevronLeft" size={22} /></a>
         <button className="mando-estilo" onClick={cambiarEstilo} aria-label="Cambiar el estilo del control"><span className={estilo === 'digital' ? 'on' : ''}>Digital</span><span className={estilo === 'real' ? 'on' : ''}>Realista</span></button>

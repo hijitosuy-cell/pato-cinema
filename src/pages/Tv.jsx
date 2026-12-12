@@ -1023,7 +1023,7 @@ function TvSet({ channels, onVivo, onApagar }) {
             <div className="ptv-extra">{extra}</div>
           </div>
           {!fs && funciones && createPortal(funciones, document.body)}
-          {enviar && <EnviarTele ch={ch} video={vref.current} yt={yt} seg={yt?.vivo || yt?.hoy || !air ? 0 : (Date.now() - air.startedAt) / 1000} cel={cel} toast={toast} onClose={() => setEnviar(false)} onControl={() => { setEnviar(false); setDock(false); setRemoteOpen(true); }}
+          {enviar && <EnviarTele ch={ch} video={vref.current} yt={yt} seg={yt?.vivo || yt?.hoy || !air ? 0 : (Date.now() - air.startedAt) / 1000} cel={tel} toast={toast} onClose={() => setEnviar(false)} onControl={cel && (() => { setEnviar(false); setDock(false); setRemoteOpen(true); })}
             onListo={(x) => { setEnviar(false); setMuted(true); toast(`Ya se ve en ${x.n === 'Tele' ? 'la tele' : 'la PC'}. Acá quedó en silencio`, 'Tv'); if (cel) { try { localStorage.setItem('patotv:mando-tele', x.id); } catch {} location.hash = '#/mando'; } }} />}
           {mandoQR && <MandoQR key={String(fs)} id={mandoQR} onClose={() => setMandoQR(null)} />}
           {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}
@@ -1048,7 +1048,7 @@ function TvSet({ channels, onVivo, onApagar }) {
             </div>
           )}
 
-          {remoteOpen && !rmLado && matchMedia('(max-width: 1020px)').matches ? createPortal(<Mando local={{
+          {remoteOpen && matchMedia('(max-width: 1020px)').matches ? createPortal(<Mando local={{ lado: rmLado,
             tele: { n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap, lista: listaCel(), ant: chAnt ? [chAnt.n, chAnt.name] : null, dormir: hasta, favs, suave, soloFav, look, fin: !!finProg },
             mandar: (d) => (d.c === 'ch' ? paso(d.d > 0 ? 1 : -1) : cmdRef.current(d)), cerrar: () => setRemoteOpen(false), pantalla: () => { setRemoteOpen(false); full('screen'); } }} />, document.body) : ((mando) => remoteOpen && matchMedia('(max-width: 1020px)').matches ? createPortal(mando, document.body) : mando)(
           <div className={'remote' + (remoteOpen ? ' open' + (rmLado ? ' lado' : '') : '')} role="group" aria-label="Mando a distancia" onClick={(e) => { if (e.target.closest('.rm-close')) setRemoteOpen(false); }}>

@@ -2352,7 +2352,7 @@ html.pf-on :is(.ptv-set, .crt, .crt-body):not(#x) { position: static !important;
 .tel-h .ptv-now b { font-size: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tel-h .ptv-quick { flex-wrap: nowrap; } .tel-h .ptv-quick :is([aria-label="Abrir el mando a distancia"], [aria-label="Subtítulos en español"], [aria-label="Pantalla completa con el marco de la tele"]) { display: none; }
 .tel-h .ptv-quick .rk { height: 40px; } .tel-h .ptv-quick .rk.gold { flex: 0 0 52px; }
-.tel-h .remote { padding: 12px 16px 10px; gap: 8px; width: 210px; align-self: center; } .tel-h .remote .rm-ir, .tel-h .remote .rm-logo, .tel-h .remote .rm-looks ~ .rm-looks { display: none; }
+.tel-h .remote { padding: 12px 16px 10px; gap: 8px; width: 210px; align-self: center; } .tel-h .remote .rm-ir, .tel-h .remote .rm-logo, .tel-h .remote .rm-cel { display: none; }
 .tel-h .remote .rm-pad { gap: 6px 10px; } .tel-h .remote .rk.num { width: 40px; height: 34px; border-radius: 12px; }
 .tel-h .remote .rocker button { height: 30px; padding: 0; } .tel-h .remote .rocker { padding: 2px 0; }
 .tel-h .ptv-guide { margin-top: 14px; }
@@ -2942,3 +2942,15 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .embebido .fun-fondo { position: absolute; } .embebido .mando-lista { padding-top: 12px; }
 
 @media (max-height: 690px) { .mando.embebido .mando-numeros { grid-template-columns: repeat(6, 1fr); } .mando.embebido .mando-numeros button { height: 44px; border-radius: 14px; font-size: 18px; } .mando.embebido .mando-numeros .mando-guia { font-size: 9.5px; } }
+/* acostado: el mismo control, al costado de la imagen */
+@media (max-width: 1020px) { .ptv-main.con-lado { padding-right: calc(266px + env(safe-area-inset-right)); } }
+.mando.embebido.lado { top: 0; left: auto; width: calc(260px + env(safe-area-inset-right)); box-sizing: border-box; padding: 6px calc(6px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) 6px; border-radius: 24px 0 0 24px; }
+.mando.embebido.lado .mando-cuerpo { max-width: none; padding: 8px 10px; border-radius: 22px; gap: 6px; }
+.mando.embebido.lado .mando-pantalla { min-height: 40px; padding: 3px 4px 3px 10px; gap: 8px; } .mando.embebido.lado .mando-pantalla > b { font-size: 20px; } .mando.embebido.lado .mando-pantalla small { display: none; } .mando.embebido.lado .mando-cerrar { width: 34px; height: 34px; }
+.mando.embebido.lado .mando-fun { gap: 4px; } .mando.embebido.lado .mando-fun button { height: 40px; font-size: 9.5px; padding: 0; border-radius: 10px; } .mando.embebido.lado .mando-fun svg { width: 15px; height: 15px; }
+.mando.embebido.lado .mando-rockers { gap: 8px; } .mando.embebido.lado .mando-rocker button { height: clamp(32px, 11dvh, 54px); } .mando.embebido.lado .mando-centro { gap: 5px; } .mando.embebido.lado .mando-mute { width: 38px; height: 38px; } .mando.embebido.lado .mando-mute svg { width: 19px; height: 19px; } .mando.embebido.lado .mando-chico { height: 26px; border-radius: 9px; }
+.mando.embebido.lado .mando-numeros { grid-template-columns: repeat(6, 1fr); gap: 5px; } .mando.embebido.lado .mando-numeros button { height: 36px; border-radius: 10px; font-size: 16px; } .mando.embebido.lado .mando-numeros .mando-guia small { display: none; }
+.mando.embebido.lado .mando-lista { padding: 8px; gap: 6px; } .mando.embebido.lado .mando-lista input { padding: 9px 10px; font-size: 16px; letter-spacing: 0; } .mando.embebido.lado .mando-lista header button { width: 40px; }
+.mando.embebido.lado .fun-fondo { padding: 6px; } .mando.embebido.lado .fun { max-height: 100%; padding: 10px; } .mando.embebido.lado .fun b { font-size: 14px; } .mando.embebido.lado .fun footer { display: none; } .mando.embebido.lado .fun .mando-looks { gap: 5px; } .mando.embebido.lado .fun .mando-looks button { min-height: 40px; font-size: 11.5px; padding: 2px; }
+/* celular acostado (como en la PC): el celular ya es el control, no hace falta ofrecerlo */
+.tel-h .ptv-quick.ptv-quick [aria-label="Usar el celular como control"] { display: none; }

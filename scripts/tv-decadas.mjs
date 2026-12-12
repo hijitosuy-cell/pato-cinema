@@ -11,7 +11,7 @@ const ESP = /[ñ¿¡áéíóú]|\b(el|la|los|las|del|de|un|una|con|por|para|que|
 const ING = /\b(the|of|and|with|you|your|my|is|are|to|how|what|why|we|this|full episodes?|full movie|from|for|behind|best|und|der|das|mit|les|avec|christmas|halloween)\b/i;
 const cuantas = (t, r) => (t.match(r) || []).length;
 const PORT = /ç[aã]o|ç[oõ]es|\b(não|você|remédio|uma)\b/i; // los videos en portugués tampoco
-const enIngles = (t) => (PORT.test(t) && !/español|latino|doblad/i.test(t)) || cuantas(t, /\b(the|of|and|with|from|its|you|your|my|is|are|how|what|why|for|we|this)\b/gi) > 1 + cuantas(t, /[ñ¿¡áéíóú]|\b(el|los|las|del|de|un|una|con|por|para|que|y|en|mi|tu|su|al|es|como)\b/gi) || /\b(in english|full episodes?|english (dub|version))\b/i.test(t) && !/español|latino|castellano/i.test(t) || (!ESP.test(t) && ING.test(t));
+const enIngles = (t) => /\b(ita|eng|vo) sub\b|(pel[ií]cula|completa|hd|con|y) .{0,12}subt[ií]tul(os|ada) (en|al)? ?espa|\bvose\b|^il marchese/i.test(t) || (PORT.test(t) && !/español|latino|doblad/i.test(t)) || cuantas(t, /\b(the|of|and|with|from|its|you|your|my|is|are|how|what|why|for|we|this)\b/gi) > 1 + cuantas(t, /[ñ¿¡áéíóú]|\b(el|los|las|del|de|un|una|con|por|para|que|y|en|mi|tu|su|al|es|como)\b/gi) || /\b(in english|full episodes?|english (dub|version))\b/i.test(t) && !/español|latino|castellano/i.test(t) || (!ESP.test(t) && ING.test(t));
 // van al fondo de la guía, aparte: hay que leer subtítulos
 const SUBT = /^(tv-tallerfriki|tv-guiasviaje|tv-looneyantes|toon-30s|vivo-metvtoons|fiesta-navidad-clasica|fiesta-halloween)$/;
 // cuentas que hablan en inglés aunque YouTube muestre el título traducido. Varias tienen doblaje, pero dentro de una app
