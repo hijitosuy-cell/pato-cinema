@@ -9,6 +9,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__pa
 
 import { startCloud } from './lib/cloud.js';
 import { startFit } from './lib/fit.js';
+import { ES_TV } from './lib/tvcanales.js';
 import { startArrows } from './lib/arrows.js';
 import { loadSagas } from './data/rooms.js';
 // al abrir la app, lo primero es Pato TV
@@ -37,4 +38,9 @@ addEventListener('vite:preloadError', (e) => { e.preventDefault?.(); try { if (s
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
+// la PC comparte su videoteca con los aparatos de casa mientras Pato Cinema esté abierto, en cualquier pantalla (no solo en Pato TV)
+if (ES_TV || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) setTimeout(async () => {
+  const [m, v] = await Promise.all([import('./lib/mando.js'), import('./lib/videoteca.js').then((x) => x.listVideos())]);
+  if (v.length || m.codigoGuardado()) m.abrirTele().catch(() => {});
+}, 4000);
 if (import.meta.env.PROD) import('./lib/version.js').then((m) => m.vigilarVersion()).catch(() => {});

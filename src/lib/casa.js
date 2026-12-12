@@ -1,33 +1,48 @@
 // Ver en este aparato la videoteca de la PC de casa: se conecta directo a la PC (WebRTC con PeerJS)
 // y pide el video por partes; el service worker se las da al reproductor como si fuera un archivo común.
+import { familia, presentarse, aprender } from './familia.js';
 const PRE = 'patotv-';
 const pendientes = new Map(); let con = null, abriendo = null, codigo = null, rid = 0;
 
 // el código de la PC: el mismo que se usa para el control con el celular
 export const codigoCasa = () => { try { return localStorage.getItem('patotv:casa') || localStorage.getItem('patotv:mando-tele'); } catch { return null; } };
-export const guardarCodigoCasa = (c) => { try { localStorage.setItem('patotv:casa', c); } catch {} };
+export const guardarCodigoCasa = (c) => { try { localStorage.setItem('patotv:casa', c); } catch {} dispatchEvent(new Event('patotv:casa')); };
+export const limpiarCodigo = (t) => t.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function conectar(id) {
   if (con?.open && codigo === id) return Promise.resolve(con);
   if (abriendo && codigo === id) return abriendo;
-  codigo = id;
-  return (abriendo = import('peerjs').then(({ Peer }) => new Promise((ok, mal) => {
-    const p = new Peer({ debug: 0 });
-    const fin = setTimeout(() => { mal(new Error('La PC no contesta')); p.destroy(); abriendo = null; }, 12000);
+  con?.close(); con = null; codigo = id;
+  const este = import('peerjs').then(({ Peer }) => new Promise((ok, mal) => {
+    const p = new Peer({ debug: 0 }); let listo = false;
+    const falla = (e) => { if (listo) return; listo = true; clearTimeout(fin); p.destroy(); mal(e); };
+    const fin = setTimeout(() => falla(new Error('La PC no contesta')), 12000);
     p.on('open', () => {
       const c = p.connect(PRE + id, { reliable: true, metadata: { casa: 1 } });
-      c.on('open', () => { clearTimeout(fin); con = c; abriendo = null; ok(c); });
-      c.on('data', (d) => { const f = pendientes.get(d?.rid); if (f) { pendientes.delete(d.rid); f(d); } });
-      c.on('close', () => { if (con === c) con = null; for (const f of pendientes.values()) f({ error: 'cortado' }); pendientes.clear(); });
+      c.on('open', () => { if (listo) return; listo = true; clearTimeout(fin); con = c; c.send(presentarse()); ok(c); });
+      c.on('data', (d) => { if (d?.fam) return aprender(d.fam); const f = pendientes.get(d?.rid); if (f) { pendientes.delete(d.rid); f(d); } });
+      c.on('close', () => { p.destroy(); if (con !== c) return; con = null; for (const f of pendientes.values()) f({ error: 'cortado' }); pendientes.clear(); });
     });
-    p.on('error', (e) => { if (!con) { clearTimeout(fin); abriendo = null; mal(e); } });
-  })));
+    p.on('error', falla);
+  })).finally(() => { if (abriendo === este) abriendo = null; });
+  return (abriendo = este);
 }
-async function pedir(msg, ms = 20000) {
-  const c = await conectar(codigoCasa());
-  return new Promise((ok) => { const r = ++rid; const t = setTimeout(() => { pendientes.delete(r); ok({ error: 'tarde' }); }, ms); pendientes.set(r, (d) => { clearTimeout(t); ok(d); }); c.send({ ...msg, rid: r }); });
+async function pedir(msg, ms = 20000, id = codigoCasa()) {
+  const c = await conectar(id);
+  return new Promise((ok) => { const r = ++rid; const t = setTimeout(() => { pendientes.delete(r); if (con === c) { con = null; c.close(); } ok({ error: 'tarde' }); }, ms); pendientes.set(r, (d) => { clearTimeout(t); ok(d); }); c.send({ ...msg, rid: r }); });
 }
-export async function listaDeLaPC() { if (!codigoCasa()) return []; const d = await pedir({ vt: 'lista' }, 10000); return d.l || []; }
+export const hayCasa = () => familia().length > 0;
+// se prueba primero la última que contestó y después los demás aparatos enlazados, hasta dar con el que tiene los videos
+export async function listaDeLaPC() {
+  const ult = localStorage.getItem('patotv:casa'); let alguno = false, error = null;
+  const ids = [...new Set([ult, ...familia().sort((a, b) => (b.n === 'PC') - (a.n === 'PC')).map((x) => x.id)].filter(Boolean))];
+  for (const id of ids) {
+    const d = await pedir({ vt: 'lista' }, 10000, id).catch((e) => ({ error: e.message }));
+    if (d.l?.length) { try { localStorage.setItem('patotv:casa', id); } catch {} return d.l; }
+    if (d.l) alguno = true; else error = d.error;
+  }
+  if (!alguno && ids.length) throw new Error(error); return [];
+}
 // de a una parte por vez: si se piden varias juntas, los pedazos grandes se mezclan en la conexión y alguno no llega
 let cola = Promise.resolve();
 // los pedazos grandes llegan como Uint8Array: se pasan a ArrayBuffer para poder mandarlos al service worker

@@ -964,6 +964,39 @@
    ]
   ]
  },
+ "tv-clima": {
+  "dias": 4,
+  "de": [
+   [
+    "UCRJuF3MHwrilm3coZcRRyIg",
+    "Ignacio Bergara"
+   ],
+   [
+    "UCqDb-p_KFvYWy6Oi4IEknAw",
+    "Instituto Uruguayo de Meteorología"
+   ],
+   [
+    "UCvCgJr5Agg5HCbHUF4Pak2g",
+    "Tormentas Argentinas"
+   ],
+   [
+    "UCHmbfl4-AUAFyrzaz6gsaLQ",
+    "Servicio Meteorológico Nacional Argentina"
+   ],
+   [
+    "UCeb98XzHDzBCRZGFlqYDXmQ",
+    "Meteored Argentina"
+   ],
+   [
+    "UCCz4GyQ7M9hfGbTli8-enbw",
+    "Meteored España"
+   ],
+   [
+    "UCPE9p7dtNAXjJmp3OpqEjAw",
+    "smnmexico"
+   ]
+  ]
+ },
  "tv-visualpolitik": {
   "dias": 14,
   "de": [

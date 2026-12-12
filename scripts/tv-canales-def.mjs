@@ -286,6 +286,23 @@ export const DEF = [
   ['tecno', 'Tecnología: Nate Gentile y ZoomF7', Y, ['cr:cr-nategentile', 'cr:cr-zoomf7', '@DotCSV'], { min: 5 }],
   ['viajesmundo', 'Viajes por el mundo', V, ['cr:cr-alanxelmundo', 'cr:cr-ktraveling', 'cr:cr-viajandoconmirko', 'cr:cr-enriquealex', 'cr:cr-sezarblue', 'cr:cr-camallerysvlogs', '@samuelyaudrey', '@losviajesdenicovilla', 'cr:yt-viajes'], { min: 6 }],
   ['mochileros', 'Mochileros y rutas', V, ['@Clavero', '@HiClavero', '@Mochileros-TV', 'Misias pero viajeras', '@ANTONIODEVIAJE', '@virguidetti', '@Seba.adventure', 'cr:yt-viajeros'], { min: 5 }],
+  // juguetes, coleccionismo y cosas frikis
+  ['juguetes', 'Juguetes de antes: los 70, 80 y 90', 'Juguetes y coleccionismo', ['@MadhunterJuguetesAntiguos', '@lolepunx', '@juguetesquedejaronhuella369', '@coleccionablesantiguosymas', '@rincondeljuguete', '@elgenillo4203'], { min: 4, no: /miembros|sorteo/i }],
+  ['figuras', 'Figuras de acción, Funko y colecciones', 'Juguetes y coleccionismo', ['@arturocoleccionista', '@ShaolinRickGeek', '@MundoColeccionista', '@funkoloki', '@FunkoReviewsEsp', '@Yavin4Coleccionables'], { min: 4, no: /miembros|sorteo/i }],
+  ['autitos', 'Hot Wheels y autitos de colección', 'Juguetes y coleccionismo', ['@Edgarlopezcollector', '@HotwheelsColeccionistas', '@bambi_coleccionista', '@MarvinBara', '@HotWheelsEspañol'], { min: 4, no: /miembros|sorteo/i }],
+  ['legos', 'LEGO: construcciones y secretos', 'Juguetes y coleccionismo', ['@TheLEGOGroup', '@LEGO', '@Alfstufff', '@MocPLANET'], { min: 2 }],
+  ['cartas', 'Cartas Pokémon y coleccionables', 'Juguetes y coleccionismo', ['@POKEMILLON', '@UniverseCards', '@ColeccionistaRandom', '@BoffeTCG', '@evans.collection', '@TCGCrossCollector'], { min: 5, no: /miembros|sorteo/i }],
+  ['maquetas', 'Maquetas, modelismo y trenes a escala', 'Juguetes y coleccionismo', ['@MaquetismosWOODY', '@sergiomorocanaldemodelismo', '@JunFreakModelling', '@ModelismoNavalyMaquetas', '@estacionkbza-ferromodelismo'], { min: 4 }],
+  ['juegosmesa', 'Juegos de mesa y rol', 'Juguetes y coleccionismo', ['@LaMesadeDam', '@Juegosdemesa221b', '@Jan.Solo_', '@juegosdemesayrol5999'], { min: 5 }],
+  ['friki', 'Cultura friki: cómics, superhéroes y sagas', 'Juguetes y coleccionismo', ['@UtopíaFriki', '@LaFrikiCueva', '@TiempoMorfosis', '@realidadesfrikis7812'], { min: 5, no: /miembros/i }],
+  ['restaura', 'Restauraciones: juguetes y objetos como nuevos', 'Juguetes y coleccionismo', ['@JuguetesOlvidados', '@ChipChannelRestorations', '@Restoration'], { min: 4 }],
+  ['tallerfriki', 'Taller friki: props de cine y juguetes (inglés, con subtítulos)', 'Juguetes y coleccionismo', ['@tested', '@SecretGalaxyTV'], { min: 5 }],
+  // clima, tormentas y turismo
+  ['clima', 'El clima y la meteorología', 'Clima y naturaleza', ['@ignaciobergarameteo', '@INUMETUruguay_oficial', '@TormentasArgentinas', '@SMN_Argentina', '@Meteored_AR', '@MeteoredES', '@smnmexico-tiempo-y-clima'], { min: 1.5 }],
+  ['tornados', 'Cazadores de tornados y tormentas', 'Clima y naturaleza', ['@ReedTimmerWx', '@PecosHank', '@FreddyMcKinney', '@RyanHallYall', '@matimederos_uru'], { min: 4, no: /podcast|q&a|merch|members/i }],
+  ['furia', 'La furia de la naturaleza: huracanes, volcanes y terremotos', 'Clima y naturaleza', ['@NationalGeographicEspanol', '@dwdocumental', '@documentalesgratuitos', '@VolcanoDiscovery'], { min: 3, q: ['tornado', 'huracán', 'volcán', 'terremoto', 'tsunami', 'tormenta', 'catástrofe natural'], re: /tornado|hurac[aá]n|volc[aá]n|volcano|erupci|eruption|\blava\b|terremoto|sism|tsunami|torment|inundaci|ciclón|desastre|cat[aá]strofe|avalancha|rayos?\b|clima extremo/i, no: /traficant|narco|cocaína|militar|lavador|a juicio/i }],
+  ['turismo', 'Turismo: conocé el mundo', V, ['@UruguaySorprende', '@VisitArgentina', '@visitperu', '@colombiatravel', '@chiletravel', '@spain', '@VisitJapan', '@Australia'], { min: 2.5, no: /industria|reuniones|convenci|event|cannes|mundial|f[uú]tbol|football|clip corto|webinar|jornada|congreso|foro|inversi|trade|business|negocio|marca pa[ií]s|presentaci|rueda de prensa|workshop|sector|profesional|b2b|fitur|marketing|award|premio|conference|summit|training|log[ií]stic/i }],
+  ['guiasviaje', 'Guías de ciudades del mundo (inglés, con subtítulos)', V, ['@Expedia', '@touropia'], { min: 3 }],
   ['inmenso', 'Un Mundo Inmenso: geografía', V, ['cr:cr-unmundoinmenso'], { min: 4 }],
   ['dross', 'Dross', M, ['cr:cr-dross'], { min: 5 }], ['magnus', 'Magnus Mefisto', M, ['@magnusmefisto'], { min: 5 }], ['fusgo', 'Fusgo', M, ['@FusgoHistorias'], { min: 5 }],
   ['misterios', 'Misterios y enigmas', M, ['cr:cr-mundodesconocido', 'cr:cr-vmgranmisterio', 'cr:cr-jasonthores', 'cr:cr-lorddraugr', '@LagunaNegraMisterios', '@EnNombredelMisterio', '@ElDiaQue', 'cr:yt-misterio'], { min: 6 }],
@@ -367,6 +384,7 @@ export const ACTUAL = new Map(Object.entries({
   tyc: 4, espn: 4, dsports: 4, 412: 7, picado: 5, futradio: 4, futespana: 4, futmexico: 4, futlatino: 5, azz: 5, chiringuito: 3, futanalisis: 14, deportehoy: 2, uydeportes: 7, uyfutbol: 7,
   basquet: 7, mma: 14, boxeo: 14, lucha: 7, kings: 14, liberta: 14, river: 7, grandesarg: 7, tenis: 14, motores: 14, autos: 21, rugby: 21, resumenes: 14,
   luzu: 4, olga: 4, streaming: 4, streaming2: 4, neura: 4, lacobra: 10, davoo: 10, yeguas: 30, uytele: 14,
+  clima: 4,
   podtop: 45, poddeporte: 30, musicaprog: 30, trailers: 45, criticas: 45, tecno2: 21,
 }));
 // noticieros del Uruguay y BBC (vienen de base.json, ya con su lista)

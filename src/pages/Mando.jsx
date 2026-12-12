@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Ico } from '../components/icons.jsx';
 import { conectarCelular } from '../lib/mando.js';
+import { familia, olvidar } from '../lib/familia.js';
 
 // El celular como control remoto de la tele (Pato TV abierto en la tele o en la compu)
 const CLAVE = 'patotv:mando-tele', ESTILO = 'patotv:mando-estilo';
@@ -8,10 +9,17 @@ const pad = (n) => String(n).padStart(2, '0');
 const vibrar = () => { try { navigator.vibrate?.(12); } catch {} };
 
 export default function Mando({ id: id0 }) {
-  const [id, setId] = useState(() => { const x = (id0 || '').toLowerCase(); if (x) return x; try { return localStorage.getItem(CLAVE) || ''; } catch { return ''; } });
+  const [id, setId] = useState(() => { const x = (id0 || '').toLowerCase(); if (x === 'nuevo') return ''; if (x) return x; try { return localStorage.getItem(CLAVE) || familia()[0]?.id || ''; } catch { return ''; } });
   const [codigo, setCodigo] = useState('');
   const [st, setSt] = useState('conectando');
   const [tele, setTele] = useState({});
+  const [fam, setFam] = useState(familia);
+  useEffect(() => { const f = () => setFam(familia()); addEventListener('patotv:familia', f); return () => removeEventListener('patotv:familia', f); }, []);
+  const ir = (x) => { if (x === id) return; setTele({}); setSt('conectando'); setId(x); };
+  // si este aparato no está prendido y hay otro de casa que sí, se prueba con ese
+  useEffect(() => { if (st !== 'no-esta') return; const i = fam.findIndex((x) => x.id === id), otro = fam[(i + 1) % fam.length]; if (!otro || otro.id === id) return; const t = setTimeout(() => ir(otro.id), 3000); return () => clearTimeout(t); }, [st, id, fam]);
+  const quitar = () => { olvidar(id); const l = familia().filter((x) => x.id !== id); setFam(l); setTele({}); setId(l[0]?.id || ''); };
+  const enSafari = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone;
   const [lista, setLista] = useState(false);
   const [num, setNum] = useState('');
   const [estilo, setEstilo] = useState(() => { try { return localStorage.getItem(ESTILO) || 'real'; } catch { return 'real'; } });
@@ -51,8 +59,9 @@ export default function Mando({ id: id0 }) {
       <header className="mando-top">
         <a href="#/tv" aria-label="Volver a Pato TV"><Ico name="ChevronLeft" size={22} /></a>
         <button className="mando-estilo" onClick={cambiarEstilo} aria-label="Cambiar el estilo del control"><span className={estilo === 'digital' ? 'on' : ''}>Digital</span><span className={estilo === 'real' ? 'on' : ''}>Realista</span></button>
-        <button aria-label="Desconectar" onClick={() => { try { localStorage.removeItem(CLAVE); } catch {} setId(''); }}><Ico name="X" size={18} /></button>
+        <a href="#/tv" aria-label="Cerrar el control"><Ico name="X" size={18} /></a>
       </header>
+      {fam.length > 1 && <nav className="mando-fam" aria-label="Qué aparato controlar">{fam.map((x, i) => <button key={x.id} className={x.id === id ? 'on' : ''} onClick={() => ir(x.id)}>{x.n}{fam.filter((y) => y.n === x.n).length > 1 ? ` ${i + 1}` : ''}</button>)}</nav>}
       <div className="mando-cuerpo">
         <div className="mando-ir" aria-hidden="true"><i className={led ? 'on' : ''} /></div>
         <div className="mando-pantalla" role="status">
@@ -73,6 +82,8 @@ export default function Mando({ id: id0 }) {
         <div className="mando-numeros">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => <button key={d} onClick={() => tecla(String(d))}>{d}</button>)}<button className="mando-guia" onClick={() => { vibrar(); setLista(true); }}><Ico name="Rows3" size={20} /><small>Canales</small></button><button onClick={() => tecla('0')}>0</button><button className="mando-guia" onClick={() => m({ c: 'guia' })}><Ico name="LayoutGrid" size={20} /><small>Guía</small></button></div>
         <span className="mando-marca">PATO<b>TV</b></span>
       </div>
+      {st === 'listo' && enSafari && id0 && <p className="mando-nota">¿Usás Pato Cinema desde el ícono de la pantalla de inicio? Abrila ahí, tocá <b>A la tele</b> y escribí <b>{id.toUpperCase()}</b>. Es una sola vez.</p>}
+      {(st === 'no-esta' || st === 'sin-red') && <button className="mando-olvidar" onClick={quitar}>Olvidar este aparato y enlazar otro</button>}
       {lista && <Lista tele={tele} onPick={(k) => { m({ c: 'pick', key: k }); setLista(false); }} onClose={() => setLista(false)} />}
     </div>
   );

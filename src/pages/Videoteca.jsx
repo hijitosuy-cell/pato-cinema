@@ -1,5 +1,6 @@
 // Mi videoteca: subí tus películas, series y cortos y miralos en este dispositivo cuando quieras, sin internet,
 // como los DVD de antes. Detecta series por el nombre del archivo (S01E02), saca una portada del propio vídeo y recuerda por dónde ibas.
+import { familia } from '../lib/familia.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Ico } from '../components/icons.jsx';
@@ -245,7 +246,7 @@ export function VtPlayer({ start, queue, onClose }) {
 
 // ver en este aparato la videoteca de la PC de casa (misma casa, sin subir nada a internet)
 function DeLaPC() {
-  const [cod, setCod] = useState(() => { try { return localStorage.getItem('patotv:casa') || localStorage.getItem('patotv:mando-tele') || ''; } catch { return ''; } });
+  const [cod, setCod] = useState(() => familia()[0]?.id || '');
   const [txt, setTxt] = useState(''); const [n, setN] = useState(null);
   useEffect(() => { if (!cod) return; let v = true; setN(null); import('../lib/casa.js').then((m) => m.listaDeLaPC()).then((l) => v && setN(l.length)).catch(() => v && setN(-1)); return () => { v = false; }; }, [cod]);
   const guardar = (e) => { e.preventDefault(); const c = txt.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 4) return; try { localStorage.setItem('patotv:casa', c); } catch {} setCod(c); setTxt(''); };
@@ -255,7 +256,7 @@ function DeLaPC() {
       <div>
         <b>La videoteca de la PC de casa</b>
         {cod ? <small>{n == null ? 'Buscando la PC…' : n > 0 ? `Conectado: ${n} ${n === 1 ? 'video' : 'videos'} en el canal 10 de Pato TV` : n === 0 ? 'Conectado, pero la PC todavía no tiene videos' : 'La PC no contesta: dejá abierto Pato TV en la PC'}</small>
-          : <small>En la PC abrí Pato TV y tocá «Control con el celular». Escribí acá las letras que aparecen y vas a ver sus videos en el canal 10.</small>}
+          : <small>En la PC abrí Pato TV y poné el canal 10: debajo de la tele está el código. Escribilo acá una sola vez y vas a ver sus videos en el canal 10.</small>}
       </div>
       <form onSubmit={guardar}><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={cod ? cod.toUpperCase() : 'Código de la PC'} maxLength={8} autoCapitalize="none" spellCheck={false} /><button className="btn">{cod ? 'Cambiar' : 'Conectar'}</button></form>
     </section>
