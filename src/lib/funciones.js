@@ -9,6 +9,9 @@ function useGuardado(k, v0) {
 }
 export const useFavoritos = () => useGuardado('patotv:fav', []);
 export const useLuzBaja = () => useGuardado('patotv:luzbaja', false);
+export const useSoloFav = () => useGuardado('patotv:solofav', false);
+// el canal siguiente o anterior entre los favoritos, en orden de número; null si no hay adónde ir
+export const pasoFav = (channels, favs, ci, d) => { const l = channels.map((c, i) => (favs.includes(c.key) ? i : -1)).filter((i) => i >= 0 && i !== ci); if (!l.length) return null; return d > 0 ? l.find((i) => i > ci) ?? l[0] : l.findLast?.((i) => i < ci) ?? l[l.length - 1]; };
 export const MINUTOS = [15, 30, 45, 60, 90, 120];
 // lo que falta para que se apague, en palabras cortas
 export const falta = (hasta, ahora = Date.now()) => { const s = Math.max(0, Math.round((hasta - ahora) / 1000)); return s <= 60 ? `${s} s` : s < 5400 ? `${Math.ceil(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.ceil((s % 3600) / 60)} min`; };

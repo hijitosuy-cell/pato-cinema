@@ -2,7 +2,10 @@
 const F = 'Programas de fútbol', C = 'Creadores de fútbol', P = 'Hinchadas y clubes', U = 'Uruguay', S = 'Streamers y streaming', Y = 'Youtubers', V = 'Viajes', M = 'Misterio y terror', K = 'Ciencia e historia', N = 'Cine';
 const FUT = /f[uú]tbol|gol|selecci[oó]n|mundial|liga|copa|cl[aá]sico|jugador|dt\b|t[eé]cnico|partido|messi|boca|river/i;
 const UY = ['@PUNTOPENALURUGUAY', '@damianylapelota', '@elespectador810', '@lasvocesdelfutboluy', '@AUFoficial', '@fipo-tv', '@estacionpenarol1891', '@PasionTricolorPlay'];
+// distribuidoras con películas enteras en español
+const PELIS = ['@diamondfilmsplus', '@NetMovies-PelículasEnEspañol', '@MovieCentralEspanol', '@CindieEspañol', '@CineFrikiPeliculasCompletas', '@SwenFilms', '@VEspanol', '@BigtimePeliculasGratis', '@MoxiSpanish', '@FilmPlusEspañol', '@filmplusactionespanol', '@FilmelierTVLT', '@PelisParaTi', '@Films4You', '@PelisDeEstrella', '@suspensochannel', '@lanochedepeliculas'];
 export const XM = /navidad|navideñ|nochebuena|pap[aá] noel|santa claus|reyes magos|año nuevo|fin de año|christmas|\bsanta\b/i;
+const PNO = new RegExp(XM.source + '|\\bvose?\\b|subtitulad|\\d+-\\d+ \\||2 pel[ií]culas|^sing street|^juegos de lucha', 'i'); // subtituladas, capítulos sueltos y maratones pegadas
 // búsquedas de partidos y momentos históricos en cada canal oficial
 const HISTORIA = {
   '@fifa': ['mano de dios maradona', 'final 1970 brasil italia', 'final 1998 brasil francia', 'final 2022 argentina francia', 'final 2002 brasil alemania', 'brasil alemania 2014', 'uruguay 1950 maracanazo', 'pelé 1958 final', 'full match final', 'full match 2010', 'full match 2002', 'full match 1994', 'full match 1990', 'full match 2018', 'partido de 10 minutos', '10-minute match', 'extended highlights classic', 'tanda de penaltis completa', 'película oficial copa mundial', 'mundial de clubes final', 'boca juniors', 'messi', 'cristiano ronaldo', 'ronaldinho', 'ronaldo brasil', 'forlán uruguay', 'debut mundial'],
@@ -100,7 +103,28 @@ export const DEF = [
   ['bluey', 'Bluey', 'Infantil', ['@BlueyEspanol'], { min: 3 }],
   ['peppa', 'Peppa Pig', 'Infantil', ['@PeppaPigEspanolLatinoOficial'], { min: 8 }],
   ['pocoyo', 'Pocoyó', 'Infantil', ['@pocoyocapitulosenespanol'], { min: 5 }],
-  ['swat', 'S.W.A.T. en español', 'Series y clásicos', ['@SWATenEspanol'], { min: 8 }],
+  ['swat', 'S.W.A.T., CSI y series policiales', 'Series y clásicos', ['@SWATenEspanol', '@AXN_LA'], { min: 8, q: ['episodio completo'], qx: { '@AXN_LA': ['csi miami episodio completo', 'csi new york episodio completo', 'episodio completo temporada'] }, no: /momentos|veces en que|top \d+|tr[aá]iler|\bm[aá]s (tensos|intensos|emotiv)|interrogatorios/i }],
+  // películas enteras por género, de distribuidoras que las suben en español
+  ['diamond', 'Diamond Films: cine de estreno', N, ['@diamondfilmsplus'], { min: 60, no: PNO }],
+  ['cineuy', 'Cine uruguayo', N, ['@ACAUyoutube'], { min: 12, q: ['película completa', 'largometraje', 'cortometraje', 'documental'], no: /jornada|charla|conferencia|convocatoria|taller|panel|mesa|conversatorio|presentaci[oó]n|seminario|webinar|encuentro|lanzamiento|fondo/i }],
+  ['peliaccion', 'Películas de acción', N, PELIS, { min: 60, es: 1, no: PNO, q: ['acción'], re: /acci[oó]n|steven seagal|van damme|chuck norris|statham|artes marciales|kung fu|persecuci|asesino a sueldo/i }],
+  ['peliterror', 'Películas de terror', N, PELIS, { min: 60, es: 1, no: PNO, q: ['terror'], re: /terror|horror|vampir|zombi|maldit|embruj|demoni|fantasma|exorcis/i }],
+  ['peliscifi', 'Películas de ciencia ficción y fantasía', N, PELIS, { min: 60, es: 1, no: PNO, q: ['ciencia ficción', 'fantasía'], re: /ciencia ficci|sci-?fi|fantas[ií]a|alien|extraterrestre|robot|drag[oó]n|futur|espacial|monstruo/i }],
+  ['pelicomedia', 'Películas de comedia', N, PELIS, { min: 60, es: 1, no: PNO, q: ['comedia'], re: /comedia|humor|risas|bud spencer|terence hill|divertid/i }],
+  ['peliromance', 'Películas románticas', N, ['@RomanceChannel', ...PELIS], { min: 60, es: 1, no: PNO, q: ['romance'], re: /rom[aá]n|amor|enamor|boda/i }],
+  ['pelireales', 'Películas de drama y hechos reales', N, PELIS, { min: 60, es: 1, no: PNO, q: ['hechos reales', 'drama'], re: /hechos reales|caso real|historia real|drama/i }],
+  ['pelidesastre', 'Películas de desastres y supervivencia', N, PELIS, { min: 60, es: 1, no: PNO, q: ['desastres', 'supervivencia'], re: /desastre|superviv|sobreviv|tsunami|terremoto|tornado|volc[aá]n|apocal|tibur|avalancha|fin del mundo|huracán|meteorit|asteroide|tormenta/i }],
+  ['peliguerra', 'Películas de guerra y aventuras', N, PELIS, { min: 60, es: 1, no: PNO, q: ['guerra', 'aventuras'], re: /guerra|soldado|b[eé]lic|aventura|batalla|ej[eé]rcito|tesoro|pirata/i }],
+  ['pelichicos', 'Películas animadas para chicos', N, ['@filmplusfamilyespanol', ...PELIS], { min: 55, es: 1, no: new RegExp(PNO.source + "|ghost in the shell|boogie|dante|king's avatar|leyenda de la serpiente|sin norte|lupin|terror", 'i'), q: ['animación', 'película animada'], re: /animaci[oó]n|animada|dibujos/i }],
+  // series por capítulos, de los canales dueños
+  ['temesoscuridad', '¿Le temes a la oscuridad?', 'Series y clásicos', ['@LeTemesalaOscuridadWildBrain'], { min: 15, q: ['en español', 'episodio completo'] }],
+  ['ertugrul', 'Resurrección: Ertugrul y más series', 'Series y clásicos', ['@tabii.espanol'], { min: 30, cap: 1, q: ['ertugrul episodio completo', 'episodio completo', 'la agencia episodio'], re: /episodio|cap[ií]tulo/i }],
+  ['doctormilagro', 'TRT: El Doctor del Pueblo, Almas Heridas y más', 'Novelas', ['@trtdramaespanol'], { min: 30, cap: 1, q: ['capitulo 1', 'capitulo completo'], re: /cap[ií]tulo/i }],
+  ['tuvozestereo', 'Tu Voz Estéreo', 'Series y clásicos', ['@caracoltv'], { min: 25, soloq: 1, q: ['tu voz estereo', 'tu voz estereo capitulo completo', 'tu voz estéreo historias'], re: /voz est[eé]reo/i, no: /en vivo/i }],
+  ['rcn', 'Series colombianas: Ecomoda, Comando Élite y La Esclava Blanca', 'Series y clásicos', ['@canalrcn', '@caracoltv'], { min: 30, cap: 1, soloq: 1, q: ['betty la fea capitulo', 'ecomoda capitulo', 'comando elite capitulo', 'capitulo 1', 'capitulo completo', 'la esclava blanca capitulo', 'capitulo 1 caracol'], re: /cap[ií]tulo/i, no: /voz est[eé]reo|vecinos|en vivo|masterchef|noticias|casa de los famosos/i }],
+  ['meaculpa', 'El Día Menos Pensado y Mea Culpa', 'Series y clásicos', ['@Teleseries_TVN'], { min: 30, q: ['mea culpa', 'capitulo completo', 'capitulo 1'] }],
+  ['nicktoons', 'Nicktoons: Rocko, Hey Arnold!, Rugrats y más', 'Dibujos clásicos', ['@NickEnEspañol'], { min: 10, soloq: 1, q: ['la vida moderna de rocko', 'hey arnold', 'rugrats', 'catdog', 'los thornberrys', 'los castores cascarrabias', 'danny phantom', 'jimmy neutron', 'los padrinos magicos', 'avatar la leyenda de aang'], re: /rocko|arnold|rugrats|catdog|thornberry|castores|danny phantom|jimmy neutron|padrinos|avatar|aang|aventuras en pa/i, no: /en vivo/i }],
+  ['dckids', 'DC: Jóvenes Titanes, Batman y Liga de la Justicia', 'Dibujos clásicos', ['@DCKidsLatino'], { min: 8, q: ['jóvenes titanes', 'batman', 'liga de la justicia', 'episodio completo'] }],
   ['suspenso', 'Películas de suspenso y misterio', N, ['@suspensochannel'], { min: 60 }],
   ['rplay', 'RPLAY: películas de acción y suspenso', N, ['@rplayespanol'], { min: 60 }],
   ['cinemex', 'Cine mexicano', N, ['@cinemexicanotv'], { min: 60 }],
@@ -111,7 +135,7 @@ export const DEF = [
   ['telefeseries', 'Telefe de los 90 y 2000: series completas', 'Series y clásicos', ['@Telefe'], { min: 15, cap: 1, soloq: 1, q: ['serie capitulo completo', 'tumberos capitulo', 'mosca y smith', 'hermanos y detectives', 'atreverse', 'viudas e hijos del rock', 'botineras capitulo', 'los simuladores', 'un año para recordar'], re: /cap[ií]tulo|\bcap\b|t\d\/|simuladores/i }],
   ['casadosar', 'Casados con Hijos: los Argento', 'Series y clásicos', ['@CasadosConHijosArg'], { min: 6, q: ['capitulo completo', 'maratón', 'temporada 1', 'temporada 2', 'temporada 3', 'temporada 4', 'compilado'] }],
   ['sitcomsar', 'Sitcoms argentinas: La Niñera, Hechizada y ¿Quién es el jefe?', 'Series y clásicos', ['@SitcomsArgentinos'], { min: 6, no: /casados con hijos/i, q: ['la niñera', 'hechizada', 'quien es el jefe', 'loco x vos', 'capitulo completo'] }],
-  ['eltreceseries', 'eltrece de los 90 y 2000: Poliladron, Son Amores y más', 'Series y clásicos', ['@eltrece'], { min: 15, cap: 1, soloq: 1, q: ['poliladron capitulo', 'son amores capitulo', 'gasoleros capitulo', 'campeones capitulo', 'los roldan capitulo', 'el sodero de mi vida capitulo', 'padre coraje capitulo'], re: /cap[ií]tulo/i }],
+  ['eltreceseries', 'eltrece de los 90 y 2000: Poliladron, Son Amores y más', 'Series y clásicos', ['@eltrece'], { min: 15, cap: 1, soloq: 1, q: ['poliladron capitulo', 'el puntero capitulo', 'mujeres asesinas capitulo', 'farsantes capitulo', 'son amores capitulo', 'gasoleros capitulo', 'campeones capitulo', 'los roldan capitulo', 'el sodero de mi vida capitulo', 'padre coraje capitulo'], re: /cap[ií]tulo/i }],
   ['sitcoms', 'Sitcoms mexicanas: Vecinos y La Familia P. Luche', 'Series y clásicos', ['@DistritoComediaOf', '@SonyChannelLA', '@vix'], { min: 8, q: ['vecinos capitulo completo', 'familia p luche', 'casados con hijos', 'la niñera', 'una familia de diez', 'el privilegio de mandar'], re: /vecinos|luche|casados con hijos|niñera|familia de (diez|10)/i, no: /en vivo/i }],
   ['tortugas', 'Las Tortugas Ninja: la de 1987 y las nuevas', 'Dibujos clásicos', ['@tmnt', '@NickEnEspañol'], { min: 10, es: 1, q: ['tortugas ninja episodio', 'temporada completa español'], re: /tmnt|tortugas/i, no: /full episodes?\b|english/i }],
   ['marcoheidi', 'Marco, Heidi y la abeja Maya', 'Dibujos clásicos', ['@MarcoOficialES', '@Studio100KidsEspanol'], { min: 10, q: ['marco episodio', 'heidi episodio'] }],
@@ -355,6 +379,7 @@ export const DEEP = [
 
 // radios que se emiten gratis por internet (la señal oficial de cada una): [clave, nombre, dial, color 1, color 2, de qué va, dirección]
 const ST = 'https://playerservices.streamtheworld.com/api/livestream-redirect/';
+const RADIOS_SI = new Set(['sport890', 'espectador', 'sarandi', 'oceano', 'radiocero', 'mitre', 'lared', 'vorterix', 'aspen', 'ser']); // pocas por país
 export const RADIOS = [
   ['carvedeportiva', 'Carve Deportiva', '1010 AM · Uruguay', '#0b3d91', '#e4002b', 'Fútbol y deportes', 'https://streamingcasazorrilla.innovanexo.com:8000/carvedeportiva.mp3'],
   ['sport890', 'Sport 890', '890 AM · Uruguay', '#111827', '#f59e0b', 'Fútbol y deportes', 'https://radiolatina.live:10976/sport'],
@@ -382,7 +407,7 @@ export const RADIOS = [
   ['metro', 'Metro', '95.1 FM · Argentina', '#111827', '#f43f5e', 'Charlas y música', ST + 'METRO.mp3'],
   ['aspen', 'Aspen', '102.3 FM · Argentina', '#082f49', '#7dd3fc', 'Clásicos en inglés', ST + 'ASPEN.mp3'],
   ['futurock', 'Futurock', 'Argentina', '#500724', '#fb7185', 'Charlas y actualidad', 'https://mdstrm.com/audio/5d9d019112cbbb45d6a50960/live.m3u8'],
-];
+].filter(([k]) => RADIOS_SI.has(k));
 // actualidad: al sintonizar ponen lo último que publicó cada fuente (la lista oficial de videos de YouTube, siempre al día)
 // [clave: días] — nada más viejo que eso (si hay muy poco se estira, nunca más de cuatro veces)
 export const ACTUAL = new Map(Object.entries({
@@ -397,3 +422,6 @@ export const ACTUAL = new Map(Object.entries({
 // noticieros del Uruguay y BBC (vienen de base.json, ya con su lista)
 export const DIAS_NO = 3;
 export const ACTUAL1 = new Set(['penarol', 'nacional']);
+// noticias y canales abiertos que quedan: uno o dos por país. Los demás no entran en la grilla
+const NOTI = new Set(['tn', 'c5n', 'mundohoy', 'uyactualidad'].map((k) => 'tv-' + k).concat(['bbc', 'canal5', 'teledoce', 'canal10', 'canal4', 'tvciudad'].map((k) => 'no-' + k), ['dw', 'f24', '24h', 'cnn', 'euronews', 'telesur', 'once', 'azteca', 'milenio', 'mega', 'n-t13envivo-cl', 'tvperu', 'latina', 'paraguaytv', 'n-umsatvulp-bo', 'n-ntn24-co', 'telepacifico', 'ecuavisa', 'n-rdn-do', 'wipr', 'n-guatevision-gt', 'n-tsi-hn', 'tves-sv', 'estrellanews', 'la1', 'la2', 'canalsur', 'canalmas-uy', 'n-trailers-es'].map((k) => 'vivo-' + k)));
+export const queda = (c) => !/^Noticias /.test(c.cat || '') || NOTI.has(c.key);

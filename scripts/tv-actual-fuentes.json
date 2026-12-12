@@ -166,42 +166,6 @@
    ]
   ]
  },
- "tv-lnmas": {
-  "dias": 2,
-  "de": [
-   [
-    "UCba3hpU7EFBSk817y9qZkiA",
-    "LA NACION"
-   ]
-  ]
- },
- "tv-a24ar": {
-  "dias": 2,
-  "de": [
-   [
-    "UCR9120YBAqMfntqgRTKmkjQ",
-    "A24com"
-   ]
-  ]
- },
- "tv-ntn24yt": {
-  "dias": 2,
-  "de": [
-   [
-    "UCEJs1fTF3KszRJGxJY14VrA",
-    "NTN24"
-   ]
-  ]
- },
- "tv-dwyt": {
-  "dias": 4,
-  "de": [
-   [
-    "UCT4Jg8h03dD0iN3Pb5L0PMA",
-    "DW Español"
-   ]
-  ]
- },
  "tv-ruzzarin": {
   "dias": 14,
   "de": [
@@ -1033,15 +997,6 @@
    ]
   ]
  },
- "no-vtv": {
-  "dias": 3,
-  "de": [
-   [
-    "UCdW5hWEhQqexGEApXjBqQrQ",
-    "VTV Noticias"
-   ]
-  ]
- },
  "no-canal10": {
   "dias": 3,
   "de": [
@@ -1066,24 +1021,6 @@
    [
     "UCcEFFCUo9fD5DK1FcclyKUA",
     "TV Ciudad"
-   ]
-  ]
- },
- "no-observador": {
-  "dias": 3,
-  "de": [
-   [
-    "UCLvbVJDsVX4-qoyladIiVaQ",
-    "El Observador"
-   ]
-  ]
- },
- "no-observador1079": {
-  "dias": 3,
-  "de": [
-   [
-    "UC-rI_XNppHJO-Ga4RW_CDKw",
-    "Radio El Observador 107.9"
    ]
   ]
  },

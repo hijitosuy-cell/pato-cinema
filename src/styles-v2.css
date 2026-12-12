@@ -612,18 +612,6 @@ img.wide { object-fit: contain !important; background: radial-gradient(circle at
 .nav-over .ptv { padding-left: calc(var(--rail) + 36px); }
 .ptv-center { min-height: 80vh; display: grid; place-items: center; text-align: center; gap: 10px; }
 .ptv-room { position: fixed; inset: 0; pointer-events: none; }
-.ptv-paper { position: absolute; inset: 0 0 26% 0; background:
-  radial-gradient(ellipse 55% 50% at 45% 35%, rgba(255,196,120,.28), transparent 70%),
-  radial-gradient(circle at 25% 25%, rgba(255,214,150,.10) 0 9px, transparent 10px) 0 0 / 56px 56px,
-  radial-gradient(circle at 75% 75%, rgba(255,214,150,.10) 0 9px, transparent 10px) 0 0 / 56px 56px,
-  repeating-linear-gradient(90deg, #5b2f22 0 28px, #61342a 28px 56px); }
-.ptv-paper::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: linear-gradient(#3a1e12, #24120a); box-shadow: 0 -2px 0 #7a4a2a; }
-.ptv-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 120px), linear-gradient(180deg, #6b4224, #3e2412); }
-.ptv-floor::after { content: ""; position: absolute; left: 50%; top: 18%; width: min(80%, 900px); height: 70%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, #8a2a1e 0 48%, #5e1a12 49% 62%, transparent 63%); opacity: .75; }
-.ptv-lamp { position: absolute; left: 4%; top: 18%; width: 80px; height: 58px; border-radius: 44px 44px 8px 8px; background: linear-gradient(#ffd98a, #e6a440); box-shadow: 0 40px 140px 60px rgba(255,190,90,.22); }
-.ptv-lamp::after { content: ""; position: absolute; left: 37px; top: 58px; width: 6px; height: 52vh; background: #24140a; }
-.ptv-shelf { position: absolute; right: 4%; top: 22%; width: 150px; height: 12px; background: #3e2412; box-shadow: 0 6px 0 #24140a; }
-.ptv-shelf::before { content: ""; position: absolute; left: 10px; bottom: 12px; width: 120px; height: 46px; background: linear-gradient(90deg, #c81e3a 0 14%, transparent 14% 18%, #0a63d6 18% 32%, transparent 32% 36%, #ffb627 36% 50%, transparent 50% 54%, #16a34a 54% 68%, transparent 68% 72%, #7c3aed 72% 86%); }
 .ptv-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: calc(14px + var(--safe-t)) 0 6px; max-width: 1240px; margin: 0 auto; }
 .ptv-brand { flex: 1; display: flex; align-items: center; gap: 12px; }
 .ptv-brand b { font-family: var(--display); font-size: clamp(26px, 3.2vw, 38px); letter-spacing: 1px; text-shadow: 0 3px 14px rgba(0,0,0,.6); }
@@ -702,7 +690,6 @@ img.wide { object-fit: contain !important; background: radial-gradient(circle at
   .rm-pad { grid-template-columns: repeat(6, 1fr); gap: 6px; } .rk.num { width: 42px; height: 42px; font-size: 15px; }
   .ptv-gcols, .ptv-grow { grid-template-columns: 96px minmax(0, 1fr) minmax(0, .8fr); }
   .ptv-grow .g-after, .ptv-gcols span:last-child { display: none; }
-  .ptv-lamp, .ptv-shelf { display: none; }
   .ptv-console { height: 56px; } .ptv-tapes { display: none; }
 }
 /* Leyenda de estuches de la sala */
@@ -1221,12 +1208,7 @@ html::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(2
 .look-moderna .crt-glare { background: linear-gradient(115deg, rgba(255,255,255,.07) 0 22%, transparent 22.2%); }
 .look-moderna .crt-panel { display: none; }
 .look-moderna .crt-feet { justify-content: center; padding: 0; } .look-moderna .crt-feet i { width: 26%; height: 16px; border-radius: 0 0 10px 10px; background: linear-gradient(#2a2a30, #121216); } .look-moderna .crt-feet i + i { display: none; }
-/* Plateada de los 2000: carcasa gris metalizada, parlantes a los costados */
-.look-plasma .crt-body { padding: 2.4%; border-radius: 18px; background: linear-gradient(180deg, #d9dce2, #9aa0aa 55%, #7b818b); box-shadow: 0 34px 70px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.7), inset 0 -4px 0 rgba(0,0,0,.25); }
-.look-plasma .crt-screen { aspect-ratio: 16/10; border-radius: 4px; box-shadow: 0 0 0 6px #23252b, 0 0 0 8px #575c66; }
 .look-plasma .crt-lines { opacity: .35; }
-.look-plasma .crt-panel { background: repeating-linear-gradient(0deg, #6f747d 0 2px, #8e939c 2px 4px); }
-.look-plasma .crt-brand { color: #23252b; } .look-plasma .crt-feet i { background: #6f747d; }
 /* Cine sin marco: solo la imagen, grande */
 .look-cine .crt-body { grid-template-columns: 1fr; padding: 0; background: none; box-shadow: none; }
 .look-cine .crt-screen { aspect-ratio: 16/9; border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.7); }
@@ -1933,35 +1915,7 @@ button.vt-cover { padding: 0; border: 0; cursor: pointer; }
 .tape .meta .s-play { color: #34d399; font-weight: 800; }
 
 /* ===== Pato TV: estilos nuevos de tele ===== */
-.look-consola50 .crt-antenna, .look-neon .crt-antenna, .look-oled .crt-antenna, .look-portatil .crt-antenna.l { display: none; }
-/* Consola años 50: baquelita crema, perillas doradas y patas de madera */
-.look-consola50 .crt-body { padding: 3.6%; border-radius: 40px 40px 26px 26px; background: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,.5), transparent 55%), linear-gradient(180deg, #efe6cf, #cdbf9c 70%, #b5a47c); box-shadow: 0 36px 70px rgba(0,0,0,.6), inset 0 3px 0 rgba(255,255,255,.7), inset 0 -8px 0 rgba(90,60,20,.3); }
-.look-consola50 .crt-screen { border-radius: 14% / 18%; box-shadow: 0 0 0 7px #3b2a14, 0 0 0 11px #c9a24a, inset 0 0 50px rgba(0,0,0,.9); }
-.look-consola50 .crt-panel { background: linear-gradient(180deg, #7fc8b4, #4f9c88); box-shadow: inset 0 0 0 3px #c9a24a; }
-.look-consola50 .crt-knob { background: radial-gradient(circle at 35% 30%, #fff2c0, #d8a93a 45%, #7a5410); }
-.look-consola50 .crt-grill { background: repeating-linear-gradient(90deg, #2f6b5c 0 3px, #8fd6c2 3px 6px); }
-.look-consola50 .crt-brand { color: #3b2a14; }
-.look-consola50 .crt-feet { padding: 0 16%; } .look-consola50 .crt-feet i { width: 3.2%; height: 54px; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, #5a3416, #8a5a2c, #4a2a10); transform-origin: top; }
-.look-consola50 .crt-feet i:first-child { transform: rotate(9deg); } .look-consola50 .crt-feet i:last-child { transform: rotate(-9deg); }
-/* Portátil roja de los 70: plástico brillante, asa arriba y una antena */
-.look-portatil .crt { padding-top: 34px; }
-.look-portatil .crt-body::before { content: ""; position: absolute; z-index: -1; top: -44px; left: 30%; right: 30%; height: 54px; border: 10px solid #2a2a2e; border-bottom: 0; border-radius: 40px 40px 0 0; }
-.look-portatil .crt-antenna.r { left: 78%; top: -100px; height: 102px; transform: rotate(20deg); }
-.look-portatil .crt-body { grid-template-columns: minmax(0, 1fr) clamp(60px, 13%, 110px); padding: 3%; border-radius: 34px; background: radial-gradient(ellipse at 25% 0%, rgba(255,255,255,.45), transparent 50%), linear-gradient(180deg, #ff5a4a, #d6281c 60%, #a51a10); box-shadow: 0 30px 60px rgba(0,0,0,.6), inset 0 3px 0 rgba(255,255,255,.5), inset 0 -7px 0 rgba(0,0,0,.3); }
-.look-portatil .crt-screen { border-radius: 16% / 20%; box-shadow: 0 0 0 8px #1a1a1c, inset 0 0 50px rgba(0,0,0,.9); }
-.look-portatil .crt-panel { background: linear-gradient(180deg, #f1f1f1, #c9c9c9); }
-.look-portatil .crt-grill { background: repeating-radial-gradient(circle, #333 0 2px, #d8d8d8 2px 6px); }
-.look-portatil .crt-brand { color: #d6281c; }
-.look-portatil .crt-feet { justify-content: center; } .look-portatil .crt-feet i { width: 60%; height: 8px; border-radius: 0 0 20px 20px; background: #2a2a2e; } .look-portatil .crt-feet i + i { display: none; }
-/* Neón de los 80: negro brillante con bordes de neón */
-.look-neon .crt-body { padding: 2.6%; border-radius: 20px; background: linear-gradient(160deg, #1b1027, #07040c 60%); box-shadow: 0 0 0 2px #ff2bd6, 0 0 26px rgba(255,43,214,.65), 0 0 80px rgba(0,229,255,.25), 0 34px 70px rgba(0,0,0,.7), inset 0 0 30px rgba(255,43,214,.15); }
-.look-neon .crt-screen { border-radius: 6% / 8%; box-shadow: 0 0 0 3px #00e5ff, 0 0 22px rgba(0,229,255,.7), inset 0 0 40px rgba(0,0,0,.9); }
-.look-neon .crt-panel { background: linear-gradient(180deg, #160a22, #0a0510); box-shadow: inset 0 0 0 1px rgba(0,229,255,.4); }
-.look-neon .crt-led { color: #00e5ff; text-shadow: 0 0 10px #00e5ff; background: #02060a; }
-.look-neon .crt-knob { background: radial-gradient(circle at 35% 30%, #ffd1f6, #ff2bd6 50%, #5a0a4c); box-shadow: 0 0 14px rgba(255,43,214,.7); }
-.look-neon .crt-grill { background: repeating-linear-gradient(0deg, #ff2bd6 0 1px, transparent 1px 5px); opacity: .6; }
-.look-neon .crt-brand { color: #ff2bd6; text-shadow: 0 0 10px #ff2bd6; }
-.look-neon .crt-feet i { background: #ff2bd6; height: 6px; box-shadow: 0 0 12px #ff2bd6; }
+.look-oled .crt-antenna { display: none; }
 /* OLED de marco fino: casi todo pantalla, sobre un pie de aluminio */
 .look-oled .crt-body { grid-template-columns: 1fr; padding: .45%; border-radius: 8px; background: linear-gradient(180deg, #2b2d33, #0c0d10); box-shadow: 0 44px 90px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.12); }
 .look-oled .crt-screen { aspect-ratio: 16/9; border-radius: 4px; }
@@ -1970,28 +1924,24 @@ button.vt-cover { padding: 0; border: 0; cursor: pointer; }
 .look-oled .crt-feet { justify-content: center; padding: 0; } .look-oled .crt-feet i { width: 34%; height: 10px; margin-top: 26px; border-radius: 6px; background: linear-gradient(180deg, #d9dce2, #8d939c); box-shadow: 0 10px 20px rgba(0,0,0,.5); position: relative; }
 .look-oled .crt-feet i::before { content: ""; position: absolute; left: 50%; bottom: 10px; width: 10%; height: 26px; margin-left: -5%; background: linear-gradient(90deg, #8d939c, #d9dce2, #8d939c); }
 .look-oled .crt-feet i + i { display: none; }
-.look-oled .crt-screen video, .look-neon .crt-screen video { object-fit: contain; }
-.look-oled .ptv-set, .look-neon .ptv-set, .look-consola50 .ptv-set { padding-top: 16px; }
+.look-oled .crt-screen video { object-fit: contain; }
+.look-oled .ptv-set, .look-consola50 .ptv-set { padding-top: 16px; }
 
 /* ===== Pantalla completa con la tele entera (marco incluido) ===== */
 .ptv-set .crt:fullscreen { max-width: none; width: 100vw; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3vh 2vw; box-sizing: border-box;
   background: radial-gradient(ellipse at 50% 35%, #3d2a1b 0%, #160d07 60%, #050302 100%); }
 .crt:fullscreen > .crt-body { width: min(98vw, calc(156vh - 120px)); }
-.look-portatil .crt:fullscreen > .crt-body { width: min(98vw, calc(154vh - 190px)); }
 .look-consola50 .crt:fullscreen > .crt-body { width: min(98vw, calc(152vh - 100px)); }
-.look-neon .crt:fullscreen > .crt-body { width: min(98vw, calc(162vh - 50px)); }
 .look-plasma .crt:fullscreen > .crt-body { width: min(98vw, calc(186vh - 60px)); }
 .look-moderna .crt:fullscreen > .crt-body { width: min(98vw, calc(174vh - 60px)); }
 .look-oled .crt:fullscreen > .crt-body { width: min(98vw, calc(176vh - 80px)); }
 .look-cine .crt:fullscreen > .crt-body { width: min(98vw, 174vh); }
-.look-neon .crt:fullscreen { background: radial-gradient(ellipse at 50% 40%, #2a0f3a, #07030c 70%); }
 .look-oled .crt:fullscreen, .look-moderna .crt:fullscreen, .look-cine .crt:fullscreen { background: radial-gradient(ellipse at 50% 30%, #1c1d22, #050506 70%); }
 .look-plasma .crt:fullscreen { background: radial-gradient(ellipse at 50% 30%, #2b2f38, #08090b 70%); }
 .crt:fullscreen .crt-fsbar { opacity: .25; }
 .crt:fullscreen .crt-fsbar:hover { opacity: 1; }
 .ptv-set .crt:fullscreen { padding: 64px 1vw 1vh; }
-.look-consola50 .ptv-set .crt:fullscreen, .look-neon .ptv-set .crt:fullscreen, .look-oled .ptv-set .crt:fullscreen, .look-plasma .ptv-set .crt:fullscreen, .look-moderna .ptv-set .crt:fullscreen, .look-cine .ptv-set .crt:fullscreen { padding-top: 1.5vh; }
-.look-portatil .ptv-set .crt:fullscreen { padding-top: 104px; }
+.look-consola50 .ptv-set .crt:fullscreen, .look-oled .ptv-set .crt:fullscreen, .look-plasma .ptv-set .crt:fullscreen, .look-moderna .ptv-set .crt:fullscreen, .look-cine .ptv-set .crt:fullscreen { padding-top: 1.5vh; }
 /* mando: el estilo de la tele en un desplegable, y en PC el mando entero entra en la pantalla */
 .rm-looks { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 0 8px; height: 32px; border-radius: 10px; color: rgba(255,255,255,.75); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
 .rm-looks select { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: #fff; font: 700 12px/1 Inter, sans-serif; cursor: pointer; outline: none; }
@@ -2137,7 +2087,6 @@ button.vt-cover { padding: 0; border: 0; cursor: pointer; }
 /* celular: la tele se apoya sobre un mueble de madera (la barra de canales es la tapa del mueble), no queda flotando */
 @media (max-width: 1020px) {
   .ptv-set .crt-feet { position: relative; z-index: 1; }
-  .look-consola50 .crt-feet i { height: 30px; }
   .ptv-quick { position: relative; margin-top: 0 !important; border-radius: 10px 10px 18px 18px; padding-top: 14px;
     background: linear-gradient(180deg, #8a5a32 0 6px, #5e3a1f 6px 8px, transparent 8px), repeating-linear-gradient(92deg, rgba(0,0,0,.08) 0 3px, transparent 3px 11px), linear-gradient(180deg, #6e4526, #4a2c16 60%, #3a2210);
     box-shadow: 0 18px 30px rgba(0,0,0,.55), inset 0 -3px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,220,170,.35); }
@@ -2807,10 +2756,170 @@ body:has(.mando) .pa-fab, body:has(.mando) .pa-sheet { display: none !important;
 .tv-apagada { color: #a2a2ad; } .tv-apagada b { color: #5c9a6c; }
 @media (max-width: 640px) { .crt-duerme { font-size: 13px; gap: 8px; padding: 5px 5px 5px 12px; } .crt-duerme button { padding: 8px 11px; } }
 .remote .rm-extra small, .ptv-extra small { letter-spacing: 0 !important; }
-.rk .corto { display: none; } @media (min-width: 1021px) { .remote .rk .largo { display: none; } .remote .rk .corto { display: inline; } }
+.remote .rm-extra .rk:last-child { flex-grow: 1.5; } .remote .rm-extra .rk:first-child { flex-grow: .85; }
 .crt-screen.pf .fun { width: min(720px, 100%); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 10px 16px; align-content: start; }
 .crt-screen.pf .fun header { grid-column: 1 / -1; } .crt-screen.pf .fun section, .crt-screen.pf .fun footer { margin-top: 0; } .crt-screen.pf .fun section:nth-of-type(2) { grid-column: 2; grid-row: 2 / 4; } .crt-screen.pf .fun footer { grid-column: 1; grid-row: 3; align-items: end; } .crt-screen.pf .fun-l { max-height: 112px; } .crt-screen.pf .fun footer button { font-size: 13px; gap: 5px; }
 @media (max-height: 520px) and (min-width: 560px) {
 body > .fun-fondo .fun { width: min(720px, 100%); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 10px 16px; align-content: start; }
 body > .fun-fondo .fun header { grid-column: 1 / -1; } body > .fun-fondo .fun section, body > .fun-fondo .fun footer { margin-top: 0; } body > .fun-fondo .fun section:nth-of-type(2) { grid-column: 2; grid-row: 2 / 4; } body > .fun-fondo .fun footer { grid-column: 1; grid-row: 3; align-items: end; } body > .fun-fondo .fun-l { max-height: 112px; } body > .fun-fondo .fun footer button { font-size: 13px; gap: 5px; }
 }
+.mando-fun { grid-template-columns: .85fr 1.3fr .9fr; } .remote .rm-extra .rk:last-child { flex-grow: 1.9; }
+@media (max-width: 640px) { .ptv-quick.ptv-quick > .ptv-extra { grid-template-columns: .85fr 1fr 1.25fr; } }
+/* PC con pantalla baja: el bloque de arriba se achica y el control entra entero, sin cortarse */
+@media (min-width: 1021px) and (max-height: 1010px) {
+  .ptv-main { margin-top: 12px; }
+  .ptv-side { gap: 10px; max-height: calc(100vh - 100px); }
+  .ptv-side > .ptv-now { flex: 0 1 auto; min-height: 0; overflow: hidden; padding: 10px 14px; gap: 4px; }
+  .ptv-now .ptv-kicker, .ptv-now .ptv-desc { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ptv-now > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; line-height: 1.2; }
+  .ptv-side > .remote { flex: none; gap: 7px; padding: 12px 14px; border-radius: 32px; }
+  .ptv-side > .remote :is(.rm-ir, .rm-logo, .rm-cel small) { display: none; }
+  .ptv-side > .remote .rm-extra .rk { height: 38px; }
+  .ptv-side > .remote :is(.rm-cel, .rm-looks) { margin: 0; height: 28px; min-height: 0; box-sizing: border-box; padding-block: 0; }
+  .ptv-side > .remote .rk.num { height: 32px; } .ptv-side > .remote .rm-pad { gap: 5px; }
+  .ptv-side > .remote .rocker button { height: 28px; }
+}
+@media (min-width: 1021px) and (max-height: 800px) { .ptv-now :is(.ptv-ads, .ptv-desc, .faint, .ptv-ccmsg) { display: none; } .ptv-now > b { -webkit-line-clamp: 1; } }
+.rm-cel b { white-space: nowrap; } @media (min-width: 1021px) and (max-height: 1010px) { .ptv-side > .remote .rm-cel b { font-size: 11.5px; letter-spacing: 0; } .ptv-side > .remote .rm-cel { gap: 6px; padding-inline: 8px; justify-content: center; } }
+@media (min-width: 641px) and (max-width: 1020px) { .ptv-quick > [aria-label="Pantalla completa con el marco de la tele"], .ptv-quick > [aria-label="Usar el celular como control"] { display: none; } .ptv-quick .ptv-qch.ptv-qch { flex: 1 1 130px; min-width: 110px; } .ptv-quick .rk-123 small { display: none; } }
+/* ningún texto se sale de su botón */
+.ptv-quick .rk-123 { flex-shrink: 0 !important; } .ptv-quick .rk-123 small { letter-spacing: 0 !important; white-space: nowrap; }
+@media (min-width: 641px) and (max-width: 1020px) { .ptv-quick .rk-123.rk-123 { flex: 0 0 64px; } .ptv-quick .rk-123 small { display: block !important; font-size: 11px; } }
+/* la tele se achica según el alto de la ventana: se ve siempre entera */
+.ptv { --crt-r: 1.5; --crt-x: 158px; }
+ .ptv:is(.look-moderna, .look-oled) { --crt-x: 124px; --crt-r: 1.64; } .ptv.look-cine { --crt-x: 118px; --crt-r: 1.76; }
+@media (min-width: 1021px) { .ptv-set .crt:not(:fullscreen) { max-width: min(860px, calc((100vh - var(--crt-x)) * var(--crt-r))); } }
+@media (min-width: 641px) and (max-width: 1020px) { html:not(.tel-h) .ptv-set .crt:not(:fullscreen) { max-width: min(860px, calc((100vh - var(--crt-x) - 84px) * var(--crt-r))); } }
+
+.rm-cel small { display: none; }
+@media (min-width: 641px) and (max-width: 1020px) { html:not(.tel-h) .ptv-quick .ptv-qch.ptv-qch { flex: 0 0 66px; min-width: 66px; } html:not(.tel-h) .ptv-quick .ptv-qch small { display: none !important; } }
+
+/* ═══════ Las teles por década, como eran ═══════ */
+.ptv-sala { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; } .ptv-sala.on { opacity: 1; } .ptv-sala canvas { display: block; width: 100%; height: 100%; }
+.ptv-sala::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.5), transparent 20%), radial-gradient(ellipse at 45% 50%, transparent 55%, rgba(0,0,0,.28)); }
+.con-suave .ptv-sala { filter: brightness(.42) saturate(.85); }
+/* abajo de la pantalla: parlante y perillas en una tira */
+.ptv:is(.look-consola50, .look-t90, .look-plasma) .crt-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ptv:is(.look-consola50, .look-t90, .look-plasma) .crt-panel { flex-direction: row; justify-content: space-between; gap: 2.5%; padding: 0 3%; box-sizing: border-box; min-height: 0; }
+.ptv:is(.look-consola50, .look-t90, .look-plasma) .crt-grill { width: auto; height: 100%; min-height: 0; }
+.ptv:is(.look-consola50, .look-t60) .crt-led { display: none; }
+/* años 50: mueble de caoba, tubo bien redondeado con bisel dorado, tela de parlante y perillas de bronce, patas finas */
+.look-consola50 .crt-body { padding: 4% 4.5% 3%; border-radius: 22px 22px 12px 12px; background: linear-gradient(180deg, rgba(255,235,210,.2), transparent 12%, rgba(0,0,0,.28)), repeating-linear-gradient(91deg, rgba(0,0,0,.12) 0 2px, transparent 2px 9px, rgba(255,200,150,.05) 9px 12px), #5a2a14; box-shadow: 0 34px 60px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,225,190,.35), inset 0 0 0 5px rgba(40,14,4,.35), inset 0 -6px 0 rgba(0,0,0,.3); }
+.look-consola50 .crt-screen { border-radius: 17% / 21%; box-shadow: 0 0 0 9px #17120d, 0 0 0 13px #c9a24a, 0 0 0 15px #6b4a14, inset 0 0 70px rgba(0,0,0,.95); }
+.look-consola50 .crt-panel.crt-panel { aspect-ratio: 8.5/1; margin-top: 8px; border-radius: 8px; background: none; box-shadow: none; padding: 0 1%; }
+.look-consola50 .crt-grill { order: 1; border-radius: 6px; background: repeating-linear-gradient(45deg, rgba(90,60,20,.35) 0 1px, transparent 1px 4px), repeating-linear-gradient(-45deg, rgba(255,240,200,.25) 0 1px, transparent 1px 4px), #b08a50; box-shadow: 0 0 0 2px #c9a24a, inset 0 2px 10px rgba(0,0,0,.45); }
+.look-consola50 .crt-knob, .look-consola50 .crt-knob.sm { order: 2; width: auto; height: 72%; background: radial-gradient(circle at 50% 50%, #4a2c0c 0 24%, transparent 25%), radial-gradient(circle at 35% 28%, #fff0bd, #d0a038 48%, #6e4a0e); } .look-consola50 .crt-knob.sm { order: 0; } .look-consola50 .crt-knob i { background: #2a1605; height: 26%; }
+.look-consola50 .crt-brand { position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); padding: 2px 12px; border-radius: 3px; color: #4a2c0c; background: linear-gradient(#f5dc94, #c9a24a); font-style: italic; letter-spacing: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.ptv:is(.look-consola50, .look-t60) .crt-feet { padding: 0 13%; } .ptv:is(.look-consola50, .look-t60) .crt-feet i { width: 2.6%; min-width: 12px; height: 46px; clip-path: polygon(0 0, 100% 0, 76% 100%, 24% 100%); border-radius: 0; background: linear-gradient(90deg, #3a1a0a, #7a4524, #3a1a0a); transform-origin: top; }
+.ptv:is(.look-consola50, .look-t60) .crt-feet i:first-child { transform: rotate(10deg); } .ptv:is(.look-consola50, .look-t60) .crt-feet i:last-child { transform: rotate(-10deg); }
+/* años 60: teca clara, marco marfil, panel de aluminio cepillado con dos selectores negros */
+.look-t60 .crt-body { padding: 2.6%; border-radius: 14px; grid-template-columns: minmax(0, 1fr) clamp(70px, 17%, 140px); background: linear-gradient(180deg, rgba(255,255,255,.2), transparent 14%, rgba(0,0,0,.15)), repeating-linear-gradient(1deg, rgba(80,40,10,.16) 0 2px, transparent 2px 8px), #b87c45; box-shadow: 0 30px 56px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,240,215,.5), inset 0 -5px 0 rgba(60,30,8,.35); }
+.look-t60 .crt-screen { border-radius: 11% / 14%; box-shadow: 0 0 0 10px #efe8d8, 0 0 0 12px #a8a08c, inset 0 0 60px rgba(0,0,0,.95); }
+.look-t60 .crt-panel { border-radius: 6px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 1px, rgba(0,0,0,.05) 1px 3px), linear-gradient(180deg, #d9dbdd, #a9adb1); box-shadow: inset 0 0 0 2px #7d8186, inset 0 0 0 4px #e9eaec; }
+.look-t60 .crt-knob { background: radial-gradient(circle, #d9dbdd 0 30%, transparent 31%), repeating-conic-gradient(#0f0f11 0 8deg, #2c2c30 8deg 16deg); box-shadow: 0 0 0 4px #e9eaec, 0 0 0 5px #55585c, 0 5px 9px rgba(0,0,0,.5); } .look-t60 .crt-knob i { top: 4%; height: 22%; background: #fff; }
+.look-t60 .crt-grill { background: repeating-linear-gradient(90deg, #3b3e42 0 3px, #c5c8cb 3px 8px); border-radius: 3px; } .look-t60 .crt-brand { color: #2c2c30; font-style: italic; letter-spacing: 1px; }
+/* años 80: plástico negro con laterales símil madera, pantalla más cuadrada, número rojo y botonera */
+.look-t80 .crt-body { padding: 2.4% 4.4%; border-radius: 8px; grid-template-columns: minmax(0, 1fr) clamp(66px, 16%, 130px); gap: 2.4%; background: linear-gradient(90deg, #6b4020 0 1.8%, #3a2010 1.9% 2.2%, transparent 2.3% 97.7%, #3a2010 97.8% 98.1%, #6b4020 98.2%), linear-gradient(180deg, #3b3b40, #1b1b1e 14%, #141416); box-shadow: 0 30px 56px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -5px 0 rgba(0,0,0,.5); }
+.look-t80 .crt-screen { border-radius: 5% / 6.5%; box-shadow: 0 0 0 8px #070708, 0 0 0 9px #55555c, inset 0 0 50px rgba(0,0,0,.95); }
+.look-t80 .crt-panel { justify-content: flex-start; gap: 4%; padding: 8% 0; border-radius: 4px; background: linear-gradient(180deg, #26262a, #161618); box-shadow: inset 0 0 0 1px #46464d; }
+.look-t80 .crt-led { width: 74%; box-sizing: border-box; text-align: center; border-radius: 2px; padding-inline: 0; }
+.look-t80 .crt-knob, .look-t80 .crt-knob.sm { width: 74%; aspect-ratio: auto; height: 7%; min-height: 16px; transform: none !important; border-radius: 3px; background: linear-gradient(180deg, #d9dade, #95979d); box-shadow: 0 2px 0 #55575c, 0 3px 5px rgba(0,0,0,.6); } .look-t80 .crt-knob i { left: 50%; top: 50%; width: 30%; height: 2px; margin: -1px 0 0 -15%; }
+.look-t80 .crt-grill { width: 74%; border-radius: 2px; background: repeating-linear-gradient(90deg, transparent 0 28%, #1c1c1f 28% 36%) 0 0/100% 40% no-repeat, repeating-linear-gradient(0deg, #1c1c1f 0 5px, #5a5b62 5px 16px) 0 0/100% 40% no-repeat, linear-gradient(#1c1c1f 0 0) 0 43%/100% 5% no-repeat, repeating-linear-gradient(0deg, #060607 0 3px, #3a3a40 3px 5px); }
+.look-t80 .crt-brand { color: #d9dade; letter-spacing: 4px; font-size: 12px; } .look-t80 .crt-feet i { background: #0d0d0f; height: 8px; }
+/* años 90: caja de plástico gris oscuro, tubo negro grande, botones chiquitos y parlantes abajo */
+.look-t90 .crt-body { padding: 3% 3.4% 1.8%; border-radius: 20px 20px 34px 34px / 14px 14px 26px 26px; background: radial-gradient(ellipse at 50% 0, rgba(255,255,255,.16), transparent 55%), linear-gradient(180deg, #47484d, #2f3034 60%, #232427); box-shadow: 0 30px 56px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.22), inset 0 -7px 10px rgba(0,0,0,.4); }
+.look-t90 .crt-screen { border-radius: 3.6% / 4.8%; box-shadow: 0 0 0 9px #101113, 0 0 0 10px #5a5b61, inset 0 0 40px rgba(0,0,0,.9); }
+.ptv:is(.look-t90, .look-plasma) .crt-panel { aspect-ratio: 13/1; margin-top: 6px; background: none; box-shadow: none; }
+.look-t90 .crt-grill, .look-t90 .crt-panel::after { background: radial-gradient(circle, #0b0b0d 0 1.1px, transparent 1.5px) 0 0/5px 5px; border-radius: 0; }
+.ptv:is(.look-t90, .look-plasma) .crt-grill { order: 0; } .ptv:is(.look-t90, .look-plasma) .crt-panel::after { content: ""; order: 5; flex: 1; height: 100%; }
+.look-t90 .crt-brand { order: 2; color: #dfe0e4; letter-spacing: 5px; font-size: clamp(11px, 1.6vw, 15px); } .ptv:is(.look-t90, .look-plasma) .crt-led { order: 1; font-size: clamp(14px, 1.9vw, 22px); padding: 2px 7px; } .look-t90 .crt-led { color: #6dff7c; text-shadow: 0 0 6px #2bff4a; background: #04120a; }
+.look-t90 .crt-knob, .look-t90 .crt-knob.sm { order: 3; width: 6%; min-width: 24px; aspect-ratio: auto; height: 34%; min-height: 10px; transform: none !important; border-radius: 99px; background: linear-gradient(180deg, #6a6b71, #3d3e43); box-shadow: 0 1px 0 #17181a, inset 0 1px 0 rgba(255,255,255,.3); } .look-t90 .crt-knob i { display: none; } .look-t90 .crt-feet i { background: #17181a; height: 8px; }
+/* años 2000: tubo plano plateado, marco negro y parlantes perforados abajo */
+.look-plasma .crt-body { padding: 2.4% 2.8% 1.6%; border-radius: 10px 10px 18px 18px; background: linear-gradient(180deg, #eceef1, #c3c7cd 40%, #a6abb3); box-shadow: 0 30px 56px rgba(0,0,0,.55), inset 0 2px 0 #fff, inset 0 -5px 8px rgba(0,0,0,.22); }
+.look-plasma .crt-screen { aspect-ratio: 4/3; border-radius: 4px; box-shadow: 0 0 0 10px #1b1c20, 0 0 0 12px #8d929b; }
+.look-plasma .crt-grill, .look-plasma .crt-panel::after { background: radial-gradient(circle, #4f545c 0 1.2px, transparent 1.6px) 0 0/5px 5px; border-radius: 0; }
+.look-plasma .crt-brand { order: 2; color: #3a3e45; letter-spacing: 5px; } .look-plasma .crt-led { color: #7fc4ff; text-shadow: 0 0 6px #2b8fff; background: #0a1420; }
+.look-plasma .crt-knob, .look-plasma .crt-knob.sm { order: 3; width: auto; height: 46%; min-height: 12px; transform: none !important; background: linear-gradient(180deg, #fafbfc, #a6abb3); box-shadow: 0 1px 2px rgba(0,0,0,.45), inset 0 0 0 1px #8d929b; } .look-plasma .crt-knob i { display: none; }
+/* años 2010: negro brillante con el borde de abajo más ancho y la marca */
+.look-moderna .crt-body { padding: 1.5% 1.5% 3.6%; border-radius: 10px; background: linear-gradient(180deg, #2c2d32, #0a0a0c 12%, #050506); } .look-moderna .crt-body::after { content: "PATO"; position: absolute; left: 0; right: 0; bottom: .9%; text-align: center; color: #c9ccd2; font: 700 clamp(9px, 1.3vw, 13px)/1.4 Figtree, Inter, sans-serif; letter-spacing: 4px; }
+.ptv:is(.look-t80, .look-t90, .look-plasma) .crt-antenna { display: none; } .ptv:is(.look-t80, .look-t90, .look-plasma) .ptv-set { padding-top: 16px; }
+.ptv.look-consola50 .crt-antenna { display: block; } .ptv.look-consola50 .ptv-set { padding-top: 50px; }
+/* el mueble de abajo también es de la época */
+.ptv:is(.look-oled, .look-moderna) .ptv-tapes { display: none; }
+/* altos, para que cada una entre entera */
+.ptv.look-consola50 { --crt-x: 208px; --crt-r: 1.12; } .ptv.look-t60 { --crt-x: 208px; --crt-r: 1.62; } .ptv.look-t80 { --crt-x: 130px; --crt-r: 1.6; } .ptv:is(.look-t90, .look-plasma) { --crt-x: 140px; --crt-r: 1.2; }
+.tel-h .ptv:is(.look-consola50, .look-t90, .look-plasma) .ptv-set .crt { max-width: min(100%, calc((100dvh - 96px) * 1.12)); }
+.look-consola50 .crt:fullscreen > .crt-body { width: min(98vw, calc(110vh - 90px)); } .ptv:is(.look-t90, .look-plasma) .crt:fullscreen > .crt-body { width: min(98vw, calc(118vh - 50px)); } .ptv:is(.look-t60, .look-t80) .crt:fullscreen > .crt-body { width: min(98vw, calc(156vh - 130px)); }
+@media (max-width: 640px) {
+  .ptv:is(.look-t60, .look-t80) .crt-body { grid-template-columns: 1fr; gap: 12px; }
+  .ptv:is(.look-t60, .look-t80) .crt-panel { flex-direction: row; justify-content: space-between; gap: 10px; padding: 7px 10px; }
+  .ptv:is(.look-t60, .look-t80) .crt-grill { width: auto; height: 20px; min-height: 20px; flex: 1; } .look-t80 .crt-grill { background: repeating-linear-gradient(90deg, #060607 0 3px, #3a3a40 3px 6px); }
+  .look-t80 .crt-led { width: auto; padding-inline: 10px; } .look-t80 .crt-knob, .look-t80 .crt-knob.sm { width: 40px; height: 22px; }
+  .ptv:is(.look-consola50, .look-t60) .crt-feet i { height: 18px; }
+}
+/* lo que está dando, en una sola línea */
+.ptv .ptv-side > .ptv-now.ptv-now { flex: none; display: flex; flex-direction: column; gap: 7px; padding: 10px 14px; border-radius: 14px; overflow: hidden; }
+.ptv-linea { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+.ptv-linea em { flex: none; font: 700 12px/1.3 Figtree, Inter, sans-serif; color: #ffb627; } .ptv-linea b.ptv-tit { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
+.ptv-linea small { flex: none; font-size: 12px; color: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; }
+.ptv-now .ptv-bar { height: 3px; margin: 0; } .ptv-now .btn.btn { margin-top: 2px; }
+/* el rack de cada época: macizo, apoyado en el piso, con la tele arriba. --mue el material, --nicho el hueco de la videocasetera, --jun las puertas, --tir los tiradores, --zoc el zócalo */
+.ptv { --mue: repeating-linear-gradient(92deg, rgba(0,0,0,.14) 0 3px, transparent 3px 11px), linear-gradient(180deg, #6e4526, #43270f); --tapa: #8a5a32; --nicho: #1c0f07; --jun: #2a1609; --tir: #c9a24a; --zoc: linear-gradient(#1c0f07 0 0); --rad: 6px; }
+.ptv.look-consola50 { --mue: repeating-linear-gradient(91deg, rgba(0,0,0,.14) 0 2px, transparent 2px 9px), linear-gradient(180deg, #5f2d16, #3f1c0c); --tapa: #8a4a28; --nicho: #200c04; --jun: #240e05; --tir: #e0b64e; --zoc: linear-gradient(#1d0a03 0 0); --rad: 8px; }
+.ptv.look-t60 { --mue: repeating-linear-gradient(1deg, rgba(80,40,10,.16) 0 2px, transparent 2px 8px), linear-gradient(180deg, #b87c45, #96602f); --tapa: #d39c62; --nicho: #4a2b12; --jun: #6b4019; --tir: #f1e6d2; --zoc: linear-gradient(#4a2b12 0 0); --rad: 3px; }
+.ptv.look-t80 { --mue: linear-gradient(115deg, rgba(255,255,255,.13) 0 18%, transparent 18.3% 24%, rgba(255,255,255,.07) 24.3% 30%, transparent 30.3%), linear-gradient(180deg, #2b2b30, #131315); --tapa: #505057; --nicho: #050506; --jun: #050506; --tir: #a9acb3; --zoc: linear-gradient(#08080a 0 0); --rad: 2px; }
+.ptv.look-t90 { --mue: repeating-linear-gradient(90deg, rgba(90,50,15,.08) 0 2px, transparent 2px 13px), linear-gradient(180deg, #c79a5e, #a87c44); --tapa: #ddb47a; --nicho: #3a2714; --jun: #7a5629; --tir: #2c2c30; --zoc: linear-gradient(#4d3519 0 0); --rad: 4px; }
+.ptv.look-plasma { --mue: linear-gradient(180deg, #d5d9de, #a3a9b1); --tapa: #cfeaf4; --nicho: #39424a; --jun: #7d848d; --tir: #f7f8fa; --zoc: linear-gradient(#5b626b 0 0); --rad: 4px; }
+.ptv.look-moderna { --mue: linear-gradient(180deg, #fbfaf7, #e2ded4); --tapa: #c79a5e; --nicho: #a77a45; --jun: #bdb8ad; --tir: #c79a5e; --zoc: linear-gradient(#94703f 0 0); --rad: 4px; }
+.ptv.look-oled { --mue: repeating-linear-gradient(90deg, #2d2f34 0 9px, #15161a 9px 12px); --tapa: #474a51; --nicho: #08090a; --jun: transparent; --tir: transparent; --zoc: linear-gradient(180deg, #ffb46a 0 3px, #40260f 3px, #120c08); --rad: 4px; }
+.ptv.look-cine { --mue: linear-gradient(180deg, #4a1420, #24080e); --tapa: #d8a93a; --nicho: #0d0305; --jun: #16050a; --tir: #d8a93a; --zoc: linear-gradient(#0d0305 0 0); --rad: 3px; }
+.ptv-set { position: relative; z-index: 0; }
+.ptv .ptv-console { position: relative; flex: none; width: calc(var(--ancho, 100%) * 1.12); max-width: none; height: 100px; margin: 0 0 44px; padding: 13px 4% 0; box-sizing: border-box; align-items: flex-start; border-radius: var(--rad); box-shadow: 0 10px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.2);
+  background: linear-gradient(var(--tapa) 0 0) top/100% 7px no-repeat, linear-gradient(rgba(0,0,0,.45) 0 0) 0 7px/100% 2px no-repeat, linear-gradient(var(--nicho) 0 0) 50% 15px/94% 34px no-repeat, linear-gradient(var(--tir) 0 0) 30% 74px/22px 3px no-repeat, linear-gradient(var(--tir) 0 0) 50% 74px/22px 3px no-repeat, linear-gradient(var(--tir) 0 0) 70% 74px/22px 3px no-repeat, linear-gradient(var(--jun) 0 0) 0 56px/100% 2px no-repeat, linear-gradient(var(--jun) 0 0) 33.3% 100%/2px 43px no-repeat, linear-gradient(var(--jun) 0 0) 66.6% 100%/2px 43px no-repeat, var(--mue); }
+.ptv .ptv-console .vcr { height: 28px; margin-top: 5px; } .ptv .ptv-console .ptv-tapes { margin-top: 5px; } .ptv .ptv-console .ptv-tapes i { height: 28px; }
+.ptv:is(.look-plasma, .look-moderna, .look-oled, .look-cine) .ptv-tapes { display: none; } .ptv:is(.look-consola50, .look-t60) .vcr i, .ptv:is(.look-consola50, .look-t60) .vcr { opacity: 0; }
+.ptv .ptv-console::before { content: ""; position: absolute; z-index: -1; left: 1.5%; right: 1.5%; top: 100%; height: 12px; background: var(--zoc); }
+.ptv .ptv-console::after { content: ""; position: absolute; z-index: -2; left: -4%; right: -4%; top: calc(100% - 4px); height: 40px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.8) 30%, rgba(0,0,0,.35) 55%, transparent 70%); }
+.ptv .crt-feet { position: relative; z-index: 1; } .ptv:is(.look-consola50, .look-t60) .crt-feet i { width: 9%; height: 9px; clip-path: none; transform: none !important; border-radius: 0 0 3px 3px; }
+/* la tele, del tamaño de una tele: en proporción con los sillones y con lugar para el rack */
+.ptv { --crt-max: 660px; } .ptv.look-consola50 { --crt-max: 560px; --crt-x: 272px; } .ptv.look-t60 { --crt-x: 268px; --crt-r: 1.56; } .ptv.look-retro { --crt-x: 268px; } .ptv:is(.look-t80) { --crt-x: 234px; } .ptv:is(.look-t90, .look-plasma) { --crt-max: 600px; --crt-x: 234px; } .ptv:is(.look-moderna, .look-oled) { --crt-max: 740px; --crt-x: 234px; } .ptv.look-cine { --crt-max: 800px; --crt-x: 228px; }
+@media (min-width: 1021px) {
+  .ptv { --ancho: min(var(--crt-max), 47vw, calc((100vh - var(--crt-x)) * var(--crt-r))); }
+  .ptv-set .crt:not(:fullscreen) { max-width: var(--ancho); }
+}
+/* ventanas chicas y celular: los botones van en la tapa del mismo rack */
+@media (max-width: 1020px) {
+  html .ptv .ptv-quick.ptv-quick { position: relative; border-radius: var(--rad) var(--rad) 0 0; margin-bottom: 78px; overflow: visible; max-width: min(680px, 100%); box-shadow: none; background: linear-gradient(var(--tapa) 0 0) top/100% 6px no-repeat, linear-gradient(rgba(0,0,0,.45) 0 0) 0 6px/100% 2px no-repeat, var(--mue); }
+  .ptv .ptv-quick.ptv-quick::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 100%; height: 58px; pointer-events: none; background: var(--zoc) bottom/97% 10px no-repeat, linear-gradient(var(--tir) 0 0) 30% 18px/22px 3px no-repeat, linear-gradient(var(--tir) 0 0) 50% 18px/22px 3px no-repeat, linear-gradient(var(--tir) 0 0) 70% 18px/22px 3px no-repeat, linear-gradient(var(--jun) 0 0) 0 0/100% 2px no-repeat, linear-gradient(var(--jun) 0 0) 33.3% 0/2px 48px no-repeat, linear-gradient(var(--jun) 0 0) 66.6% 0/2px 48px no-repeat, linear-gradient(rgba(0,0,0,.22) 0 0) 0 0/100% 48px no-repeat, var(--mue) 0 0/100% 48px no-repeat; }
+  .ptv .ptv-quick.ptv-quick::after { content: ""; display: block; position: absolute; z-index: -2; left: -3%; right: -3%; top: calc(100% + 42px); height: 32px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.8) 30%, rgba(0,0,0,.35) 55%, transparent 70%); pointer-events: none; }
+  .ptv .crt-feet i.crt-x, .ptv .crt-feet i { height: 6px; } .look-oled .crt-feet i { height: 10px; }
+}
+@media (min-width: 641px) and (max-width: 1020px) { html:not(.tel-h) .ptv-set .crt:not(:fullscreen) { max-width: min(700px, calc((100vh - var(--crt-x) - 30px) * var(--crt-r))); } }
+@media (max-width: 640px) { html .ptv .ptv-quick.ptv-quick { margin-bottom: 46px; } .ptv .ptv-quick.ptv-quick::before { height: 34px; background: var(--zoc) bottom/97% 8px no-repeat, linear-gradient(var(--tir) 0 0) 30% 11px/18px 3px no-repeat, linear-gradient(var(--tir) 0 0) 70% 11px/18px 3px no-repeat, linear-gradient(var(--jun) 0 0) 0 0/100% 2px no-repeat, linear-gradient(var(--jun) 0 0) 50% 0/2px 26px no-repeat, linear-gradient(rgba(0,0,0,.22) 0 0) 0 0/100% 26px no-repeat, var(--mue) 0 0/100% 26px no-repeat; } .ptv .ptv-quick.ptv-quick::after { top: calc(100% + 18px); height: 28px; } }
+html.tel-h .ptv .ptv-quick.ptv-quick { margin-bottom: 0; border-radius: var(--rad); } html.tel-h .ptv .ptv-quick.ptv-quick::before, html.tel-h .ptv .ptv-quick.ptv-quick::after { display: none; }
+/* la sala se mueve con la página: la tele no se despega del piso al deslizar */
+.ptv .ptv-room { position: absolute; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; } .ptv-sala::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(transparent, #120c0a); } .ptv { background: #120c0a; }
+/* con la sala 3D lista, la caja de la tele, la antena y el rack son los de la sala; la página pone la pantalla, las perillas y los botones encima */
+html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > .crt-body { background: none !important; box-shadow: none !important; }
+html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet) { visibility: hidden; }
+.ptv.con-3d .ptv-console { visibility: hidden; }
+.ptv.con-3d .ptv-console::before, .ptv.con-3d .ptv-console::after { display: none; }
+@media (max-width: 1020px) {
+  html .ptv.con-3d .ptv-quick.ptv-quick { background: none; width: calc(100% - 28px); margin: 16px auto 62px !important; padding: 8px 0; }
+  html .ptv.con-3d .ptv-quick.ptv-quick::before, html .ptv.con-3d .ptv-quick.ptv-quick::after { display: none; }
+}
+.fun .fun-solo.fun-solo { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .fun-solo i { flex: none; width: 40px; height: 24px; border-radius: 99px; background: rgba(255,255,255,.2); position: relative; transition: background .2s; } .fun-solo i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; } .fun-solo.on i { background: #22b35e; } .fun-solo.on i::after { transform: translateX(16px); }
+.ptv:is(.look-moderna, .look-oled) { --crt-max: 690px; } .ptv.look-cine { --crt-max: 700px; }
+/* mientras se arma la sala no se ve nada a medio hacer: después entra todo junto */
+.ptv > :not(.ptv-room) { transition: opacity .45s ease; } html:not(.pf-on) .ptv.armando:not(:has(:fullscreen)) > .ptv-main { opacity: 0; } .ptv-sala { transition-duration: .45s; }
+.ptv .ptv-room { background: linear-gradient(180deg, #1d1411, #120c0a); }
+.ptv-brand b, .ptv-live { white-space: nowrap; } .ptv-brand { flex: 0 0 auto; margin-right: auto; }
+@media (max-width: 640px) { .ptv:is(.look-consola50, .look-t60, .look-t80, .look-t90, .look-plasma) .crt-body { padding: 20px 20px 10px; } }
+@media (min-width: 1021px) { .ptv { --ancho: max(300px, min(var(--crt-max), 47vw, calc((100vh - var(--crt-x)) * var(--crt-r)))); } }
+@media (min-width: 641px) and (max-width: 1020px) { html:not(.tel-h) .ptv-set .crt:not(:fullscreen) { max-width: max(300px, min(700px, calc((100vh - var(--crt-x) - 30px) * var(--crt-r)))); } }
+.tel-h .ptv-quick .ptv-qch.ptv-qch small { display: none !important; }
+.fun .fun-solo.fun-solo { margin-top: 8px; }
+/* corazón rojo: el zapping va solo por los favoritos */
+.sf { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; vertical-align: middle; font: 700 11.5px/1 Figtree, Inter, sans-serif; letter-spacing: 0; color: #ff6b7d; text-shadow: none; white-space: nowrap; } .sf.solo { margin-left: 5px; }
+.sf svg, .con-fav > span svg { fill: #ff4d63; color: #ff4d63; } .con-fav > span { display: grid; place-items: center; } .osd-fav { color: #ff6b7d; text-shadow: 0 0 6px rgba(255,60,90,.6), 2px 2px 0 #000; }
+@media (min-width: 641px) and (max-width: 1020px) { html:not(.tel-h) .ptv-quick .ptv-qch:has(.sf).ptv-qch { flex-basis: 150px; } } .tel-h .ptv-qch .sf { font-size: 0; gap: 0; }

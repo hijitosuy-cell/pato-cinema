@@ -4,7 +4,7 @@ import { boton } from '../lib/tvcanales.js';
 import { MINUTOS, falta, useReloj } from '../lib/funciones.js';
 
 // Las funciones de la tele, todas juntas: apagado programado, favoritos, luz baja y apagar
-export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, onDormir, onFav, onSuave, onIr, onApagar, onClose }) {
+export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose }) {
   const caja = useRef(); useReloj(hasta);
   useEffect(() => {
     caja.current?.querySelector('button.on, button')?.focus({ preventScroll: true });
@@ -23,9 +23,9 @@ export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs,
   return (
     <div className="fun-fondo" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} onDoubleClick={(e) => e.stopPropagation()}>
       <div className="fun" ref={caja} role="dialog" aria-label="Funciones de la tele">
-        <header><b>Funciones</b><button className="fun-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
+        <header><b>Temporizador y más</b><button className="fun-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
         <section>
-          <h4><Ico name="Timer" size={17} /> Apagar sola {hasta ? <em>en {falta(hasta)}</em> : null}</h4>
+          <h4><Ico name="Timer" size={17} /> Apagar la tele sola en… {hasta ? <em>faltan {falta(hasta)}</em> : null}</h4>
           <div className="fun-min">{MINUTOS.map((m) => <button key={m} onClick={() => onDormir(m)}>{m < 60 ? `${m} min` : m === 90 ? '1 h 30' : `${m / 60} h`}</button>)}</div>
           <div className="fun-dos">
             {finProg && <button onClick={() => onDormir('fin')}>Cuando termine este programa</button>}
@@ -35,10 +35,11 @@ export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs,
         <section>
           <h4><Ico name="Heart" size={17} /> Mis favoritos</h4>
           <button className={'fun-fav' + (es ? ' on' : '')} onClick={onFav}>{es ? 'Quitar' : 'Agregar'} el {ch.n} · {ch.name}</button>
+          {lista.length > 1 && <button className={'fun-fav fun-solo' + (soloFav ? ' on' : '')} role="switch" aria-checked={!!soloFav} onClick={onSoloFav}><span>Zapping solo en favoritos</span><i /></button>}
           {lista.length > 0 && <div className="fun-l">{lista.map((c) => <button key={c.key} className={c.key === ch.key ? 'on' : ''} onClick={() => onIr(c.n)}><b>{c.n}</b><span>{c.name}</span></button>)}</div>}
         </section>
         <footer>
-          {ant && <button onClick={() => onIr(ant.n)}><Ico name="Undo2" size={18} /><span>Volver al {ant.n}</span></button>}
+          {ant && <button onClick={() => onIr(ant.n)}><Ico name="Undo2" size={18} /><span>Volver</span></button>}
           <button className={suave ? 'on' : ''} onClick={onSuave}><Ico name="Moon" size={18} /><span>Luz baja</span></button>
           <button className="rojo" onClick={onApagar}><Ico name="Power" size={18} /><span>Apagar</span></button>
         </footer>
