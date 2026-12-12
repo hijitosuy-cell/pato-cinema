@@ -1,0 +1,48 @@
+import React, { useEffect, useRef } from 'react';
+import { Ico } from './icons.jsx';
+import { boton } from '../lib/tvcanales.js';
+import { MINUTOS, falta, useReloj } from '../lib/funciones.js';
+
+// Las funciones de la tele, todas juntas: apagado programado, favoritos, luz baja y apagar
+export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, onDormir, onFav, onSuave, onIr, onApagar, onClose }) {
+  const caja = useRef(); useReloj(hasta);
+  useEffect(() => {
+    caja.current?.querySelector('button.on, button')?.focus({ preventScroll: true });
+    // con el control de la tele: las flechas pasan de botón en botón
+    const k = (e) => {
+      const b = boton(e); if (b === 'volver') { e.preventDefault(); e.stopImmediatePropagation(); onClose(); return; }
+      if (!/^(arriba|abajo|izq|der|ok)$/.test(b || '')) return; e.stopImmediatePropagation(); if (b === 'ok') return;
+      e.preventDefault(); const l = [...caja.current.querySelectorAll('button')], a = document.activeElement?.getBoundingClientRect(); if (!a || !caja.current.contains(document.activeElement)) { l[0]?.focus(); return; }
+      const cx = (r) => r.left + r.width / 2, cy = (r) => r.top + r.height / 2, v = b === 'arriba' || b === 'abajo', s = b === 'abajo' || b === 'der' ? 1 : -1;
+      const m = l.map((x) => [x, x.getBoundingClientRect()]).map(([x, r]) => [x, (v ? cy(r) - cy(a) : cx(r) - cx(a)) * s, Math.abs(v ? cx(r) - cx(a) : cy(r) - cy(a))]).filter(([, d]) => d > 8).sort((p, q) => p[1] + p[2] * 2 - q[1] - q[2] * 2)[0];
+      m?.[0].focus();
+    };
+    addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true);
+  }, []);
+  const lista = favs.map((k) => channels.find((c) => c.key === k)).filter(Boolean); const es = favs.includes(ch.key);
+  return (
+    <div className="fun-fondo" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} onDoubleClick={(e) => e.stopPropagation()}>
+      <div className="fun" ref={caja} role="dialog" aria-label="Funciones de la tele">
+        <header><b>Funciones</b><button className="fun-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
+        <section>
+          <h4><Ico name="Timer" size={17} /> Apagar sola {hasta ? <em>en {falta(hasta)}</em> : null}</h4>
+          <div className="fun-min">{MINUTOS.map((m) => <button key={m} onClick={() => onDormir(m)}>{m < 60 ? `${m} min` : m === 90 ? '1 h 30' : `${m / 60} h`}</button>)}</div>
+          <div className="fun-dos">
+            {finProg && <button onClick={() => onDormir('fin')}>Cuando termine este programa</button>}
+            {hasta && <button className="on" onClick={() => onDormir(0)}>No apagar</button>}
+          </div>
+        </section>
+        <section>
+          <h4><Ico name="Heart" size={17} /> Mis favoritos</h4>
+          <button className={'fun-fav' + (es ? ' on' : '')} onClick={onFav}>{es ? 'Quitar' : 'Agregar'} el {ch.n} · {ch.name}</button>
+          {lista.length > 0 && <div className="fun-l">{lista.map((c) => <button key={c.key} className={c.key === ch.key ? 'on' : ''} onClick={() => onIr(c.n)}><b>{c.n}</b><span>{c.name}</span></button>)}</div>}
+        </section>
+        <footer>
+          {ant && <button onClick={() => onIr(ant.n)}><Ico name="Undo2" size={18} /><span>Volver al {ant.n}</span></button>}
+          <button className={suave ? 'on' : ''} onClick={onSuave}><Ico name="Moon" size={18} /><span>Luz baja</span></button>
+          <button className="rojo" onClick={onApagar}><Ico name="Power" size={18} /><span>Apagar</span></button>
+        </footer>
+      </div>
+    </div>
+  );
+}
