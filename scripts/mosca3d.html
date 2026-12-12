@@ -121,6 +121,29 @@ function pose(f) {
   const b = tr(f, 44, 58); brillo.position.set(-4.5 + b * 9, .6, 2.1); brillo.intensity = arco(b) * 26;
 }
 window.pose = pose; window.ver = (f) => { pose(f); r.render(sc, cam); };
+// ---- cortina entre programas: pantalla completa, en alta definición y con fondo propio. Va en 4:3 con lo importante en la franja del medio:
+// llena las teles cuadradas y, recortada arriba y abajo, también las anchas
+const CW2 = 1280, CH2 = 960, FPS2 = 30, TOT = 144, SS2 = 2;
+window.cortina = () => {
+  r.setSize(CW2 * SS2, CH2 * SS2, false); cam.aspect = CW2 / CH2; cam.fov = 2 * Math.atan(Math.tan(Math.PI / 18) * CH2 / 720) * 180 / Math.PI; cam.updateProjectionMatrix();
+  const k = document.createElement('canvas'); k.width = CW2; k.height = CH2; const c = k.getContext('2d'); c.imageSmoothingQuality = 'high'; k.style.cssText = 'width:900px;display:block'; document.body.prepend(k);
+  const papeles = [...Array(46)].map((_, i) => ({ a: i * 2.399, v: .55 + (i * 7 % 11) / 14, g: i * 1.7, w: 9 + (i * 5 % 9), col: ['#ffc400', '#ffffff', '#f0182d', '#7fe3ff'][i % 4] }));
+  return k.dibujar = (n) => {
+    const s = n / FPS2, f = s < .75 ? s / .75 * 2 : Math.min(58, 2 + (s - .75) * 27), giro = suave(tr(f, 9, 34)), fin = tr(s, 2.8, 4.8);
+    pose(f); const z = mez(13.2, 18.6, giro) - fin * .7 - tr(s, 0, .75) * .5, x = mez(HX, -.02, giro), y = mez(.1, -.42, giro);
+    cam.position.set(x, y + .5, z); cam.lookAt(x, y, 0);
+    const cx = CW2 / 2, cy = CH2 / 2 - 50;
+    const g = c.createRadialGradient(cx, cy, 30, cx, cy, CW2 * .68); g.addColorStop(0, '#5fdcff'); g.addColorStop(.32, '#1f9bff'); g.addColorStop(.68, '#1553e0'); g.addColorStop(1, '#0b1a78'); c.fillStyle = g; c.fillRect(0, 0, CW2, CH2);
+    c.save(); c.translate(cx, cy); c.rotate(s * .16); const rg = c.createRadialGradient(0, 0, 60, 0, 0, CW2 * .62); rg.addColorStop(0, 'rgba(255,255,255,.34)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = rg; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, CW2, a, a + Math.PI / 14); c.fill(); } c.restore();
+    // puntitos de imprenta en los bordes
+    c.fillStyle = 'rgba(255,255,255,.13)'; for (let yy = 10; yy < CH2; yy += 22) for (let xx = (yy / 22 | 0) % 2 * 11; xx < CW2; xx += 22) { const d = Math.hypot((xx - cx) / (CW2 * .5), (yy - cy) / (CH2 * .56)), q = Math.max(0, d - .62) * 8; if (q > .4) { c.beginPath(); c.arc(xx, yy, Math.min(6, q), 0, 7); c.fill(); } }
+    // aros y papelitos cuando la tele cae en su lugar
+    const s0 = .75 + 31 / 27; for (const dem of [0, .16]) { const t = (s - s0 - dem) / .8; if (t > 0 && t < 1) { c.strokeStyle = `rgba(255,255,255,${.75 * (1 - t)})`; c.lineWidth = 34 * (1 - t) + 2; c.beginPath(); c.arc(cx, cy, 120 + (1 - Math.pow(1 - t, 3)) * 720, 0, 7); c.stroke(); } }
+    const tp = s - s0; if (tp > 0) for (const o of papeles) { const e = 1 - Math.exp(-tp * 2.6), px = cx + Math.cos(o.a) * e * 640 * o.v, py = cy + Math.sin(o.a) * e * 400 * o.v + tp * tp * 46 + tp * 10; c.save(); c.translate(px, py); c.rotate(o.g + tp * 3); c.scale(1, Math.cos(o.g + tp * 6)); c.fillStyle = o.col; c.globalAlpha = Math.min(1, tp * 5); c.fillRect(-o.w / 2, -o.w / 3, o.w, o.w * .66); c.restore(); }
+    r.render(sc, cam); c.save(); c.shadowColor = 'rgba(5,10,60,.55)'; c.shadowBlur = 26; c.shadowOffsetY = 16; c.drawImage(r.domElement, 0, 0, CW2, CH2); c.restore();
+  };
+};
+window.filmar = async () => { const d = window.cortina(), k = document.querySelector('canvas'); for (let n = 0; n < TOT; n++) { d(n); const b = await new Promise((f) => k.toBlob(f, 'image/png')); await fetch('http://localhost:5199/' + n, { method: 'POST', mode: 'no-cors', body: b }); } return TOT; };
 const hoja = document.createElement('canvas'); hoja.width = W * COL; hoja.height = H * Math.ceil(N / COL); const c = hoja.getContext('2d'); c.imageSmoothingQuality = 'high';
 if (!new URLSearchParams(location.search).has('rapido')) for (let i = 0; i < N; i++) { pose(i); r.render(sc, cam); c.drawImage(r.domElement, (i % COL) * W, Math.floor(i / COL) * H, W, H); }
 ver(+(new URLSearchParams(location.search).get('f') || 0)); document.body.append(r.domElement); r.domElement.style.cssText = `width:${W}px;display:inline-block`;

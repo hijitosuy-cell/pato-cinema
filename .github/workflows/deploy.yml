@@ -1,9 +1,12 @@
-# Publica Pato Cinema en GitHub Pages cada vez que se suben cambios a la rama main.
+# Publica Pato Cinema en GitHub Pages cada vez que se suben cambios a la rama main, y cada dos horas para tener la programación del día.
 name: Publicar en GitHub Pages
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  # cada dos horas: trae las noticias, el deporte y los programas del día
+  schedule:
+    - cron: '17 */2 * * *'
 permissions:
   contents: read
   pages: write
@@ -21,6 +24,9 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # videos de estos días para los canales de actualidad (si YouTube no responde, queda lo anterior)
+      - run: node scripts/tv-actual.mjs
+        continue-on-error: true
       - run: npm run build
         env:
           # Opcional: ID de cliente OAuth de Google para «Entrar con Google» (Settings → Secrets → Actions)

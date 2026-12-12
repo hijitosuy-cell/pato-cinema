@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Logo3D } from './Mosca.jsx';
 
 // Los avisos de la tele: «A continuación» (abajo, mientras mirás) y la placa entre un programa y otro.
 const hm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -38,13 +37,16 @@ export function AContinuacion({ air, ahora, oculto }) {
 }
 
 // placa que tapa el cambio de programa
+// la cortina se baja una vez, con calma, para que arranque al instante cuando haga falta
+let cortina = 'mascot/cortina.mp4', pedida = false;
+export const prepararCortina = () => { if (pedida) return; pedida = true; fetch(cortina).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => { cortina = URL.createObjectURL(b); }).catch(() => { pedida = false; }); };
+const arrancar = (v) => { if (v) { v.muted = true; v.play().catch(() => { v.poster = 'mascot/cortina.webp'; }); } };
 export function Placa({ air }) {
   if (!air) return null;
-  const foto = fotoDe(air.it);
   return (
     <div className="tv-placa">
-      {foto && <div className="tv-placa-fondo" style={{ backgroundImage: `url("${foto}")` }} />}
-      <div className="tv-placa-logo"><Logo3D /></div>
+      {/* la cortina del canal, a pantalla completa (scripts/mosca3d.html la dibuja); si el aparato no deja arrancar videos, queda el logo quieto */}
+      <video className="tv-placa-video" src={cortina} autoPlay muted playsInline preload="auto" disablePictureInPicture aria-hidden="true" ref={arrancar} />
       <div className="tv-placa-ya"><Foto it={air.it} /><div><em>Comienza ahora</em><b>{corto(air.it.title)}</b></div></div>
     </div>
   );

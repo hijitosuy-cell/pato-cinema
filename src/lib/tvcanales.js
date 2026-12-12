@@ -28,6 +28,28 @@ const read = () => { try { return JSON.parse(localStorage.getItem(SEEN)) || {}; 
 export function marcarVisto(id) { if (!id) return; const m = read(); m[id] = Math.floor(Date.now() / DAY); try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch {} }
 // los que YouTube no deja ver (borrados, solo para miembros, bloqueados en el país) no vuelven a salir en este aparato
 const MALOS = 'patotv:malos';
+// Programación del día: los videos de estos días de cada canal de actualidad (la rehace GitHub cada dos horas, ver scripts/tv-actual.mjs)
+const WEB = 'https://hijitosuy-cell.github.io/pato-cinema/seed/tv/actual.json';
+export async function programacionDelDia() {
+  const bajar = async (u) => { const r = await fetch(u, { cache: 'no-cache', signal: AbortSignal.timeout(6000) }); if (!r.ok) throw 0; const d = await r.json(); if (!d?.c || !d.t) throw 0; return d; };
+  // la copia de la PC no se actualiza sola: ahí se usa la de la web, y si no hay internet, la que tenga
+  const l = (await Promise.all([bajar('seed/tv/actual.json').catch(() => null), /github\.io$/.test(location.hostname) ? null : bajar(WEB).catch(() => null)])).filter(Boolean).sort((a, b) => b.t - a.t);
+  return l[0] && Date.now() - l[0].t < 4 * DAY ? l[0].c : null;
+}
+export const aplicarDelDia = (list, hoy) => {
+  if (!hoy) return list; const mal = new Set(malos());
+  return list.flatMap((c) => {
+    const it = c.items[0], l = it?.feed && hoy[c.key]?.filter((v) => !mal.has(v[0])); if (!l) return [c];
+    // sin casi nada nuevo, el canal descansa (salvo que esté transmitiendo): mejor eso que repetir cosas viejas
+    if (l.length < 3) return [{ ...c, flojo: true }];
+    return [{ ...c, items: [{ ...it, hoy: l, title: l[0][1], img: `https://i.ytimg.com/vi/${l[0][0]}/mqdefault.jpg` }] }];
+  });
+};
+// de lo del día, qué sigue: lo más nuevo que no se vio en este aparato
+const HOY = 'patotv:hoy'; const vistosHoy = () => { try { return JSON.parse(localStorage.getItem(HOY) || '[]'); } catch { return []; } };
+export function marcarHoy(id) { const l = vistosHoy(); if (id && !l.includes(id)) try { localStorage.setItem(HOY, JSON.stringify([...l, id].slice(-600))); } catch {} }
+export function siguienteDeHoy(l, saltar = []) { const v = new Set(vistosHoy()), mal = new Set([...malos(), ...saltar]); const ok = l.filter((x) => !mal.has(x[0])); return ok.find((x) => !v.has(x[0])) || ok[0] || null; }
+export const cuando = (min) => { const d = new Date(min * 60000), n = new Date(), h = (Date.now() - d) / 36e5; if (h < 1) return 'recién salido'; if (h < 12) return `hace ${Math.floor(h)} h`; const dias = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY); return dias <= 0 ? 'de hoy' : dias === 1 ? 'de ayer' : dias < 7 ? `del ${d.toLocaleDateString('es', { weekday: 'long' })}` : `del ${d.getDate()} de ${d.toLocaleDateString('es', { month: 'long' })}`; };
 const malos = () => { try { return JSON.parse(localStorage.getItem(MALOS) || '[]'); } catch { return []; } };
 export function marcarMalo(id) { const l = malos(); if (!id || l.includes(id) || !navigator.onLine) return; try { localStorage.setItem(MALOS, JSON.stringify([...l, id].slice(-1500))); } catch {} }
 export function sinRepetir(list) {
@@ -37,20 +59,31 @@ export function sinRepetir(list) {
   return list.map((c) => { if (c.live || c.mine) return c; const left = c.items.filter((i) => !m[i.yt || i.iaId]); return left.length !== c.items.length && left.reduce((a, b) => a + b.dur, 0) > 4 * 3600 ? { ...c, items: left } : c; });
 }
 // Directos de Twitch: la miniatura pública existe solo mientras el canal está transmitiendo
-const TW = [['ibai', 'Ibai'], ['rubius', 'Rubius'], ['illojuan', 'IlloJuan'], ['elxokas', 'El Xokas'], ['thegrefg', 'TheGrefg'], ['auronplay', 'AuronPlay'], ['juansguarnizo', 'Juan Guarnizo'], ['rivers_gg', 'Rivers'], ['quackity', 'Quackity'], ['spreen', 'Spreen'], ['coscu', 'Coscu'], ['lacobraaa', 'La Cobra'], ['davooxeneize', 'Davoo Xeneize'], ['goncho', 'Goncho'], ['unicornio', 'Unicornio'], ['carreraaa', 'Carrera'], ['papigavi', 'Papi Gavi'], ['djmariio', 'DjMaRiiO'], ['gerardromero', 'Gerard Romero'], ['kingsleague', 'Kings League'], ['xbuyer', 'xBuyer'], ['robertpg', 'Robert PG'], ['knekro', 'Knekro'], ['ernesto', 'Ernesto'], ['biyin_', 'Biyín'], ['roberto_cein', 'Roberto Cein'], ['mariana', 'Mariana'], ['axozer', 'Axozer'], ['luzu', 'Luzu'], ['reborn_live', 'Reborn']];
+const TW = [['elmariana', 'ElMariana'], ['arigameplays', 'AriGameplays'], ['alondrissa', 'Alondrissa · Las Yeguas'], ['elded', 'ElDed'], ['robleis', 'Robleis'], ['missasinfonia', 'MissaSinfonía'], ['staryuuki', 'StarYuuki'], ['vegetta777', 'Vegetta777'], ['cristinini', 'Cristinini'], ['perxitaa', 'Perxitaa'], ['nimuvt', 'Nimu'], ['aldo_geo', 'Aldo Geo'], ['natalan', 'Natalan'], ['mayichi', 'Mayichi'], ['amablitz', 'Amablitz'], ['westcol', 'Westcol'], ['gemita', 'Gemita'], ['conterstine', 'Conterstine'], ['rickyedit', 'RickyEdit'], ['willyrex', 'Willyrex'], ['karchez', 'Karchez'], ['menostrece', 'Menos Trece'], ['alexelcapo', 'Alexelcapo'], ['reventxz', 'Reven'], ['tanizen', 'Tanizen'], ['orslok', 'Orslok'], ['werlyb', 'Werlyb'], ['zeling', 'Zeling'], ['ibai', 'Ibai'], ['rubius', 'Rubius'], ['illojuan', 'IlloJuan'], ['elxokas', 'El Xokas'], ['thegrefg', 'TheGrefg'], ['auronplay', 'AuronPlay'], ['juansguarnizo', 'Juan Guarnizo'], ['rivers_gg', 'Rivers'], ['quackity', 'Quackity'], ['spreen', 'Spreen'], ['coscu', 'Coscu'], ['lacobraaa', 'La Cobra'], ['davooxeneize', 'Davoo Xeneize'], ['goncho', 'Goncho'], ['unicornio', 'Unicornio'], ['carreraaa', 'Carrera'], ['papigavi', 'Papi Gavi'], ['djmariio', 'DjMaRiiO'], ['gerardromero', 'Gerard Romero'], ['kingsleague', 'Kings League'], ['xbuyer', 'xBuyer'], ['robertpg', 'Robert PG'], ['knekro', 'Knekro'], ['ernesto', 'Ernesto'], ['biyin_', 'Biyín'], ['roberto_cein', 'Roberto Cein'], ['mariana', 'Mariana'], ['axozer', 'Axozer'], ['luzu', 'Luzu'], ['reborn_live', 'Reborn']];
 // Kick: el estado público del canal dice si está transmitiendo; se ve con su reproductor oficial
-const KICK = [['davooxeneize', 'Davoo Xeneize'], ['lacobraaa', 'La Cobra'], ['coscu', 'Coscu'], ['spreen', 'Spreen'], ['goncho', 'Goncho'], ['unicornio', 'Unicornio'], ['mernuel', 'Mernuel'], ['brunenger', 'Brunenger'], ['momoladinastia', 'Momo'], ['duendepablo', 'Duende Pablo'], ['frankkaster', 'Frankkaster'], ['juansguarnizo', 'Juan Guarnizo'], ['djmariio', 'DjMaRiiO'], ['luzutv', 'Luzu TV'], ['olgaenvivo', 'OLGA']];
+const KICK = [['westcol', 'Westcol'], ['alondrissa', 'Alondrissa · Las Yeguas'], ['elzeein', 'ElZeein'], ['lonche', 'Lonche'], ['robleis', 'Robleis'], ['cristorata7', 'Cristorata7'], ['thegrefg', 'TheGrefg'], ['natalan', 'Natalan'], ['pelicanger', 'Pelicanger'], ['daarick', 'Daarick'], ['shadoune666', 'Shadoune'], ['conterstine', 'Conterstine'], ['davooxeneize', 'Davoo Xeneize'], ['lacobraaa', 'La Cobra'], ['coscu', 'Coscu'], ['spreen', 'Spreen'], ['goncho', 'Goncho'], ['unicornio', 'Unicornio'], ['mernuel', 'Mernuel'], ['brunenger', 'Brunenger'], ['momoladinastia', 'Momo'], ['duendepablo', 'Duende Pablo'], ['frankkaster', 'Frankkaster'], ['juansguarnizo', 'Juan Guarnizo'], ['djmariio', 'DjMaRiiO'], ['luzutv', 'Luzu TV'], ['olgaenvivo', 'OLGA']];
 const canal = (key, name, donde, it) => ({ key, name: `${name} · en directo`, quien: name, desc: `${name} transmitiendo ahora en ${donde}`, es: 'audio', live: true, ads: true, cat: 'En directo ahora', items: [{ live: true, dur: 86400, ...it }] });
+// Los hispanos más vistos de Kick en este momento, sean quienes sean (sin apuestas ni contenido para adultos)
+const NO_KICK = /slots|casino|gambl|poker|betting|apuesta|roulette|hot tub|pools|asmr|body art|sleep/i, NO_TIT = /\+18|18\+|sexy|\bsexo|porn|casino|slots|apuesta|stake\b|\bnsfw/i;
+async function topKick() {
+  const l = (await Promise.all([1, 2, 3, 4].map(async (p) => { const r = await fetch(`https://kick.com/stream/livestreams/es?page=${p}&limit=50&sort=desc`); if (!r.ok) throw 0; return (await r.json())?.data || []; }))).flat().filter((d) => /spanish|espa/i.test(d.language || ''));
+  return l.filter((d) => d.is_live !== false && !d.is_mature && d.channel?.slug && d.viewer_count >= 400 && !(d.categories || []).some((c) => NO_KICK.test(c.name)) && !NO_TIT.test(d.session_title || '')).slice(0, 30)
+    .map((d) => { const id = d.channel.slug, name = (KICK.find((x) => x[0] === id) || [])[1] || d.channel.user?.username || id; return canal('kick-' + id, name, 'Kick', { kick: id, title: d.session_title || `${name} en directo`, img: d.thumbnail?.src || null }); });
+}
 // quiénes están en directo ahora mismo; sinResp: los que no se pudo averiguar (no se los da por terminados)
 export async function directos(ms = 4000) {
   const t = Math.floor(Date.now() / 60000), out = [], listos = new Set(), fallo = new Set();
   const ids = [...TW.map(([x]) => 'tw-' + x), ...KICK.map(([x]) => 'kick-' + x)];
   const tw = async ([id, name]) => { const k = 'tw-' + id; try { const r = await fetch(`https://static-cdn.jtvnw.net/previews-ttv/live_user_${id}-440x248.jpg?t=${t}`); if (r.ok && !/404_preview/.test(r.url)) out.push(canal(k, name, 'Twitch', { twitch: id, title: `${name} en directo`, img: r.url })); } catch { fallo.add(k); } listos.add(k); };
   const kick = async ([id, name]) => { const k = 'kick-' + id; try { const r = await fetch(`https://kick.com/api/v2/channels/${id}/livestream`); if (!r.ok) throw 0; const d = (await r.json())?.data; if (d && !d.is_mature) out.push(canal(k, name, 'Kick', { kick: id, title: d.session_title || `${name} en directo`, img: d.thumbnail?.src || null })); } catch { fallo.add(k); } listos.add(k); };
-  await Promise.race([Promise.all([...TW.map(tw), ...KICK.map(kick)]), new Promise((ok) => setTimeout(ok, ms))]);
+  let top = []; const masVistos = topKick().then((l) => { top = l; }).catch(() => { topFallo = true; }); let topFallo = false, topListo = false; masVistos.then(() => { topListo = true; });
+  await Promise.race([Promise.all([masVistos, ...TW.map(tw), ...KICK.map(kick)]), new Promise((ok) => setTimeout(ok, ms))]);
   // quien transmite a la vez en los dos lados sale una sola vez
-  const seen = new Set(); const on = out.slice().sort((a, b) => ids.indexOf(a.key) - ids.indexOf(b.key)).filter((c) => !seen.has(c.quien) && seen.add(c.quien));
-  return { on, sinResp: new Set(ids.filter((k) => !listos.has(k) || fallo.has(k))) };
+  const seen = new Set(); for (const c of top) if (!out.some((x) => x.key === c.key)) out.push(c);
+  const puesto = (c) => { const i = top.findIndex((x) => x.key === c.key), j = ids.indexOf(c.key); return i >= 0 && i < 8 ? i - 100 : j >= 0 ? j : 500 + i; };
+  const on = out.slice().sort((a, b) => puesto(a) - puesto(b)).filter((c) => !seen.has(c.quien) && seen.add(c.quien));
+  const sinResp = new Set(ids.filter((k) => !listos.has(k) || fallo.has(k))); if (topFallo || !topListo) sinResp.top = true;
+  return { on, sinResp };
 }
 // los videos grabados de quien estaba en directo
 const plano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
