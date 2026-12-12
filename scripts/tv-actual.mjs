@@ -18,10 +18,12 @@ async function leer(id) {
 }
 const cola = [...ids]; await Promise.all([...Array(4)].map(async () => { while (cola.length) { await leer(cola.shift()); await espera(120); } }));
 console.log(`${rss.size} fuentes leídas, ${mal} sin respuesta`);
-// si YouTube no contestó casi nada, se deja lo último que se publicó
-let antes = null; if (rss.size < ids.length * 0.6) { antes = await fetch(PUB).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (antes) { fs.writeFileSync(OUT, JSON.stringify(antes)); console.log('YouTube no respondió: queda la programación anterior'); process.exit(0); } }
-const ya = Date.now(), c = {};
-for (const [k, f] of Object.entries(fuentes)) {
+// si YouTube no contestó casi nada, queda la programación más nueva que haya: la publicada o la que vino con los cambios
+const local = (() => { try { return JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch { return null; } })();
+const web = await fetch(PUB, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const previas = [web, local].filter((x) => x?.t && x.c).sort((a, b) => b.t - a.t); const antes = rss.size < ids.length * 0.6 ? previas[0] : null;
+const ya = Date.now(), c = antes ? antes.c : {}; if (antes) console.log('YouTube no respondió: queda la programación anterior');
+for (const [k, f] of antes ? [] : Object.entries(fuentes)) {
   const no = f.no && new RegExp(f.no, 'i'), re = f.re && new RegExp(f.re, 'i');
   const todo = f.de.map(([id, nombre, libre]) => (rss.get(id) || []).filter((v) => v[2] <= ya && !BAD.test(v[1]) && !no?.test(v[1]) && (!re || libre || re.test(v[1]))).map((v) => [...v, nombre]));
   // primero lo de estos días; si hay poco se estira, pero nunca más allá de cuatro veces el plazo
@@ -34,18 +36,21 @@ for (const [k, f] of Object.entries(fuentes)) {
 // agenda: transmisiones deportivas que están en directo o programadas. [video, título, canal, minuto en que empieza]
 const { DEPORTES } = await import('../src/lib/deportes.js'); const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36', 'Accept-Language': 'es-ES,es;q=0.9' };
 const pag = async (u) => { await espera(900); const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }).catch(() => null); return r?.ok ? r.text() : ''; };
-const d = [];
+const d = [], leidos = new Set();
 for (const [canal, dir, , , relato] of DEPORTES) {
-  const m = (await pag(`https://www.youtube.com/${dir}/streams`)).match(/var ytInitialData = (\{.*?\});<\/script>/s); if (!m) continue; const l = [];
+  const m = (await pag(`https://www.youtube.com/${dir}/streams`)).match(/var ytInitialData = (\{.*?\});<\/script>/s); if (!m) continue; const l = []; let mal = 0;
   JSON.stringify(JSON.parse(m[1]), (k, v) => {
     if (k === 'lockupViewModel' && v?.contentId) { const x = JSON.stringify(v.metadata || ''), t = v.metadata?.lockupMetadataViewModel?.title?.content || ''; const insignia = JSON.stringify(v.contentImage || '');
       if ((/Programado para|Scheduled for/i.test(x) || /BADGE_STYLE_LIVE/.test(insignia)) && !BAD.test(t) && !/ao vivo|sorteo|#shorts/i.test(t)) l.push([v.contentId, t]); }
     return v; });
   for (const [id, t] of l.filter((x) => !relato || /\bvs?\b|relat|fecha|final|\d\s*-\s*\d|en vivo/i.test(x[1])).slice(0, relato ? 7 : 12)) {
-    const h = await pag('https://www.youtube.com/watch?v=' + id); const ini = Date.parse((h.match(/"startTimestamp":"([^"]+)"/) || [])[1]);
-    if (ini && ini - ya < 3 * DIA && ya - ini < 12 * 36e5) d.push([id, t.slice(0, 110), canal, Math.round(ini / 60000)]);
+    const h = await pag('https://www.youtube.com/watch?v=' + id); if (!h) mal++; const ini = Date.parse((h.match(/"startTimestamp":"([^"]+)"/) || [])[1]);
+    if (ini && ini - ya < 3 * DIA && ya - ini < 12 * 36e5) d.push([id, t.slice(0, 110), canal, Math.round(ini / 60000)]); else if (!ini) mal++;
   }
+  if (!mal) leidos.add(canal);
 }
+// lo que ya se sabía y todavía no pasó no se pierde si algún canal no contestó
+for (const e of previas.flatMap((x) => x.d || [])) if (e[3] * 60000 > ya - 4 * 36e5 && !leidos.has(e[2]) && !d.some((x) => x[0] === e[0])) d.push(e);
 d.sort((a, b) => a[3] - b[3]); console.log(`agenda deportiva: ${d.length}`); for (const e of d) console.log(`   ${new Date(e[3] * 60000).toISOString().slice(5, 16)} ${e[1]}`);
-fs.writeFileSync(OUT, JSON.stringify({ t: ya, c, d }));
+fs.writeFileSync(OUT, JSON.stringify({ t: antes ? antes.t : ya, c, d }));
 for (const [k, l] of Object.entries(c)) console.log(`${l.length >= 3 ? '✓' : '✗'} ${k}: ${l.length}${l[0] ? ` · lo último hace ${((ya - l[0][2] * 60000) / 36e5).toFixed(0)} h, lo más viejo ${((ya - Math.min(...l.map((v) => v[2])) * 60000) / DIA).toFixed(0)} días` : ''}`);
