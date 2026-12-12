@@ -2635,14 +2635,14 @@ body:has(.mando) .pa-fab, body:has(.mando) .pa-sheet { display: none !important;
 .ptv-quick .rk-123 b { font-size: 16px; line-height: 1.1; letter-spacing: .04em; }
 .rm-canal { display: none; }
 @media (max-width: 1020px) {
-  .remote.open { align-self: stretch; grid-template-rows: auto auto auto minmax(150px, 1fr); }
+  .remote.open { align-self: stretch; grid-template-rows: auto auto auto auto minmax(150px, 1fr); }
   .remote.open .rm-canal { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 50px 8px 14px; border-radius: 12px; background: #0b0b10; color: #ffd25a; }
   .remote.open .rm-canal b { font: 800 26px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; } .remote.open .rm-canal small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #fff; }
   .remote.open .rm-row { padding-right: 0; }
   .remote.open .rk.num { font-size: 20px; } .remote.open .rk.num.ir { background: linear-gradient(180deg, #ffd25a, var(--beak2)); color: #1a0f00; font-weight: 800; }
-  .remote.open.lado { grid-template-rows: auto auto auto auto minmax(120px, 1fr) minmax(80px, .6fr); } .remote.open.lado .rm-canal { padding: 6px 42px 6px 10px; } .remote.open.lado .rm-canal b { font-size: 20px; } .remote.open.lado .rm-canal small { display: none; } .remote.open.lado .rm-row { padding-right: 0; }
+  .remote.open.lado { grid-template-rows: auto auto auto auto auto minmax(110px, 1fr) minmax(74px, .6fr); } .remote.open.lado .rm-canal { padding: 6px 42px 6px 10px; } .remote.open.lado .rm-canal b { font-size: 20px; } .remote.open.lado .rm-canal small { display: none; } .remote.open.lado .rm-row { padding-right: 0; }
 }
-@media (max-width: 1020px) and (max-height: 430px) { .remote.open.lado { grid-template-rows: auto auto minmax(110px, 1fr) minmax(70px, .6fr); } .remote.open.lado .rm-looks { display: none; } }
+@media (max-width: 1020px) and (max-height: 430px) { .remote.open.lado { grid-template-rows: auto auto auto minmax(104px, 1fr) minmax(62px, .6fr); } .remote.open.lado .rm-looks { display: none; } }
 .mando-fam { display: flex; gap: 6px; flex: none; padding-bottom: 8px; } .mando-fam button { padding: 8px 18px; border-radius: 99px; font-size: 14px; font-weight: 700; color: #fff; background: rgba(255,255,255,.12); } .mando-fam button.on { background: #ffc400; color: #2a1400; }
 .mando-nota { margin: 10px auto 0; max-width: 360px; text-align: center; font-size: 13px; line-height: 1.4; color: rgba(255,255,255,.8); }
 .mando-olvidar { margin: 10px auto 0; padding: 10px 16px; font-size: 13.5px; color: rgba(255,255,255,.8); text-decoration: underline; }
@@ -2923,3 +2923,22 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .sf { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; vertical-align: middle; font: 700 11.5px/1 Figtree, Inter, sans-serif; letter-spacing: 0; color: #ff6b7d; text-shadow: none; white-space: nowrap; } .sf.solo { margin-left: 5px; }
 .sf svg, .con-fav > span svg { fill: #ff4d63; color: #ff4d63; } .con-fav > span { display: grid; place-items: center; } .osd-fav { color: #ff6b7d; text-shadow: 0 0 6px rgba(255,60,90,.6), 2px 2px 0 #000; }
 @media (min-width: 641px) and (max-width: 1020px) { html:not(.tel-h) .ptv-quick .ptv-qch:has(.sf).ptv-qch { flex-basis: 150px; } } .tel-h .ptv-qch .sf { font-size: 0; gap: 0; }
+/* estilo de la tele y la sala, desde el celular */
+.mando-sala { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 1px; } .mando-sala small { font-size: 10px; line-height: 1; font-weight: 700; }
+.mando-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .fun .mando-looks button { min-height: 52px; padding: 6px; border-radius: 14px; font-size: 14px; font-weight: 600; color: #fff; background: rgba(255,255,255,.09); } .fun .mando-looks button.on { background: #ffb21a; color: #2a1400; }
+.mando .mando-fun.mando-fun { grid-template-columns: repeat(4, minmax(0, 1fr)); } .mando.mando .mando-fun button { height: clamp(46px, 6.8dvh, 56px); flex-direction: column; gap: 4px; font-size: 11.5px; }
+/* el mismo control del celular, debajo del video y sin cortarlo (para cuando se transmite a la tele) */
+.mando.embebido { z-index: 300; top: var(--rm-top, 40dvh); padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.6); animation: rmSube .2s ease-out; overflow: hidden; }
+.embebido .mando-cuerpo { margin: 0; gap: clamp(5px, 1dvh, 12px); }
+.embebido.estilo-real .mando-cuerpo { max-width: 360px; padding: 12px 18px; border-radius: 38px; }
+.embebido .mando-ir, .embebido .mando-marca { display: none; }
+.embebido .mando-pantalla { min-height: 46px; padding: 5px 6px 5px 12px; } .embebido .mando-pantalla > span { flex: 1; }
+.mando-cerrar { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; } .mando.mando .mando-cerrar { background: rgba(0,0,0,.28); color: #fff; }
+.mando.embebido .mando-fun button { height: clamp(40px, 5.6dvh, 50px); gap: 2px; }
+.mando.embebido .mando-rocker button { height: clamp(40px, 6.3dvh, 62px); } .mando.embebido .mando-mute { width: clamp(44px, 6.4dvh, 60px); height: clamp(44px, 6.4dvh, 60px); }
+.embebido .mando-centro { gap: 7px; } .mando.embebido .mando-chico { height: clamp(28px, 4.3dvh, 40px); }
+.mando.embebido .mando-numeros { gap: 7px; } .mando.embebido .mando-numeros button { height: clamp(32px, 5.1dvh, 50px); font-size: 20px; } .mando.embebido .mando-numeros .mando-guia { font-size: 11px; } .embebido .mando-guia svg { width: 16px; height: 16px; }
+.embebido .mando-sala { flex-direction: row; gap: 4px; } 
+.embebido .fun-fondo { position: absolute; } .embebido .mando-lista { padding-top: 12px; }
+
+@media (max-height: 690px) { .mando.embebido .mando-numeros { grid-template-columns: repeat(6, 1fr); } .mando.embebido .mando-numeros button { height: 44px; border-radius: 14px; font-size: 18px; } .mando.embebido .mando-numeros .mando-guia { font-size: 9.5px; } }

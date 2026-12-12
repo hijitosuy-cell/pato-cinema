@@ -4,18 +4,19 @@ import { conectarCelular } from '../lib/mando.js';
 import { familia, olvidar } from '../lib/familia.js';
 import { useNumero } from '../lib/numero.js';
 import FuncionesTele from '../components/FuncionesTele.jsx';
-import { falta, useReloj } from '../lib/funciones.js';
+import { falta, STYLES, useReloj } from '../lib/funciones.js';
 
 // El celular como control remoto de la tele (Pato TV abierto en la tele o en la compu)
 const CLAVE = 'patotv:mando-tele', ESTILO = 'patotv:mando-estilo';
 const pad = (n) => String(n).padStart(2, '0');
 const vibrar = () => { try { navigator.vibrate?.(12); } catch {} };
 
-export default function Mando({ id: id0 }) {
-  const [id, setId] = useState(() => { const x = (id0 || '').toLowerCase(); if (x === 'nuevo') return ''; if (x) return x; try { return localStorage.getItem(CLAVE) || familia()[0]?.id || ''; } catch { return ''; } });
+// «local»: el mismo control, adentro de Pato TV y sin cortar lo que se ve
+export default function Mando({ id: id0, local }) {
+  const [id, setId] = useState(() => { if (local) return 'local'; const x = (id0 || '').toLowerCase(); if (x === 'nuevo') return ''; if (x) return x; try { return localStorage.getItem(CLAVE) || familia()[0]?.id || ''; } catch { return ''; } });
   const [codigo, setCodigo] = useState('');
-  const [st, setSt] = useState('conectando');
-  const [tele, setTele] = useState({});
+  const [st, setSt] = useState(local ? 'listo' : 'conectando');
+  const [tele0, setTele] = useState({}); const tele = local?.tele || tele0;
   const [fam, setFam] = useState(familia);
   useEffect(() => { const f = () => setFam(familia()); addEventListener('patotv:familia', f); return () => removeEventListener('patotv:familia', f); }, []);
   const ir = (x) => { if (x === id) return; setTele({}); setSt('conectando'); setId(x); };
@@ -24,17 +25,17 @@ export default function Mando({ id: id0 }) {
   const quitar = () => { olvidar(id); const l = familia().filter((x) => x.id !== id); setFam(l); setTele({}); setId(l[0]?.id || ''); };
   const enSafari = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone;
   const [lista, setLista] = useState(false);
-  const [fun, setFun] = useState(false); useReloj(tele.dormir);
+  const [fun, setFun] = useState(false); const [sala, setSala] = useState(false); useReloj(tele.dormir);
   const [estilo, setEstilo] = useState(() => { try { return localStorage.getItem(ESTILO) || 'real'; } catch { return 'real'; } });
   const [led, setLed] = useState(false); const ledT = useRef(), repT = useRef();
   const cx = useRef(null);
   useEffect(() => {
-    if (!id) return; try { localStorage.setItem(CLAVE, id); } catch {}
+    if (!id || local) return; try { localStorage.setItem(CLAVE, id); } catch {}
     let vivo = true, h = null;
     conectarCelular(id, { onEstado: (d) => vivo && setTele((t) => ({ ...t, ...d })), onCambio: (s) => vivo && setSt(s) }).then((x) => { if (vivo) { h = x; cx.current = x; } else x.cerrar(); }).catch(() => setSt('sin-red'));
     return () => { vivo = false; h?.cerrar(); cx.current = null; };
   }, [id]);
-  const m = (d) => { vibrar(); setLed(true); clearTimeout(ledT.current); ledT.current = setTimeout(() => setLed(false), 140); if (!cx.current?.mandar(d)) setSt((s) => (s === 'listo' ? 'perdido' : s)); };
+  const m = (d) => { vibrar(); setLed(true); clearTimeout(ledT.current); ledT.current = setTimeout(() => setLed(false), 140); if (local) return local.mandar(d); if (!cx.current?.mandar(d)) setSt((s) => (s === 'listo' ? 'perdido' : s)); };
   // el volumen se repite mientras se mantiene apretado, como un control de verdad
   const soltar = () => clearInterval(repT.current);
   const rep = (d) => ({ onPointerDown: (e) => { e.preventDefault(); m(d); soltar(); repT.current = setInterval(() => m(d), 180); }, onPointerUp: soltar, onPointerLeave: soltar, onPointerCancel: soltar, onContextMenu: (e) => e.preventDefault() });
@@ -61,13 +62,13 @@ export default function Mando({ id: id0 }) {
   const zf = tele.soloFav && (tele.favs || []).length > 1; // zapping solo entre favoritos
   const cambiarEstilo = () => { const e = estilo === 'real' ? 'digital' : 'real'; setEstilo(e); try { localStorage.setItem(ESTILO, e); } catch {} };
   return (
-    <div className={'mando estilo-' + estilo}>
-      <header className="mando-top">
+    <div className={'mando estilo-' + estilo + (local ? ' embebido' : '')}>
+      {!local && <header className="mando-top">
         <a href="#/tv" aria-label="Volver a Pato TV"><Ico name="ChevronLeft" size={22} /></a>
         <button className="mando-estilo" onClick={cambiarEstilo} aria-label="Cambiar el estilo del control"><span className={estilo === 'digital' ? 'on' : ''}>Digital</span><span className={estilo === 'real' ? 'on' : ''}>Realista</span></button>
         <a href="#/tv" aria-label="Cerrar el control"><Ico name="X" size={18} /></a>
-      </header>
-      {fam.length > 1 && <nav className="mando-fam" aria-label="Qué aparato controlar">{fam.map((x, i) => <button key={x.id} className={x.id === id ? 'on' : ''} onClick={() => ir(x.id)}>{x.n}{fam.filter((y) => y.n === x.n).length > 1 ? ` ${i + 1}` : ''}</button>)}</nav>}
+      </header>}
+      {!local && fam.length > 1 && <nav className="mando-fam" aria-label="Qué aparato controlar">{fam.map((x, i) => <button key={x.id} className={x.id === id ? 'on' : ''} onClick={() => ir(x.id)}>{x.n}{fam.filter((y) => y.n === x.n).length > 1 ? ` ${i + 1}` : ''}</button>)}</nav>}
       <div className="mando-cuerpo">
         <div className="mando-ir" aria-hidden="true"><i className={led ? 'on' : ''} /></div>
         <div className="mando-pantalla" role="status">
@@ -75,10 +76,12 @@ export default function Mando({ id: id0 }) {
             <b>{num ? num.padEnd(3, '-') : tele.n ? `CH ${pad(tele.n)}` : 'CH --'}{zf && !num && <i className="sf"><Ico name="Heart" size={12} /> Favoritos</i>}</b>
             <span><strong>{num ? destino || 'Seguí marcando…' : tele.apagada ? 'La tele está apagada' : tele.name || ''}</strong><small>{num ? '' : tele.apagada ? 'Tocá cualquier botón para prenderla' : tele.title || ''}</small></span>
           </>}
+          {local && <button className="mando-cerrar" onClick={local.cerrar} aria-label="Cerrar el control"><Ico name="X" size={18} /></button>}
         </div>
         <div className="mando-fun">
           <button onClick={() => m({ c: 'atras' })} aria-label="Volver al último canal"><Ico name="Undo2" size={18} /><span>Volver</span></button>
-          <button className={tele.dormir ? 'on' : ''} onClick={() => { vibrar(); setFun(true); }} aria-label="Temporizador: apagar sola la tele, favoritos y más"><Ico name="Timer" size={18} /><span>{tele.dormir ? falta(tele.dormir) : 'Temporizador'}</span></button>
+          <button onClick={() => { vibrar(); setFun('fav'); }} aria-label="Mis canales favoritos"><Ico name="Heart" size={18} /><span>Favoritos</span></button>
+          <button className={tele.dormir ? 'on' : ''} onClick={() => { vibrar(); setFun('timer'); }} aria-label="Temporizador: apagar sola la tele"><Ico name="Timer" size={18} /><span>{tele.dormir ? falta(tele.dormir) : 'Dormir'}</span></button>
           <button className="rojo" onClick={() => m({ c: tele.apagada ? 'prender' : 'apagar' })}><Ico name="Power" size={18} /><span>{tele.apagada ? 'Prender' : 'Apagar'}</span></button>
         </div>
         <div className="mando-rockers">
@@ -86,16 +89,23 @@ export default function Mando({ id: id0 }) {
           <div className="mando-centro">
             <button className={'mando-mute' + (tele.muted ? ' on' : '')} onClick={() => m({ c: 'mute' })} aria-label={tele.muted ? 'Activar sonido' : 'Silenciar'}><Ico name={tele.muted ? 'VolumeX' : 'Volume2'} size={26} /></button>
             <button className="mando-chico" onClick={() => m({ c: 'cc' })} aria-label="Subtítulos"><b>CC</b></button>
+            <button className="mando-chico mando-sala" onClick={() => { vibrar(); setSala(true); }} aria-label="Cambiar el estilo de la tele y la sala"><Ico name="Tv" size={17} /><small>Sala</small></button>
           </div>
           <div className={'mando-rocker ch' + (zf ? ' con-fav' : '')}><button onClick={() => m({ c: 'ch', d: 1 })} aria-label="Canal siguiente"><Ico name="ChevronUp" size={30} /></button><span>{zf ? <Ico name="Heart" size={20} /> : 'CH'}</span><button onClick={() => m({ c: 'ch', d: -1 })} aria-label="Canal anterior"><Ico name="ChevronDown" size={30} /></button></div>
         </div>
-        <div className="mando-numeros">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => <button key={d} onClick={() => tecla(String(d))}>{d}</button>)}<button className="mando-guia" onClick={() => { vibrar(); setLista(true); }}><Ico name="Rows3" size={20} /><small>Canales</small></button><button onClick={() => tecla('0')}>0</button><button className="mando-guia" onClick={() => m({ c: 'guia' })}><Ico name="LayoutGrid" size={20} /><small>Guía</small></button></div>
+        <div className="mando-numeros">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => <button key={d} onClick={() => tecla(String(d))}>{d}</button>)}<button className="mando-guia" onClick={() => { vibrar(); setLista(true); }}><Ico name="Rows3" size={20} /><small>Canales</small></button><button onClick={() => tecla('0')}>0</button>{local ? <button className="mando-guia" onClick={local.pantalla}><Ico name="Maximize" size={20} /><small>Pantalla</small></button> : <button className="mando-guia" onClick={() => m({ c: 'guia' })}><Ico name="LayoutGrid" size={20} /><small>Guía</small></button>}</div>
         <span className="mando-marca">PATO<b>TV</b></span>
       </div>
       {st === 'listo' && enSafari && id0 && <p className="mando-nota">¿Usás Pato Cinema desde el ícono de la pantalla de inicio? Abrila ahí, tocá <b>A la tele</b> y escribí <b>{id.toUpperCase()}</b>. Es una sola vez.</p>}
       {(st === 'no-esta' || st === 'sin-red') && <button className="mando-olvidar" onClick={quitar}>Olvidar este aparato y enlazar otro</button>}
-      {fun && <FuncionesTele ch={{ key: tele.key, n: tele.n || '', name: tele.name || 'canal' }} channels={(tele.lista || []).map((c) => ({ n: c[0], name: c[1], key: c[3] }))} ant={tele.ant && { n: tele.ant[0] }} hasta={tele.dormir} finProg={tele.fin} favs={tele.favs || []} suave={tele.suave} soloFav={tele.soloFav} onSoloFav={() => m({ c: 'solofav' })}
+      {fun && <FuncionesTele solo={fun} ch={{ key: tele.key, n: tele.n || '', name: tele.name || 'canal' }} channels={(tele.lista || []).map((c) => ({ n: c[0], name: c[1], key: c[3] }))} ant={tele.ant && { n: tele.ant[0] }} hasta={tele.dormir} finProg={tele.fin} favs={tele.favs || []} suave={tele.suave} soloFav={tele.soloFav} onSoloFav={() => m({ c: 'solofav' })}
         onDormir={(x) => { m({ c: 'dormir', m: x }); setFun(false); }} onFav={() => m({ c: 'fav' })} onSuave={() => m({ c: 'suave' })} onIr={(n) => { m({ c: 'num', n }); setFun(false); }} onApagar={() => { m({ c: 'apagar' }); setFun(false); }} onClose={() => setFun(false)} />}
+      {sala && <div className="fun-fondo" onClick={(e) => { if (e.target === e.currentTarget) setSala(false); }}>
+        <div className="fun" role="dialog" aria-label="Estilo de la tele y la sala">
+          <header><b>Estilo de la tele y la sala</b><button className="fun-x" onClick={() => setSala(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
+          <section><div className="mando-looks">{STYLES.map(([k, n]) => <button key={k} className={tele.look === k ? 'on' : ''} aria-pressed={tele.look === k} onClick={() => { m({ c: 'look', k }); setTele((t) => ({ ...t, look: k })); }}>{n}</button>)}</div></section>
+        </div>
+      </div>}
       {lista && <Lista tele={tele} onPick={(k) => { m({ c: 'pick', key: k }); setLista(false); }} onClose={() => setLista(false)} />}
     </div>
   );

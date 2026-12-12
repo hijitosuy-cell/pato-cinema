@@ -21,6 +21,8 @@ const HISTORIA = {
   '@ESPNFans': ['descenso de river', 'final de madrid', 'maradona', 'riquelme', 'messi debut', 'final qatar'], '@TyCSports': ['descenso de river belgrano', 'final de madrid', 'maradona', 'messi debut', 'boca real madrid 2000', 'final qatar'], '@TNTSportsAR': ['descenso river', 'riquelme', 'superclásico histórico', 'maradona'], '@MemoriasFutbol': ['maradona', 'messi', 'cristiano', 'ronaldinho', 'pelé', 'final', 'boca', 'river', 'zidane'],
   '@AUFoficial': ['clásico histórico', 'uruguay 2011 copa américa', 'uruguay ghana', 'maracaná'], '@afa': ['final qatar', 'copa américa 2021 final', 'messi', 'maradona'], '@TUDNMexico': ['partido completo mundial', 'maradona 1986', 'ronaldinho'],
 };
+// filósofos españoles, de antes y de ahora, con cuenta propia
+const FILOSOFOS = ['@JesúsGMaestro', '@fgbuenotv', '@ErnestoCastro', '@antonioescohotadoespinosa', '@LaEmboscadura', '@UnboxingPhilosophy'];
 export const DEF = [
   ['momentos', 'Momentos que hicieron historia', 'Deportes', Object.keys(HISTORIA), { min: 1.5, max: 50, qx: HISTORIA, soloq: 1, re: /maradona|pel[eé]\b|cruyff|di st[eé]fano|eus[eé]bio|platini|ronaldinho|zidane|figo\b|riquelme|palermo|batistuta|francescoli|recoba|forl[aá]n|totti|cantona|beckham|kak[aá]\b|debut|first (ever )?goal|primer gol|legend|leyenda|hist[oó]ric|ic[oó]nic|classic|unforgettable|inolvidable|remontada|descenso|maracan|mano de dios|intercontinental|hat.?trick|\b19[3-9]\d\b|\b200\d\b|\b201\d\b|final.*2022|2022.*final/i, no: /sub-?\d|u-?17|u-?20|femen|women|futsal|playa|beach|rueda de prensa|press conf|entrevista|training|entrenamiento|fase de grupos.*2026|women|camiseta|jersey|podcast|conferencia|programa \d|reacci|react |rassegna|habl[oó]|aplauso|reunion|guetta|pol[eé]mica|bench cam|invitados|despedida de #|clasificaci[oó]n|previa|^["“]|: ["“]|: \W?["“]|#(river|riquelme|boca|ruggeri|pelotaparada|passarella|beto|hdf|maradona|nada|auftv|l[oó]pez|batistuta)|eliminatoria|behind the|r[eé]cord de|top \d+ (home )?goals against|paliza|\b2026\b/i }],
   ['matiasponce', 'Matías Ponce', 'Youtubers', ['@matiponce', '@PDBR11'], { min: 4, q: ['anécdota', 'historia', 'me pasó', 'colegio', 'ex novia', 'trabajo'] }],
@@ -78,7 +80,8 @@ export const DEF = [
   ['sketchs', 'Sketches: Enchufe TV, Backdoor y Guille Aquino', 'Humor', ['@enchufetv', '@enchufeplus', '@backdoor', '@GuilleAquino'], { min: 1.5, max: 40 }],
   ['curiocine', 'Curiosidades y errores de películas y series', 'Cine por dentro', ['@CuriosidadesDeSeriesyCine', '@ToniCine', '@CineCuriosofilm', '@watchmojoespanol', '@ZEPFILMS', '@Lacienciadelcine', '@ElPlanoOficial'], { min: 4, re: /pel[ií]cula|serie|cine|marvel|disney|pixar|star wars|harry potter|simpson|error|curios|secreto|final|actor|personaje|villan|escena/i }],
   ['cantos', 'Cánticos de hinchadas', 'Hinchadas y clubes', ['@CAPenarol', '@nacional', '@RiverPlate', '@BocaJuniors', '@Libertadores', '@Sudamericana', '@sanlorenzo', '@RacingClub', '@Independiente', '@RosarioCentral'], { min: 1, max: 90, q: ['hinchada', 'canción hinchada', 'recibimiento', 'cánticos'], soloq: 1, re: /hinchad|canci[oó]n|canto|c[aá]ntic|recibimiento|aliento|fiesta en|tribuna|banderazo|himno/i }],
-  ['gym', 'Entrenamiento: rutinas en casa y gimnasio', 'Vida y hogar', ['@robertasgymespanol3270', '@PauFitYT', '@MoveWithNicoleEnEspanol', 'Siempre Fuertes', 'GymVirtual', 'Fausto Murillo', 'Buff Academy'], { min: 5 }],
+  ['gym', 'Entrenamiento: rutinas en casa', 'Vida y hogar', ['@gymvirtual', '@robertasgymespanol3270', '@PauFitYT', '@MoveWithNicoleEnEspanol', '@XuanLanYoga'], { min: 8, no: /\b(with|workout|english)\b/i }],
+  ['musculo', 'Gimnasio: cómo entrenar y ganar músculo', 'Vida y hogar', ['@powerexplosive', '@BuffAcademy', '@FitnessRevolucionario', '@SiempreFuertes', 'Fausto Murillo'], { min: 5, no: /review|opini[oó]n personal|unboxing|amazfit/i }],
   ['entrenafut', 'Entrenamiento de los equipos', 'Hinchadas y clubes', ['@FCBarcelona', '@realmadrid', '@RiverPlate', '@BocaJuniors', '@CAPenarol', '@afa'], { min: 2, q: ['entrenamiento', 'training'], soloq: 1, re: /entren|training|pr[aá]ctica/i }],
   ['remates', 'Remates, casas de empeño y tesoros', 'Documentales', ['@HistoryLA', '@DiscoveryLAT', '@tlclatinoamerica'], { min: 3, q: ['el precio de la historia', 'casa de empeño', 'subasta', 'cazadores de tesoros', '¿quién da más?'], soloq: 1, re: /precio de la historia|empe[ñn]|subast|remat|tesoro|qui[eé]n da m[aá]s|rick|antig[uü]edad|chumlee/i }],
   ['talleres', 'Taller: restauración y reparaciones', 'Vida y hogar', ['@DiscoveryTurboLAT', '@ladbrestoration', '@BrothersGarageGu', '@MIMRestauraciones', '@DiscoveryLAT', '@HistoryLA'], { min: 4, q: ['restauración', 'mecánicos rebeldes', 'reparación'], soloq: 1, re: /restaur|repar|mec[aá]nic|taller|motor|autos?\b|camion/i, all: ['@MIMRestauraciones', '@DiscoveryTurboLAT', '@ladbrestoration', '@BrothersGarageGu'] }],
@@ -90,7 +93,7 @@ export const DEF = [
   ['ntn24yt', 'NTN24', 'Noticias del mundo', ['@ntn24'], { min: 2 }],
   ['dwyt', 'DW Español: noticias y reportajes', 'Noticias del mundo', ['@dwespanol'], { min: 3 }],
   ['ruzzarin', 'Diego Ruzzarin', 'Política y geopolítica', ['@DiegoRuzzarin'], { min: 5 }],
-  ['geopolitica', 'Geopolítica: Ariel Umpierrez, El Orden Mundial y más', 'Política y geopolítica', ['@GeopoliticaArielUmpierrez', '@ClaveGeopolitica', '@HistoriaGeopolítica', '@elordenmundial', '@CaspianReport'], { min: 6, es: 1 }],
+  ['geopolitica', 'Geopolítica: Ariel Umpierrez, El Orden Mundial y más', 'Política y geopolítica', ['@GeopoliticaArielUmpierrez', '@ClaveGeopolitica', '@HistoriaGeopolítica', '@elordenmundial'], { min: 6, es: 1 }],
   ['enperspectiva', 'En Perspectiva: política uruguaya', 'Política y geopolítica', ['@EnPerspectiva'], { min: 6 }],
   ['politicaar', 'Política argentina: entrevistas y debates', 'Política y geopolítica', ['@lanacion', '@todonoticias', '@c5n', '@A24com'], { min: 15, re: /entrevista|debate|milei|kicillof|cristina|bullrich|macri|congreso|diputad|senad|gobierno|elecci|pol[ií]tic|ministr/i }],
   ['memoriaspez', 'Memorias de Pez: historia y actualidad', 'Política y geopolítica', ['@MemoriasDePez'], { min: 6 }],
@@ -196,7 +199,8 @@ export const DEF = [
   ['boxeo', 'Boxeo: peleas y programas', 'Más deportes', ['@espnknockout', '@boxeodeprimeraoficial', '@BOXAZTECAAMERICA'], { min: 5 }],
   ['mma', 'UFC y artes marciales', 'Más deportes', ['@ufcespanol', '@GeneracionMMA'], { min: 4 }],
   ['lucha', 'Lucha libre: WWE y AAA', 'Más deportes', ['@wweespanol', '@luchalibreaaatv', '@aewenespanol', '@LuchaLibreOnline'], { min: 5 }],
-  ['tecno2', 'Tecnología e inteligencia artificial', 'Ciencia e historia', ['@DWTecnologiaymundodigital', '@canalteches', '@rincondelvaro', '@DotCSV', '@SUPRAPIXEL', '@topes'], { min: 4 }],
+  ['ia', 'Inteligencia artificial', 'Ciencia e historia', ['@gustavo-entrala', '@DotCSV', '@XavierMitjana', '@la_inteligencia_artificial', '@alejavirivera', '@DotCSVLab'], { min: 3 }],
+  ['hackers', 'Hackers y ciberseguridad', 'Ciencia e historia', ['@LordDraugr', '@MalignoAlonso', '@s4vitar', '@ElPinguinoDeMario', '@AnatomiaDeUnHackeo', '@Historiasdehackers', '@ContandoBits'], { min: 4, no: /gameplay|reto viral/i }],
   ['jugones', 'Videojuegos: historia, análisis y curiosidades', 'Videojuegos', ['@LeyendasyVideojuegos', '@TiempodeVideojuegos', '@DayoScript', '@GameranxEspañol', '@HistoriaconVideojuegos'], { min: 5 }],
   ['retrogames', 'Videojuegos retro', 'Videojuegos', ['@RETROVIDEOJUEGOSTV', '@TuberViejuner'], { min: 5 }],
   ['partidas', 'Partidas completas: iTownGamePlay y más', 'Videojuegos', ['@itowngameplay', '@mrbeastgamingespanol'], { min: 10 }],
@@ -218,7 +222,7 @@ export const DEF = [
   ['crimenes', 'Crímenes e investigación', 'Misterio y terror', ['@LadaMisterios', '@unseenespanol', '@LawAndCrime_es'], { min: 6, no: /miembros|jensen/i }],
   ['antiguedad', 'Imperios y arqueología', 'Documentales', ['@SliceHistoria', '@documentalesgratuitos', '@SLICEIberia', '@NationalGeographicEspaña', '@HistoryLA', '@artetvdocumentales'], { min: 6, all: ['@SliceHistoria'], re: /imperio|arqueo|egipt|fara[oó]n|pir[aá]mide|roma\b|romano|grecia|vikin|celta|medieval|castillo|antigu|civilizaci|azteca|maya|inca|templo|tumba|momia|tesoro/i }],
   ['slice', 'Documentales del mundo', 'Documentales', ['@SLICEIberia', '@documentalesgratuitos', '@encuentro'], { min: 8 }],
-  ['filosofia', 'Filosofía', 'Arte y pensamiento', ['@AdictosalaFilosofía', '@ElViajeFilosofico', '@FilosofíadelaHistoria', '@Filosofiadesdecero', '@CarlosLiria', '@encuentro'], { min: 5, q: ['filosofía'], re: /filos|nietzsche|plat[oó]n|s[oó]crates|kant|hegel|feinmann|arist[oó]teles|marx|estoic/i, no: /nepe|co\*\*/i, all: ['@AdictosalaFilosofía', '@ElViajeFilosofico', '@FilosofíadelaHistoria', '@Filosofiadesdecero', '@CarlosLiria'] }],
+  ['filosofia', 'Filosofía', 'Arte y pensamiento', ['@AdictosalaFilosofía', '@ElViajeFilosofico', '@FilosofíadelaHistoria', '@Filosofiadesdecero', '@CarlosLiria', '@encuentro', ...FILOSOFOS, '@fundacionjuanmarch', '@RTVEArchivo'], { min: 5, q: ['filosofía'], re: /filos|gustavo bueno|escohotado|savater|ortega y gasset|zambrano|mar[ií]as|lled[oó]|aranguren|unamuno|g[oó]m[aá] lanz|nietzsche|plat[oó]n|s[oó]crates|kant|hegel|feinmann|arist[oó]teles|marx|estoic/i, no: /nepe|co\*\*|\bpetro\b|s[aá]nchez|trump|\bvox\b|psoe|podemos|zelensk|putin|marruecos|maduro|milei|ayuso|puigdemont/i, all: ['@AdictosalaFilosofía', '@ElViajeFilosofico', '@FilosofíadelaHistoria', '@Filosofiadesdecero', '@CarlosLiria', ...FILOSOFOS] }],
   ['feminismo', 'Feminismo y mujeres que hicieron historia', 'Arte y pensamiento', ['@SaldremosMejores', '@encuentro', '@DWDocumental', '@TVCiudad6.1', '@Canal5UY'], { min: 4, q: ['feminismo', 'mujeres historia'], re: /femin|mujer|g[eé]nero|patriarc|igualdad|sufrag|machis|cient[ií]ficas/i }],
   ['literatura', 'Literatura y libros', 'Arte y pensamiento', ['@JesúsGMaestro', '@cartasdeunlector', '@DevoraLibros', '@EsMarcoReyes', '@todomenosleer', '@encuentro', '@RTVEArchivo'], { min: 5, q: ['literatura', 'escritores'], re: /literat|escritor|libro|novela\b|poes|poeta|borges|cort[aá]zar|benedetti|galeano|onetti|cervantes|quijote|lector/i, no: /mario|vlog|sint[aá]ctic|suscriptores|book haul/i, all: ['@JesúsGMaestro', '@cartasdeunlector', '@DevoraLibros', '@EsMarcoReyes', '@todomenosleer'] }],
   ['artes', 'Arte: pintura y museos', 'Arte y pensamiento', ['@MuseoNacionaldelPrado', '@Mermeladadearte', '@AldanaHIstoriaSdeArte', '@encuentro'], { min: 4, q: ['arte pintura'], re: /\bart[eí]|pintor|pintura|museo|escult|cuadro/i, no: /idioma original/i, all: ['@MuseoNacionaldelPrado', '@Mermeladadearte', '@AldanaHIstoriaSdeArte'] }],
@@ -315,7 +319,7 @@ export const DEF = [
   ['teloresumo', 'Te lo resumo', Y, ['@Teloresumoasinomas'], { min: 3 }],
   ['calle', 'Lethal Crysis y Zazza: al límite', 'Exploración y aventura', ['cr:cr-lethalcrysis', 'cr:cr-zazza', 'cr:cr-zazzaelitaliano'], { min: 6 }],
   ['wild', 'Charlas: The Wild Project y Caja Negra', Y, ['cr:cr-thewildproject', 'cr:cr-filonewsycajanegra'], { min: 10 }],
-  ['tecno', 'Tecnología: Nate Gentile y ZoomF7', Y, ['cr:cr-nategentile', 'cr:cr-zoomf7', '@DotCSV'], { min: 5 }],
+  ['tecno', 'Tecnología', Y, ['cr:cr-nategentile', 'cr:cr-zoomf7', '@DWTecnologiaymundodigital', '@rincondelvaro', '@SUPRAPIXEL', '@topes', '@canalteches'], { min: 5 }],
   ['viajesmundo', 'Viajes por el mundo', V, ['cr:cr-alanxelmundo', 'cr:cr-ktraveling', 'cr:cr-viajandoconmirko', 'cr:cr-enriquealex', 'cr:cr-sezarblue', 'cr:cr-camallerysvlogs', '@samuelyaudrey', '@losviajesdenicovilla', 'cr:yt-viajes'], { min: 6 }],
   ['mochileros', 'Mochileros y rutas', V, ['@Clavero', '@HiClavero', '@Mochileros-TV', 'Misias pero viajeras', '@ANTONIODEVIAJE', '@virguidetti', '@Seba.adventure', 'cr:yt-viajeros'], { min: 5 }],
   // juguetes, coleccionismo y cosas frikis
@@ -343,7 +347,7 @@ export const DEF = [
   ['vocesuy', 'Voces Anónimas y leyendas del Uruguay', M, ['cr:cr-vocesanonimasuruguay', '@LaCriptaOk'], { min: 5 }],
   ['historias', 'Historias Innecesarias', M, ['@Historias.Innecesarias'], { min: 5 }],
   ['historia', 'Historia', K, ['cr:cr-memoriasdepez', 'cr:cr-bullymagnets', 'cr:cr-peroesoesotrahistoria', 'cr:cr-academiaplay', '@Lacunadehalicarnaso', '@CronicasdelaHistoria_channel', '@TimelineHistoria'], { min: 4 }],
-  ['ciencia', 'Ciencia', K, ['cr:cr-quantumfracture', 'cr:cr-cdeciencia', 'cr:cr-robotdeplaton', 'cr:cr-veritasiumenespanol', 'cr:cr-dateunvlog', '@kurzgesagt_es'], { min: 4 }],
+  ['ciencia', 'Ciencia', K, ['cr:cr-quantumfracture', 'cr:cr-cdeciencia', 'cr:cr-robotdeplaton', 'cr:cr-veritasiumenespanol', 'cr:cr-dateunvlog', '@DateunVoltio', '@kurzgesagt_es'], { min: 4 }],
   ['docs', 'DW y grandes documentales', 'Documentales', ['@DWDocumental', '@artetvdocumentales', '@FreeDocumentaryEspanol', '@DNIdocumentales', '@NatGeoLA', '@NationalGeographicEspanol', 'cr:yt-docs'], { min: 8 }],
   ['visualpolitik', 'VisualPolitik: geopolítica', 'Política y geopolítica', ['cr:cr-visualpolitik'], { min: 5 }],
   ['arte', 'Música y arte: Jaime Altozano y Ter', K, ['cr:cr-jaimealtozano', 'cr:cr-ter'], { min: 4 }],
@@ -417,7 +421,7 @@ export const ACTUAL = new Map(Object.entries({
   basquet: 7, mma: 14, boxeo: 14, lucha: 7, kings: 14, liberta: 14, river: 7, grandesarg: 7, tenis: 14, motores: 14, autos: 21, rugby: 21, resumenes: 14,
   luzu: 4, olga: 4, streaming: 4, streaming2: 4, neura: 4, lacobra: 10, davoo: 10, yeguas: 30, uytele: 14,
   clima: 4,
-  podtop: 45, poddeporte: 30, musicaprog: 30, trailers: 45, criticas: 45, tecno2: 21,
+  podtop: 45, poddeporte: 30, musicaprog: 30, trailers: 45, criticas: 45, ia: 30,
 }));
 // noticieros del Uruguay y BBC (vienen de base.json, ya con su lista)
 export const DIAS_NO = 3;

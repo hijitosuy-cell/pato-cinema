@@ -5,7 +5,7 @@ import { probarVivo } from '../lib/ytvivo.js';
 
 // Canal «Partidos en directo»: qué se está jugando ahora y qué viene, con la transmisión oficial y gratuita de cada uno
 const DE = new Map(DEPORTES.map(([id, , n, q, rel]) => [id, { n, q, rel }]));
-const limpiar = (t) => t.replace(/^[^\p{L}\p{N}¡¿#]+/u, '').replace(/^(en vivo|live|watch live|ao vivo)\b\s*[🔴|:\-–]*\s*/iu, '').replace(/\s*(en vivo)?\s*🔴\s*/gu, ' ').trim();
+const limpiar = (t) => t.replace(/^[^\p{L}\p{N}¡¿#]+/u, '').replace(/^(en vivo|live|watch live|ao vivo( e com imagens)?)\b\s*[🔴|:\-–]*\s*/iu, '').replace(/\s*(en vivo)?\s*🔴\s*/gu, ' ').trim();
 const cuando = (m) => {
   const d = new Date(m * 60000), hoy = new Date(); const dia = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(hoy).setHours(0, 0, 0, 0)) / 864e5);
   return `${dia === 0 ? 'Hoy' : dia === 1 ? 'Mañana' : d.toLocaleDateString('es', { weekday: 'long' }).replace(/^./, (x) => x.toUpperCase())} ${d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
@@ -26,7 +26,7 @@ export default function AgendaDeportes({ onVer }) {
     ver(); const t = setInterval(() => { if (!document.hidden) { traer(); ver(); } }, 240000); return () => { v = false; clearInterval(t); };
   }, []);
   const ahora = Date.now() / 60000; const falta = new Set((ag || []).filter((e) => e[3] > ahora + 5).map((e) => e[0])); // todavía no empezó
-  const en = [...vivos].filter(([, r]) => r && !falta.has(r.id)).map(([c, r]) => ({ id: r.id, t: r.title, c }));
+  const en = [...vivos].filter(([, r]) => r && !falta.has(r.id) && !/e-?euro|re-?air|conferenc|conferenz|coletiva/i.test(r.title || '')).map(([c, r]) => ({ id: r.id, t: r.title, c }));
   // según el horario ya empezó: se muestra hasta que el canal diga que no está transmitiendo
   for (const [id, t, c, ini] of ag || []) if (ini <= ahora && ahora - ini < 240 && !en.some((x) => x.id === id || x.c === c) && (vivos.get(c) !== null || ahora - ini < 120)) en.push({ id, t, c });
   en.sort((a, b) => !!DE.get(a.c)?.rel - !!DE.get(b.c)?.rel); // primero los que muestran el partido

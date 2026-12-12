@@ -21,7 +21,7 @@ export function abrirTele(onCmd) {
         else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') { if (!peer.open) { peer.destroy(); setTimeout(arrancar, 5000); } }
         else if (!peer.open) mal(e);
       });
-      peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => peer.reconnect(), 2000); });
+      peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000); });
       peer.on('connection', (c) => {
         const casa = c.metadata?.casa; // un aparato de casa que viene a ver la videoteca (no es un control)
         c.on('open', () => { c.send(presentarse(id)); if (!casa) { conns.add(c); if (estado) c.send(estado); } });

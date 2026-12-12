@@ -11,12 +11,13 @@ import { CANAL_DEPORTES } from '../lib/deportes.js';
 import { AContinuacion, Placa, prepararCortina } from '../components/Continuacion.jsx';
 import Radio from '../components/Radio.jsx';
 import qrcode from 'qrcode-generator';
+import Mando from './Mando.jsx';
 import { abrirTele, soltarTele, contarALosCelulares, codigoGuardado } from '../lib/mando.js';
 import Mosca from '../components/Mosca.jsx';
 import SalaTele from '../components/SalaTele.jsx';
 import FuncionesTele from '../components/FuncionesTele.jsx';
 import { useNumero } from '../lib/numero.js';
-import { useFavoritos, useLuzBaja, useReloj, falta, favoritos, useSoloFav, pasoFav } from '../lib/funciones.js';
+import { mudarCanales, useFavoritos, useLuzBaja, useReloj, falta, favoritos, useSoloFav, pasoFav, STYLES } from '../lib/funciones.js';
 import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, programacionDelDia, aplicarDelDia, siguienteDeHoy, marcarHoy, cuando, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { probarVivo } from '../lib/ytvivo.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, seedSpanish, twoLines } from '../lib/subs.js';
@@ -47,7 +48,13 @@ function onAir(ch, now = Date.now()) {
 const CATS = [
   ['Mi videoteca', (c) => c.key === 'mi-videoteca'],
   ['En directo ahora', (c) => c.cat === 'En directo ahora'],
+  ['En inglés con subtítulos', (c) => c.cat === 'Subtitulados' || c.es === 'sub' || c.es === 'en'],
   ['Fiestas', (c) => !!c.months],
+  ['Películas por década', (c) => c.cat === 'Cine por década'],
+  ['Series por década', (c) => c.cat === 'Series por década'],
+  ['Dibujos por década', (c) => c.cat === 'Dibujos por década'],
+  ['Nick, Disney, Cartoon y Boomerang', (c) => c.cat === 'Nick, Disney, Cartoon y Boomerang'],
+  ['Infantil', (c) => c.key === 'yt-peques'],
   // los que por su origen caerían en otro lado
   ['Podcasts y charlas', (c) => /^tv-(wild|leyendas)$/.test(c.key)],
   ['Ciencia, historia y tecnología', (c) => c.key === 'tv-tecno'],
@@ -61,8 +68,9 @@ const CATS = [
   ['Política y geopolítica', (c) => c.cat === 'Política y geopolítica'],
   ['Salud y medicina', (c) => c.cat === 'Salud y medicina'],
   ['Cristianos', (c) => c.cat === 'Cristianos' || c.key === 'yt-biblia'],
-  ['Dibujos clásicos', (c) => c.cat === 'Dibujos clásicos' || /^(yt-clasicos|yt-hanna|yt-80s|yt-tarde|yt-garfield|ytc-popeye|ytc-topo)$/.test(c.key)],
-  ['Dibujos y series', (c) => /^(yt-sin-palabras|vivo-mrbean)$/.test(c.key)],
+  ['Anime', (c) => /^(ytc-pokemon|tv-supercampeones)$/.test(c.key)],
+  ['Dibujos animados', (c) => c.cat === 'Dibujos clásicos'],
+  ['Dibujos animados', (c) => /^(yt-sin-palabras|vivo-mrbean)$/.test(c.key)],
   ['Documentales', (c) => c.key === 'naturaleza' || c.key === 'vivo-historia'],
   ['Noticias de Uruguay', (c) => c.cat === 'Noticias de Uruguay' || c.key === 'vivo-canal-mas' || /^Canal Más \(Uruguay/.test(c.name)],
   ['Noticias del mundo', (c) => c.cat === 'Noticias del mundo' || c.cat === 'Noticias y canales públicos' && MUNDO.test(c.name)],
@@ -95,24 +103,22 @@ const CATS = [
   ['Anime', (c) => c.cat === 'Anime'],
   ['Para relajarse', (c) => c.cat === 'Para relajarse'],
   ['Fútbol: partidos y goles', (c) => !c.live && c.cat === 'Deportes'],
-  ['Series y clásicos', (c) => c.cat === 'Series clásicas'],
-  ['Cine en español', (c) => !c.live && c.cat === 'Cine'],
-  ['Dibujos y series', (c) => !c.live && (c.cat === 'Dibujos clásicos' || (c.ads && c.es === 'audio'))],
+  ['Series', (c) => c.cat === 'Series clásicas' || c.cat === 'Series y clásicos'],
   ['Infantil', (c) => c.kids || c.cat === 'Infantil'],
-  ['Cine en español', (c) => !c.live && c.es === 'audio'],
-  ['Series y clásicos', (c) => c.cat === 'Series y clásicos'],
-  ['Cine', (c) => c.cat === 'Cine'],
+  ['Películas', (c) => c.cat === 'Cine' || (!c.live && !c.ads && c.es === 'audio')],
+  ['Series', (c) => !c.live && c.ads && c.es === 'audio'],
   ['Deportes en vivo', (c) => c.cat === 'Deportes'],
   ['Canales de España', (c) => c.cat === 'Noticias y canales públicos' && ESPANA.test(c.name)],
   ['Canales de América', (c) => c.cat === 'Noticias y canales públicos'],
   ['Cultura', (c) => c.cat === 'Cultura y documentales'],
   ['Sin palabras', (c) => c.es === 'mute'],
-  ['En inglés', (c) => c.es === 'en' && !/subtitulado/i.test(c.name)],
-  ['Subtitulados', () => true],
+  ['Cultura', () => true],
 ];
 // orden de las pestañas de la canalera, por tema
 const DOCK_ORDER = ORDEN_GUIA;
-const catOf = (c) => CATS.find(([, f]) => f(c))[0];
+// secciones que eran lo mismo partido en dos: van juntas
+const JUNTAS = { 'Películas por década': 'Películas', 'Series por década': 'Series', 'Dibujos por década': 'Dibujos animados', Anime: 'Dibujos animados', 'Canales de España': 'Canales de América y España', 'Canales de América': 'Canales de América y España', Cultura: 'Canales de América y España', 'Noticias de Uruguay': 'Uruguay', 'Creadores de fútbol': 'Fútbol', 'Programas de fútbol': 'Fútbol', 'Hinchadas y clubes': 'Fútbol', 'Fútbol: partidos y goles': 'Fútbol', 'Deportes en vivo': 'Deportes', 'Más deportes': 'Deportes', Youtubers: 'Streamers y youtubers', 'Streamers y streaming': 'Streamers y youtubers', 'Concursos y realities': 'Humor y concursos', Humor: 'Humor y concursos', 'Sin palabras': 'Humor y concursos', Videojuegos: 'Videojuegos y colecciones', 'Juguetes y coleccionismo': 'Videojuegos y colecciones', Documentales: 'Documentales y ciencia', 'Ciencia, historia y tecnología': 'Documentales y ciencia', 'Clima y naturaleza': 'Documentales y ciencia', 'Exploración y aventura': 'Viajes y aventura', Viajes: 'Viajes y aventura', 'Arte y pensamiento': 'Cultura y pensamiento', Cocina: 'Cocina, hogar y salud', 'Vida y hogar': 'Cocina, hogar y salud', 'Salud y medicina': 'Cocina, hogar y salud', 'Para relajarse': 'Música y relax', 'Música': 'Música y relax' };
+const catOf = (c) => { const g = CATS.find(([, f]) => f(c))[0]; return JUNTAS[g] || g; };
 const filaVt = (v) => ({ title: v.series ? `${v.series}${v.season != null ? ` T${v.season}·E${v.episode}` : ''} — ${v.title}` : v.title, dur: Math.round(v.dur), year: v.year || null, img: v.img || v.thumb || v.poster || null });
 const firma = (l) => l.map((i) => i.local || i.casa).join();
 const videosDeAca = () => import('../lib/videoteca.js').then((m) => m.listVideos()).then((l) => l.filter((v) => isFinite(v.dur) && v.dur > 20).map((v) => ({ ...filaVt(v), local: v.id, de: v.casa || null }))).catch(() => []);
@@ -239,8 +245,8 @@ function Epg({ channels, ci, now, onPick }) {
   const W = (SPAN / 60000) * PX;
   const x = (t) => ((t - start) / 60000) * PX;
   const groups = useMemo(() => {
-    const m = new Map(CATS.map(([n]) => [n, []]));
-    channels.forEach((c, k) => m.get(catOf(c)).push([c, k]));
+    const m = new Map();
+    channels.forEach((c, k) => { const g = catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push([c, k]); });
     return [...m].filter(([, l]) => l.length).sort((a, b) => ORDEN_GUIA.indexOf(a[0]) - ORDEN_GUIA.indexOf(b[0]));
   }, [channels]);
   const [cat, setCat] = useState(groups[0]?.[0]);
@@ -269,7 +275,7 @@ function Epg({ channels, ci, now, onPick }) {
       <div className="epg-body">
         <nav className="epg-cats" aria-label="Categorías" ref={nav}>
           {groups.map(([n, l]) => <button key={n} className={'epg-cat' + (cat === n ? ' on' : '')} onClick={() => jump(n)}>{n}<small>{l.length}</small></button>)}
-          <button className={'epg-cat' + (cat === 'Pluto' ? ' on' : '')} onClick={() => jump('Pluto')}>Nickelodeon y más<small>{PLUTO.length}</small></button>
+          <button className={'epg-cat' + (cat === 'Pluto' ? ' on' : '')} onClick={() => jump('Pluto')}>Más Nick en Pluto TV<small>{PLUTO.length}</small></button>
         </nav>
         <div className="epg-scroll" ref={scroller} onScroll={onScroll}>
           <div className="epg-grid" style={{ '--w': `${W}px` }}>
@@ -296,7 +302,7 @@ function Epg({ channels, ci, now, onPick }) {
                 ))}
               </React.Fragment>
             ))}
-            <div className="epg-sec" ref={(el) => { secs.current.Pluto = el; }}><span>Nickelodeon y más · gratis en Pluto TV (se abren aparte)</span></div>
+            <div className="epg-sec" ref={(el) => { secs.current.Pluto = el; }}><span>Más Nick en Pluto TV · gratis, se abren aparte</span></div>
             {PLUTO.map(([name, id]) => (
               <a key={id} className="epg-row pluto" href={`https://pluto.tv/latam/live-tv/${id}`} target="_blank" rel="noreferrer">
                 <span className="epg-ch"><b /><span className="epg-logo dark"><img src={`https://images.pluto.tv/channels/${id}/colorLogoPNG.png`} alt={name} loading="lazy" /></span></span>
@@ -315,6 +321,7 @@ export default function Tv() {
   const [vtLoc, setVtLoc] = useState([]); // videos guardados en este aparato
   const { data: cargado, loading, error } = useAsync(async () => {
     const [l0, dir, hoy] = await Promise.all([fetch('seed/tv/channels.json').then((r) => { if (!r.ok) throw new Error('Sin programación'); return r.json(); }), directos().catch(() => ({ on: [] })), programacionDelDia().catch(() => null)]);
+    mudarCanales(l0);
     // los programas vienen compactos: [id, título, segundos]
     const l = sinRepetir(l0.map((c) => ({ ...c, items: c.items.map((i) => (Array.isArray(i) ? { yt: i[0], title: i[1], dur: i[2], es: c.es } : i)) })));
     const out = l.filter((c) => c.items.length && (!c.months || c.months.includes(new Date().getMonth() + 1)));
@@ -391,7 +398,6 @@ function Apagada({ onPrender }) {
 }
 
 
-const STYLES = [['consola50', 'Años 50'], ['t60', 'Años 60'], ['retro', 'Años 70'], ['t80', 'Años 80'], ['t90', 'Años 90'], ['plasma', 'Años 2000'], ['moderna', 'Años 2010'], ['oled', 'Actual'], ['cine', 'Sala de cine']];
 const estiloGuardado = () => { try { const k = localStorage.getItem('patotv:look'); return STYLES.some(([x]) => x === k) ? k : ({ portatil: 't60', neon: 't80' }[k] || 'retro'); } catch { return 'retro'; } };
 // «Un Agente Fuera de Serie - Película Completa Doblada | NetMovies» → «Un Agente Fuera de Serie»
 const SOBRA = /pel[ií]cula|doblad|en espa[nñ]ol|latino|gratis|\bHD\b|\b4k\b|netmovies|movie central|cindie|televisi[oó]n$|^axn|completa$/i;
@@ -868,7 +874,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     if (d?.c === 'ch') tune(ci + (d.d > 0 ? 1 : -1)); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
     else if (d?.c === 'mute') { if (needTap || muted) unmute(); else setMuted(true); showOsd(); } else if (d?.c === 'cc') toggleCc();
     else if (d?.c === 'guia') setDock((x) => !x); else if (d?.c === 'pick') { let j = channels.findIndex((c) => c.key === d.key); if (j < 0 && d.name) j = channels.findIndex((c) => c.name === d.name); if (j === ci) contarALosCelulares({ key: ch.key }); else if (j >= 0) tune(j); }
-    else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo();
+    else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
   };
   const listaCel = () => channels.map((c) => [c.n, c.name, c.g, c.key]);
   const abrirMando = (mostrar) => { if (mostrar) setMandoQR('…'); abrirTele((d) => cmdRef.current(d)).then((id) => { setCodPC(id); contarALosCelulares({ lista: listaCel() }); if (mostrar) setMandoQR(id); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };
@@ -898,7 +904,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   const dormir = (m) => { const h = !m ? null : m === 'fin' ? finProg : Date.now() + m * 60000; setHasta(h); setFun(false); toast(h ? `La tele se apaga a las ${hm(new Date(h))}` : 'La tele no se apaga sola', 'Timer'); };
   useEffect(() => { if (!hasta) return; const i = setInterval(() => { if (Date.now() >= hasta) apagarRef.current(); }, 1000); return () => clearInterval(i); }, [hasta]);
   const porApagar = hasta && hasta - Date.now() < 60000;
-  useEffect(() => { contarALosCelulares({ ant: chAnt ? [chAnt.n, chAnt.name] : null, dormir: hasta, apagada: false, favs, suave, soloFav, fin: !!finProg }); }, [chAnt?.key, chAnt?.n, hasta, favs, suave, soloFav, !!finProg]);
+  useEffect(() => { contarALosCelulares({ ant: chAnt ? [chAnt.n, chAnt.name] : null, dormir: hasta, apagada: false, favs, suave, soloFav, look, fin: !!finProg }); }, [chAnt?.key, chAnt?.n, hasta, favs, suave, soloFav, look, !!finProg]);
   const extra = <>
     <button className="rk" onClick={volver} disabled={!chAnt} aria-label={chAnt ? `Volver al canal ${chAnt.n}, ${chAnt.name}` : 'Volver al canal anterior'} title={chAnt ? `Volver al ${chAnt.n} · ${chAnt.name} (R)` : 'Volver al último canal (R)'}><Ico name="Undo2" size={17} /><small>Volver</small></button>
     <button className={'rk' + (esFav ? ' fav' : '')} onClick={favorito} aria-label={esFav ? 'Quitar de favoritos' : 'Agregar a favoritos'} title="Favorito"><Ico name="Heart" size={17} /><small>Favorito</small></button>
@@ -1011,13 +1017,13 @@ function TvSet({ channels, onVivo, onApagar }) {
             <button className={'rk wide' + (dock ? ' on' : '')} onClick={() => setDock((d) => !d)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
             {cel ? <button className="rk rk-ctl" onClick={() => setEnviar(true)} aria-label="Ver en la tele o usar el celular como control" title="Ver en la tele"><Ico name="Cast" size={18} /><small>A la tele</small></button>
               : <button className="rk" onClick={() => abrirMando(true)} aria-label="Usar el celular como control" title="Control con el celular"><Ico name="Smartphone" size={18} /></button>}
-            <button className={'rk rk-ctl rk-123' + (remoteOpen ? ' on' : '')} onClick={() => { setDock(false); setRemoteOpen((v) => !v); }} aria-label="Abrir el mando a distancia" title="Escribir el número del canal"><b>123</b><small>Números</small></button>
+            <button className={'rk rk-ctl rk-123' + (remoteOpen ? ' on' : '')} onClick={() => { setDock(false); setRemoteOpen((v) => !v); }} aria-label="Abrir el mando a distancia" title="Control remoto: números, volumen y canales"><b>123</b><small>Control</small></button>
             <button className="rk" onClick={() => full('tv')} aria-label="Pantalla completa con el marco de la tele" title="Pantalla completa con la tele"><Ico name="Tv" size={18} /></button>
             <button className="rk gold" onClick={() => full('screen')} aria-label="Pantalla completa" title="Pantalla completa"><Ico name="Maximize" size={18} /></button>
             <div className="ptv-extra">{extra}</div>
           </div>
           {!fs && funciones && createPortal(funciones, document.body)}
-          {enviar && <EnviarTele ch={ch} video={vref.current} yt={yt} seg={yt?.vivo || yt?.hoy || !air ? 0 : (Date.now() - air.startedAt) / 1000} cel={cel} toast={toast} onClose={() => setEnviar(false)}
+          {enviar && <EnviarTele ch={ch} video={vref.current} yt={yt} seg={yt?.vivo || yt?.hoy || !air ? 0 : (Date.now() - air.startedAt) / 1000} cel={cel} toast={toast} onClose={() => setEnviar(false)} onControl={() => { setEnviar(false); setDock(false); setRemoteOpen(true); }}
             onListo={(x) => { setEnviar(false); setMuted(true); toast(`Ya se ve en ${x.n === 'Tele' ? 'la tele' : 'la PC'}. Acá quedó en silencio`, 'Tv'); if (cel) { try { localStorage.setItem('patotv:mando-tele', x.id); } catch {} location.hash = '#/mando'; } }} />}
           {mandoQR && <MandoQR key={String(fs)} id={mandoQR} onClose={() => setMandoQR(null)} />}
           {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}
@@ -1042,7 +1048,9 @@ function TvSet({ channels, onVivo, onApagar }) {
             </div>
           )}
 
-          {((mando) => remoteOpen && matchMedia('(max-width: 1020px)').matches ? createPortal(mando, document.body) : mando)(
+          {remoteOpen && !rmLado && matchMedia('(max-width: 1020px)').matches ? createPortal(<Mando local={{
+            tele: { n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap, lista: listaCel(), ant: chAnt ? [chAnt.n, chAnt.name] : null, dormir: hasta, favs, suave, soloFav, look, fin: !!finProg },
+            mandar: (d) => (d.c === 'ch' ? paso(d.d > 0 ? 1 : -1) : cmdRef.current(d)), cerrar: () => setRemoteOpen(false), pantalla: () => { setRemoteOpen(false); full('screen'); } }} />, document.body) : ((mando) => remoteOpen && matchMedia('(max-width: 1020px)').matches ? createPortal(mando, document.body) : mando)(
           <div className={'remote' + (remoteOpen ? ' open' + (rmLado ? ' lado' : '') : '')} role="group" aria-label="Mando a distancia" onClick={(e) => { if (e.target.closest('.rm-close')) setRemoteOpen(false); }}>
             <button className="rm-close" aria-label="Cerrar el mando"><Ico name="X" size={18} /></button>
             <div className="rm-ir" aria-hidden="true" />

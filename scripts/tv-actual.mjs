@@ -25,7 +25,7 @@ const previas = [web, local].filter((x) => x?.t && x.c).sort((a, b) => b.t - a.t
 const ya = Date.now(), c = antes ? antes.c : {}; if (antes) console.log('YouTube no respondió: queda la programación anterior');
 for (const [k, f] of antes ? [] : Object.entries(fuentes)) {
   const no = f.no && new RegExp(f.no, 'i'), re = f.re && new RegExp(f.re, 'i');
-  const todo = f.de.map(([id, nombre, libre]) => (rss.get(id) || []).filter((v) => v[2] <= ya && !BAD.test(v[1]) && !no?.test(v[1]) && (!re || libre || re.test(v[1]))).map((v) => [...v, nombre]));
+  const todo = f.de.map(([id, nombre, libre, reP, noP]) => (rss.get(id) || []).filter((v) => v[2] <= ya && !BAD.test(v[1]) && !no?.test(v[1]) && (!re || libre || re.test(v[1])) && (!reP || new RegExp(reP, 'i').test(v[1])) && !(noP && new RegExp(noP, 'i').test(v[1]))).map((v) => [...v, nombre]));
   // primero lo de estos días; si hay poco se estira, pero nunca más allá de cuatro veces el plazo
   let l = []; for (const m of [1, 2, 4]) { l = todo.flatMap((x) => x.filter((v) => ya - v[2] < f.dias * m * DIA)); if (l.length >= 6) break; }
   l.sort((a, b) => b[2] - a[2]);
@@ -41,7 +41,7 @@ for (const [canal, dir, , , relato] of DEPORTES) {
   const m = (await pag(`https://www.youtube.com/${dir}/streams`)).match(/var ytInitialData = (\{.*?\});<\/script>/s); if (!m) continue; const l = []; let mal = 0;
   JSON.stringify(JSON.parse(m[1]), (k, v) => {
     if (k === 'lockupViewModel' && v?.contentId) { const x = JSON.stringify(v.metadata || ''), t = v.metadata?.lockupMetadataViewModel?.title?.content || ''; const insignia = JSON.stringify(v.contentImage || '');
-      if ((/Programado para|Scheduled for/i.test(x) || /BADGE_STYLE_LIVE/.test(insignia)) && !BAD.test(t) && !/ao vivo|sorteo|#shorts/i.test(t)) l.push([v.contentId, t]); }
+      if ((/Programado para|Scheduled for/i.test(x) || /BADGE_STYLE_LIVE/.test(insignia)) && !BAD.test(t) && !(/paulistao|nsports/.test(dir) ? /coletiva|sorteio|#shorts/i : /ao vivo|sorteo|official draw|e-?euro|re-?air|rueda de prensa|conferencia de prensa|press conference|conferenza|matchday review|fpl |festival|watchparty|training session|gala |#shorts/i).test(t)) l.push([v.contentId, t]); }
     return v; });
   for (const [id, t] of l.filter((x) => !relato || /\bvs?\b|relat|fecha|final|\d\s*-\s*\d|en vivo/i.test(x[1])).slice(0, relato ? 7 : 12)) {
     const h = await pag('https://www.youtube.com/watch?v=' + id); if (!h) mal++; const ini = Date.parse((h.match(/"startTimestamp":"([^"]+)"/) || [])[1]);

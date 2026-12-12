@@ -8,7 +8,7 @@ const BAD = /#shorts?\b|tr[aá]iler|teaser|sorteo|giveaway|asmr|\bgore\b|suicid|
 // película hablada en español de verdad (hay distribuidoras que suben en varios idiomas)
 const ESP = /pel[ií]cula|español|spanish|doblad|latino|cap[ií]tulo|[ñ¿¡]|\b(el|la|los|las|del|un|una|con|por|para|amor|navidad)\b/i, OTRO = /ganzer|deutsch|\b(und|der|das|eine?|auf|für|the|of|and|with|my|love|uma?|comédia|romântica|filme|dublado|nel|nata|storia|film completo|italiano|français|vf)\b/i;
 const enEsp = (t) => ESP.test(t) && (!OTRO.test(t) || /pel[ií]cula (completa|en español)|spanish|español/i.test(t));
-const cats = (src) => (ix.src[src] || []).map((h) => `${D}/cat/${nrm(h)}.json`).filter((f) => fs.existsSync(f)).map(rd).filter((d) => d.ok && !/^@(fifa|laliga|uefa)$/i.test(d.h));
+const cats = (src) => (ix.src[src]?.length ? ix.src[src] : src[0] === '@' ? [src] : []).map((h) => `${D}/cat/${nrm(h)}.json`).filter((f) => fs.existsSync(f)).map(rd).filter((d) => d.ok && !/^@(fifa|laliga|uefa)$/i.test(d.h));
 const good = (v, o) => v[2] >= (o.min ?? 5) * 60 && v[2] <= (o.max ?? 300) * 60 && /[a-z0-9]/i.test(v[1]) && !BAD.test(v[1]) && (!o.es || enEsp(v[1])) && !isAdult(v[1]) && !(o.no && o.no.test(v[1])) && !(o.re && !o.re.test(v[1]));
 const mix = (ls, cap = 320) => { const out = [], seen = new Set(); for (let i = 0; ls.some((x) => x[i]) && out.length < cap; i++) for (const x of ls) if (x[i] && !seen.has(x[i][0])) { seen.add(x[i][0]); out.push(x[i]); } return out; };
 const hs = (a) => a.reduce((x, v) => x + (v.dur ?? v[2]), 0) / 3600;
@@ -70,6 +70,8 @@ const radios = RADIOS.map(([k, name, dial, c1, c2, que, url]) => {
 });
 for (const c of [...made, ...l]) if (!queda(c)) delete fuentes[c.key];
 for (const c of l.filter(queda)) { const f = c.items?.[0]?.feed; if (f && !fuentes[c.key]) fuentes[c.key] = { dias: DIAS_NO, de: [[c.ytlive = f.replace(/^UU(LF)?/, 'UC'), c.name.replace(/:.*$/, '')]] }; }
+const { decadas } = await import('./tv-decadas.mjs'); const todo = decadas([...made, ...l].map((c) => ({ ...c })), rep, fuentes);
+for (const k of Object.keys(fuentes)) if (!todo.some((c) => c.key === k)) delete fuentes[k];
 fs.writeFileSync('scripts/tv-actual-fuentes.json', JSON.stringify(fuentes, null, 1));
-const out = [...made, ...l, ...radios].filter(queda).map(({ v, n, ...c }) => ({ ...c, items: c.items.every((i) => i.yt) ? c.items.map((i) => [i.yt, i.title.slice(0, 95), i.dur]) : c.items }));
+const out = [...todo, ...radios].filter(queda).map(({ v, n, ...c }) => ({ ...c, items: c.items.every((i) => i.yt && !i.feed) ? c.items.map((i) => [i.yt, i.title.slice(0, 95), i.dur]) : c.items }));
 fs.writeFileSync('public/seed/tv/channels.json', JSON.stringify(out)); console.log(rep.join('\n')); console.log(out.length, 'canales', (fs.statSync('public/seed/tv/channels.json').size / 1e6).toFixed(2), 'MB');

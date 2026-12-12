@@ -47,62 +47,89 @@
   ]
  },
  "tv-tenis": {
-  "dias": 14,
-  "re": "tenis|nadal|alcaraz|djokovic|federer|roland garros|wimbledon|atp|sinner",
+  "dias": 21,
   "de": [
    [
     "UCbcxFkd6B9xUU54InHv4Tig",
     "Tennis TV",
-    1
+    0,
+    "",
+    ""
    ],
    [
     "UCY_5h5zaSwN7Or4kIJDYNXA",
     "ATP Tour",
-    1
+    0,
+    "",
+    ""
    ],
    [
     "UC4SBVYTpqOh-exr7BShLAPw",
-    "Teledeporte"
+    "Teledeporte",
+    0,
+    "tenis|nadal|alcaraz|djokovic|federer|roland garros|wimbledon|atp|sinner",
+    ""
    ],
    [
     "UCcDVs7ZH1I3Z1vKqjQuSBBg",
-    "Eurosport España"
+    "Eurosport España",
+    0,
+    "tenis|nadal|alcaraz|djokovic|federer|roland garros|wimbledon|atp|sinner",
+    ""
+   ],
+   [
+    "UCmttizVeJHt-h6gS5TGoZdg",
+    "Sudamérica Rugby",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCyLLc14cn6yGNeXD6drfTaA",
+    "SUPER RUGBY AMERICAS",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCkB9LfN1dubEO1o-eLgKR3g",
+    "Rugby TTL",
+    0,
+    "",
+    ""
    ]
   ]
  },
  "tv-motores": {
-  "dias": 14,
-  "re": "f1\\b|f[oó]rmula|gp\\b|alonso|colapinto|verstappen|m[aá]rquez|moto|sainz|hamilton",
+  "dias": 21,
   "de": [
    [
     "UC89aCe0fFyScFU-NegT2CFQ",
     "Víctor Abad",
-    1
+    0,
+    "",
+    ""
    ],
    [
     "UC5avdkzWIJtJORzSZzGTsMA",
-    "IRONFRAN"
+    "IRONFRAN",
+    0,
+    "f1\\b|f[oó]rmula|gp\\b|alonso|colapinto|verstappen|m[aá]rquez|moto|sainz|hamilton",
+    ""
    ],
    [
     "UCK-mxP4hLap1t3dp4bPbSBg",
-    "DAZN ES"
-   ]
-  ]
- },
- "tv-rugby": {
-  "dias": 21,
-  "de": [
-   [
-    "UCmttizVeJHt-h6gS5TGoZdg",
-    "Sudamérica Rugby"
+    "DAZN ES",
+    0,
+    "f1\\b|f[oó]rmula|gp\\b|alonso|colapinto|verstappen|m[aá]rquez|moto|sainz|hamilton",
+    ""
    ],
    [
-    "UCyLLc14cn6yGNeXD6drfTaA",
-    "SUPER RUGBY AMERICAS"
-   ],
-   [
-    "UCkB9LfN1dubEO1o-eLgKR3g",
-    "Rugby TTL"
+    "UCQtJCkHdO66sKxvfD8Ik_bg",
+    "Campeones",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -111,40 +138,45 @@
   "de": [
    [
     "UCsbrGZQjM3NiA_eYsguRMNQ",
-    "Trailers y Estrenos"
+    "Trailers y Estrenos",
+    0,
+    "",
+    ""
    ],
    [
     "UCkpS96fmTFa8gGVWJx2uVAA",
-    "Trailers In Spanish"
+    "Trailers In Spanish",
+    0,
+    "",
+    ""
    ],
    [
     "UCJYVHccXMzmaYeqDglwtRdA",
-    "SensaCine"
+    "SensaCine",
+    0,
+    "",
+    ""
    ],
    [
     "UCukfhmwOCX_LMlldg9gO9NQ",
-    "SensaCine México"
-   ]
-  ]
- },
- "tv-criticas": {
-  "dias": 45,
-  "de": [
+    "SensaCine México",
+    0,
+    "",
+    ""
+   ],
    [
     "UCevIn3faqGtFlMucnrCINHA",
-    "Kristoff Raczynski"
+    "Kristoff Raczynski",
+    0,
+    "",
+    ""
    ],
    [
     "UCgMpAcjptCXZuIeuNIwp9EA",
-    "ZoomF7"
-   ],
-   [
-    "UCJYVHccXMzmaYeqDglwtRdA",
-    "SensaCine"
-   ],
-   [
-    "UCukfhmwOCX_LMlldg9gO9NQ",
-    "SensaCine México"
+    "ZoomF7",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -176,23 +208,70 @@
   ]
  },
  "tv-geopolitica": {
-  "dias": 10,
+  "dias": 14,
   "de": [
    [
     "UCFE5J6b37fFkl3u3NMJXeLQ",
-    "Geopolitica Ariel Umpierrez"
+    "Geopolitica Ariel Umpierrez",
+    0,
+    "",
+    ""
    ],
    [
     "UCnZjF-jc2h8I1fKAce1vFog",
-    "Historia Geopolítica"
+    "Historia Geopolítica",
+    0,
+    "",
+    ""
    ],
    [
     "UC-o6kj_TrkmK4VBUviMubkA",
-    "El Orden Mundial"
+    "El Orden Mundial",
+    0,
+    "",
+    ""
    ],
    [
-    "UCwnKziETDbHJtx78nIkfYug",
-    "CaspianReport"
+    "UC3lnt25pPMfbVgOGp45M_Eg",
+    "A Quemarropa · Geopolítica al Día",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCLSrtnh9_DhBf0Y2fsdOO_w",
+    "DMP GEOPOLÍTICA",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCzdy4I567CBZ0K_MPulbM3Q",
+    "Geopolítica Actual",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCJQQVLyM6wtPleV4wFBK06g",
+    "VisualPolitik",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCHLQ0IVP__944AsRjFmRo1A",
+    "El Canal del Coronel",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UClfxfOThZDPL_c0Ld7psDsw",
+    "RADAR GEOPOLÍTICO con Alfredo Jalife",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -206,72 +285,49 @@
   ]
  },
  "tv-politicaar": {
-  "dias": 4,
-  "re": "entrevista|debate|milei|kicillof|cristina|bullrich|macri|congreso|diputad|senad|gobierno|elecci|pol[ií]tic|ministr",
-  "de": [
-   [
-    "UCba3hpU7EFBSk817y9qZkiA",
-    "LA NACION"
-   ],
-   [
-    "UCj6PcyLvpnIRT_2W_mwa9Aw",
-    "Todo Noticias"
-   ],
-   [
-    "UCFgk2Q2mVO1BklRQhSv6p0w",
-    "C5N"
-   ],
-   [
-    "UCR9120YBAqMfntqgRTKmkjQ",
-    "A24com"
-   ]
-  ]
- },
- "tv-coronel": {
-  "dias": 14,
-  "de": [
-   [
-    "UCHLQ0IVP__944AsRjFmRo1A",
-    "El Canal del Coronel"
-   ]
-  ]
- },
- "tv-jalife": {
-  "dias": 10,
-  "de": [
-   [
-    "UClfxfOThZDPL_c0Ld7psDsw",
-    "RADAR GEOPOLÍTICO con Alfredo Jalife"
-   ]
-  ]
- },
- "tv-quemarropa": {
-  "dias": 7,
-  "de": [
-   [
-    "UC3lnt25pPMfbVgOGp45M_Eg",
-    "A Quemarropa · Geopolítica al Día"
-   ],
-   [
-    "UCLSrtnh9_DhBf0Y2fsdOO_w",
-    "DMP GEOPOLÍTICA"
-   ],
-   [
-    "UCzdy4I567CBZ0K_MPulbM3Q",
-    "Geopolítica Actual"
-   ]
-  ]
- },
- "tv-labase": {
   "dias": 5,
   "de": [
    [
+    "UCba3hpU7EFBSk817y9qZkiA",
+    "LA NACION",
+    0,
+    "entrevista|debate|milei|kicillof|cristina|bullrich|macri|congreso|diputad|senad|gobierno|elecci|pol[ií]tic|ministr",
+    ""
+   ],
+   [
+    "UCj6PcyLvpnIRT_2W_mwa9Aw",
+    "Todo Noticias",
+    0,
+    "entrevista|debate|milei|kicillof|cristina|bullrich|macri|congreso|diputad|senad|gobierno|elecci|pol[ií]tic|ministr",
+    ""
+   ],
+   [
+    "UCFgk2Q2mVO1BklRQhSv6p0w",
+    "C5N",
+    0,
+    "entrevista|debate|milei|kicillof|cristina|bullrich|macri|congreso|diputad|senad|gobierno|elecci|pol[ií]tic|ministr",
+    ""
+   ],
+   [
+    "UCR9120YBAqMfntqgRTKmkjQ",
+    "A24com",
+    0,
+    "entrevista|debate|milei|kicillof|cristina|bullrich|macri|congreso|diputad|senad|gobierno|elecci|pol[ií]tic|ministr",
+    ""
+   ],
+   [
     "UC0oux2kiDINhX76StpGpA8g",
-    "La Base"
+    "La Base",
+    0,
+    "",
+    ""
    ],
    [
     "UCeGfgM5oI9RSpFIjl_AaOXg",
-    "La Base América Latina"
+    "La Base América Latina",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -310,23 +366,80 @@
   "de": [
    [
     "UCmk22CFuAq2QDq_5ZbxdeWQ",
-    "El Espectador Deportes"
+    "El Espectador Deportes",
+    0,
+    "",
+    ""
    ],
    [
     "UCr3NFtU_zan5gZrgk5otaRA",
-    "DaleQueVa Deportes"
+    "DaleQueVa Deportes",
+    0,
+    "",
+    ""
    ],
    [
     "UCm7HSve9w3PA7_C0VS_OeDw",
-    "Sport890"
+    "Sport890",
+    0,
+    "",
+    ""
    ],
    [
     "UCTenWZAd3kN3VdRWnqBblPA",
-    "Tirando Paredes"
+    "Tirando Paredes",
+    0,
+    "",
+    ""
    ],
    [
     "UCIPQZmwkEG8uD4_wgM2V8FA",
-    "LAS VOCES DEL FÚTBOL"
+    "LAS VOCES DEL FÚTBOL",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UC3ISYzbFlQ013Qxm2M_nhZQ",
+    "PUNTO PENAL URUGUAY",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCXs3pz0KCF6-2fHXUqHBX3w",
+    "Damián y la pelota",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UC0jQd1_qQAT4an-dDaG1Sww",
+    "AUFTV",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCFWnsk_yHCIEHcPcFieZMbQ",
+    "FIPO",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCJsK09_R-Ty4XTPYwOx4KKg",
+    "ESTACIÓN PEÑAROL",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCDL3CoH-0Svr4nofrmbilSQ",
+    "Pasión Tricolor",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -420,48 +533,76 @@
  },
  "tv-resumenes": {
   "dias": 14,
-  "re": "resumen|highlights",
-  "no": "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas",
   "de": [
    [
     "UClgFf9mS1mZI2D_vo-ZTpmQ",
-    "CONMEBOL Libertadores"
+    "CONMEBOL Libertadores",
+    0,
+    "",
+    ""
    ],
    [
     "UCw7eDYHnA-2PIr-qIldYeBQ",
-    "CONMEBOL Sudamericana"
+    "CONMEBOL Sudamericana",
+    0,
+    "",
+    ""
    ],
    [
     "UCFmMw7yTuLTCuMhpZD5dVsg",
-    "ESPN Fans"
+    "ESPN Fans",
+    0,
+    "resumen|highlights",
+    "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas"
    ],
    [
     "UCq8BPLXtFeiSFOvmJrknWGg",
-    "LIGA BBVA MX"
+    "LIGA BBVA MX",
+    0,
+    "resumen|highlights",
+    "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas"
    ],
    [
     "UCI5RY8G0ar-hLIaUJvx58Lw",
-    "TNT Sports Argentina"
+    "TNT Sports Argentina",
+    0,
+    "resumen|highlights",
+    "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas"
    ],
    [
     "UCjZ7QPKb89R-4SxzBoceyOg",
-    "Telemundo Deportes"
+    "Telemundo Deportes",
+    0,
+    "resumen|highlights",
+    "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas"
    ],
    [
     "UCTIyEyDNHPrwVFPhpi5dm0A",
-    "TUDN México"
+    "TUDN México",
+    0,
+    "resumen|highlights",
+    "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas"
    ],
    [
     "UCK-mxP4hLap1t3dp4bPbSBg",
-    "DAZN ES"
+    "DAZN ES",
+    0,
+    "resumen|highlights",
+    "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas"
    ],
    [
     "UC0jQd1_qQAT4an-dDaG1Sww",
-    "AUFTV"
+    "AUFTV",
+    0,
+    "resumen|highlights",
+    "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas"
    ],
    [
     "UCz9FiMLz6SOgR_4VEFvjeIA",
-    "DAZN Fútbol"
+    "DAZN Fútbol",
+    0,
+    "resumen|highlights",
+    "\\bfih\\b|futsal|beach|radio|en vivo|handball|hockey|leonas"
    ]
   ]
  },
@@ -470,74 +611,95 @@
   "de": [
    [
     "UCniNQhHxm3UeZZE2O8qZ8Fw",
-    "ESPN KnockOut"
+    "ESPN KnockOut",
+    0,
+    "",
+    ""
    ],
    [
     "UCNinc84ljj5vt5e0ILZfVhg",
-    "Boxeo de Primera Oficial"
+    "Boxeo de Primera Oficial",
+    0,
+    "",
+    ""
    ],
    [
     "UCuXvij2_dzdYqJxH8f3kcwg",
-    "BOX AZTECA AMERICA"
-   ]
-  ]
- },
- "tv-mma": {
-  "dias": 14,
-  "de": [
+    "BOX AZTECA AMERICA",
+    0,
+    "",
+    ""
+   ],
    [
     "UCYXJFtx4SUkrb2p_8mhLPzQ",
-    "ufcespanol"
+    "ufcespanol",
+    0,
+    "",
+    ""
    ],
    [
     "UCbInCoZGXwjtmyE-qe6KAvw",
-    "Generación MMA"
-   ]
-  ]
- },
- "tv-lucha": {
-  "dias": 7,
-  "de": [
+    "Generación MMA",
+    0,
+    "",
+    ""
+   ],
    [
     "UClgjF9dx323ctLZM91IrWaQ",
-    "WWE Español"
+    "WWE Español",
+    0,
+    "",
+    ""
    ],
    [
     "UCMA4MOXJ3L5K9jKEDyFX6LQ",
-    "Lucha Libre AAA"
+    "Lucha Libre AAA",
+    0,
+    "",
+    ""
    ],
    [
     "UCSqYHgemAil9jpvsX7JBd0w",
-    "AEW En Español"
+    "AEW En Español",
+    0,
+    "",
+    ""
    ],
    [
     "UCgQ4okhw7MksyRngxOzT1vA",
-    "Lucha Libre Online"
+    "Lucha Libre Online",
+    0,
+    "",
+    ""
    ]
   ]
  },
- "tv-tecno2": {
-  "dias": 21,
+ "tv-ia": {
+  "dias": 30,
   "de": [
    [
-    "UCJicZ7CJGEwPtG4-mYYdZZQ",
-    "DW Tecnología y mundo digital"
-   ],
-   [
-    "UCSPG-5cYvPjUFs3YwqDmqzw",
-    "Canaltech en Español"
-   ],
-   [
-    "UCnxubBCPlg0hHdZw_UehrTw",
-    "Rincón de Varo"
+    "UCaRLjOy-9m_eJ9REVqc0YoQ",
+    "Gustavo Entrala"
    ],
    [
     "UCy5znSnfMsDwaLlROnZ7Qbg",
     "Dot CSV"
    ],
    [
-    "UCwGX2cE21VPBEJ49hcprP9w",
-    "SupraPixel"
+    "UCp2Zmdh40GJJJ2T5vWsMZDA",
+    "Xavier Mitjana"
+   ],
+   [
+    "UCl5-lvQyfILb-l2abPk4Ntg",
+    "Inteligencia Artificial"
+   ],
+   [
+    "UCxcDzs-4quJV4QsairlFYNg",
+    "Alejavi Rivera"
+   ],
+   [
+    "UCOTko-zmnQTcOxSRdg5_uOQ",
+    "Dot CSV Lab"
    ]
   ]
  },
@@ -554,73 +716,76 @@
    ]
   ]
  },
- "tv-chiringuito": {
-  "dias": 3,
-  "de": [
-   [
-    "UCznSLkPhcORf0JhonB7Aegg",
-    "Chiringuito Inside"
-   ]
-  ]
- },
- "tv-azz": {
-  "dias": 5,
-  "de": [
-   [
-    "UCgLBmUFPO8JtZ1nPIBQGMlQ",
-    "AZZ"
-   ]
-  ]
- },
  "tv-espn": {
   "dias": 4,
   "de": [
    [
     "UCFmMw7yTuLTCuMhpZD5dVsg",
-    "ESPN Fans"
+    "ESPN Fans",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCWSsHdxrwVLlOSdPJ44y9sw",
+    "DSports",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCsQkem-z6-0uHu5-9JBHmrQ",
+    "DSPORTS Radio",
+    0,
+    "",
+    ""
    ]
   ]
  },
  "tv-tyc": {
-  "dias": 4,
-  "de": [
-   [
-    "UC72ZaBKI-Bo5fjmWEYonhJw",
-    "TyC Sports"
-   ]
-  ]
- },
- "tv-dsports": {
-  "dias": 4,
-  "de": [
-   [
-    "UCWSsHdxrwVLlOSdPJ44y9sw",
-    "DSports"
-   ],
-   [
-    "UCsQkem-z6-0uHu5-9JBHmrQ",
-    "DSPORTS Radio"
-   ]
-  ]
- },
- "tv-picado": {
   "dias": 5,
   "de": [
    [
+    "UC72ZaBKI-Bo5fjmWEYonhJw",
+    "TyC Sports",
+    0,
+    "",
+    ""
+   ],
+   [
     "UC9ghrLcpy0FxDFssie-siwQ",
-    "Picado TV"
+    "Picado TV",
+    0,
+    "",
+    ""
    ],
    [
     "UC3o-mBCo9MWgXy0kxTgQLbw",
-    "Bolavip"
+    "Bolavip",
+    0,
+    "",
+    ""
    ],
    [
     "UCNbLgXUSeGj1NOygTmpuxOQ",
-    "Olé"
+    "Olé",
+    0,
+    "",
+    ""
    ],
    [
     "UCiatIedpPjdoT9x9yWqUToA",
-    "Los Cachirules Podcast"
+    "Los Cachirules Podcast",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCgLBmUFPO8JtZ1nPIBQGMlQ",
+    "AZZ",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -629,23 +794,45 @@
   "de": [
    [
     "UCop57Z1sYHrtCyxCpE2z2Bg",
-    "MARCA"
+    "MARCA",
+    0,
+    "",
+    ""
    ],
    [
     "UCXISYK3xagaK5DHnhQ4X0hw",
-    "Diario AS"
+    "Diario AS",
+    0,
+    "",
+    ""
    ],
    [
     "UCWSZJ4r3s5xk8zICXEveFpg",
-    "Mundo Deportivo"
+    "Mundo Deportivo",
+    0,
+    "",
+    ""
    ],
    [
     "UCK-mxP4hLap1t3dp4bPbSBg",
-    "DAZN ES"
+    "DAZN ES",
+    0,
+    "",
+    ""
    ],
    [
     "UC0Cbaofl1u2ZSCUjZ9yy-wg",
-    "Gerard Romero"
+    "Gerard Romero",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCznSLkPhcORf0JhonB7Aegg",
+    "Chiringuito Inside",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -662,45 +849,64 @@
    ]
   ]
  },
- "tv-futmexico": {
-  "dias": 4,
-  "de": [
-   [
-    "UC08mnbiC4FykqpHqbEWgFcg",
-    "ESPN Deportes"
-   ],
-   [
-    "UCTIyEyDNHPrwVFPhpi5dm0A",
-    "TUDN México"
-   ],
-   [
-    "UC-2hhqBG5Su7s91_HmhaODQ",
-    "Fox Deportes"
-   ],
-   [
-    "UCqfCJBfrFSO4tZM1LNZTBFQ",
-    "Claro Sports"
-   ],
-   [
-    "UCjZ7QPKb89R-4SxzBoceyOg",
-    "Telemundo Deportes"
-   ]
-  ]
- },
  "tv-futlatino": {
   "dias": 5,
   "de": [
    [
     "UCZjpA3YBPXvJv3pg4SPEjfw",
-    "Win Sports"
+    "Win Sports",
+    0,
+    "",
+    ""
    ],
    [
     "UChCovZlgNh2x6Z57MJ5fhFw",
-    "TNT Sports Chile"
+    "TNT Sports Chile",
+    0,
+    "",
+    ""
    ],
    [
     "UCGVHVLD7Nzw0zdIwbVhE3vw",
-    "L1MAX"
+    "L1MAX",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UC08mnbiC4FykqpHqbEWgFcg",
+    "ESPN Deportes",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCTIyEyDNHPrwVFPhpi5dm0A",
+    "TUDN México",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UC-2hhqBG5Su7s91_HmhaODQ",
+    "Fox Deportes",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCqfCJBfrFSO4tZM1LNZTBFQ",
+    "Claro Sports",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCjZ7QPKb89R-4SxzBoceyOg",
+    "Telemundo Deportes",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -714,43 +920,6 @@
    [
     "UC2V8vo8d3i-XQR-JcrmwwFA",
     "La Media Inglesa"
-   ]
-  ]
- },
- "tv-uyfutbol": {
-  "dias": 7,
-  "de": [
-   [
-    "UC3ISYzbFlQ013Qxm2M_nhZQ",
-    "PUNTO PENAL URUGUAY"
-   ],
-   [
-    "UCXs3pz0KCF6-2fHXUqHBX3w",
-    "Damián y la pelota"
-   ],
-   [
-    "UCmk22CFuAq2QDq_5ZbxdeWQ",
-    "El Espectador Deportes"
-   ],
-   [
-    "UCIPQZmwkEG8uD4_wgM2V8FA",
-    "LAS VOCES DEL FÚTBOL"
-   ],
-   [
-    "UC0jQd1_qQAT4an-dDaG1Sww",
-    "AUFTV"
-   ],
-   [
-    "UCFWnsk_yHCIEHcPcFieZMbQ",
-    "FIPO"
-   ],
-   [
-    "UCJsK09_R-Ty4XTPYwOx4KKg",
-    "ESTACIÓN PEÑAROL"
-   ],
-   [
-    "UCDL3CoH-0Svr4nofrmbilSQ",
-    "Pasión Tricolor"
    ]
   ]
  },
@@ -799,28 +968,38 @@
   "de": [
    [
     "UCCfPkh8osJPC2pPq283kKXg",
-    "LA COBRA"
-   ]
-  ]
- },
- "tv-davoo": {
-  "dias": 10,
-  "de": [
+    "LA COBRA",
+    0,
+    "",
+    ""
+   ],
    [
     "UC0nvWiBrtyoZ0iBmYGRjJ6g",
-    "Davoo Xeneize Plus"
+    "Davoo Xeneize Plus",
+    0,
+    "",
+    ""
    ],
    [
     "UCl3OQ6isZRyNDHjYOhUjYnw",
-    "Davoo Xeneize Futbol"
+    "Davoo Xeneize Futbol",
+    0,
+    "",
+    ""
    ],
    [
     "UCx2qVoROBF5_3_dIrdTlonQ",
-    "Davoo Xeneize Twitch"
+    "Davoo Xeneize Twitch",
+    0,
+    "",
+    ""
    ],
    [
     "UCrsKBOFsflrMf8qGfTa6MFQ",
-    "Davoo Xeneize"
+    "Davoo Xeneize",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -842,33 +1021,24 @@
   "de": [
    [
     "UCXq6nwzvf5x4QKxA3CjHXbg",
-    "River Plate"
-   ]
-  ]
- },
- "tv-grandesarg": {
-  "dias": 7,
-  "de": [
+    "River Plate",
+    0,
+    "",
+    ""
+   ],
    [
     "UCvjX3jBp_iLCZCpKqlXhHDw",
-    "Club Atlético Independiente"
+    "Club Atlético Independiente",
+    0,
+    "",
+    ""
    ],
    [
     "UCNhDco1_PVftR640EwklMAA",
-    "San Lorenzo"
-   ]
-  ]
- },
- "tv-liberta": {
-  "dias": 14,
-  "de": [
-   [
-    "UClgFf9mS1mZI2D_vo-ZTpmQ",
-    "CONMEBOL Libertadores"
-   ],
-   [
-    "UCw7eDYHnA-2PIr-qIldYeBQ",
-    "CONMEBOL Sudamericana"
+    "San Lorenzo",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -877,16 +1047,17 @@
   "de": [
    [
     "UCTHaNTsP7hsVgBxARZTuajw",
-    "LUZU TV"
-   ]
-  ]
- },
- "tv-olga": {
-  "dias": 4,
-  "de": [
+    "LUZU TV",
+    0,
+    "",
+    ""
+   ],
    [
     "UC7mJ2EDXFomeDIRFu5FtEbA",
-    "OLGA"
+    "OLGA",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -895,36 +1066,52 @@
   "de": [
    [
     "UCvCTWHCbBC0b9UIeLeNs8ug",
-    "Vorterix"
+    "Vorterix",
+    0,
+    "",
+    ""
    ],
    [
     "UC6pJGaMdx5Ter_8zYbLoRgA",
-    "BLENDER"
+    "BLENDER",
+    0,
+    "",
+    ""
    ],
    [
     "UCWSfXECGo1qK_H7SXRaUSMg",
-    "GELATINA"
-   ]
-  ]
- },
- "tv-streaming2": {
-  "dias": 4,
-  "de": [
+    "GELATINA",
+    0,
+    "",
+    ""
+   ],
    [
     "UCnZidingmuqNkaT9Wm64Xxg",
-    "Bondi Live"
+    "Bondi Live",
+    0,
+    "",
+    ""
    ],
    [
     "UC4mdhKZXjrKoq5aVG6juHEg",
-    "Carajo"
+    "Carajo",
+    0,
+    "",
+    ""
    ],
    [
     "UCgn6r0aGRBnEQm02tE_jzbw",
-    "Futurock FM"
+    "Futurock FM",
+    0,
+    "",
+    ""
    ],
    [
     "UC4u0BhsSi33PS20_1JHiC5A",
-    "LA CASA STREAMING"
+    "LA CASA STREAMING",
+    0,
+    "",
+    ""
    ]
   ]
  },
@@ -958,24 +1145,6 @@
    [
     "UCPE9p7dtNAXjJmp3OpqEjAw",
     "smnmexico"
-   ]
-  ]
- },
- "tv-visualpolitik": {
-  "dias": 14,
-  "de": [
-   [
-    "UCJQQVLyM6wtPleV4wFBK06g",
-    "VisualPolitik"
-   ]
-  ]
- },
- "tv-autos": {
-  "dias": 21,
-  "de": [
-   [
-    "UCQtJCkHdO66sKxvfD8Ik_bg",
-    "Campeones"
    ]
   ]
  },
