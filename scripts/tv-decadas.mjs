@@ -227,6 +227,16 @@ export function decadas(lista, rep = [], fuentes = {}) {
   // los que daban lo mismo quedan en uno solo: [el que queda, nombre, los que se suman]
   for (const c of out) if (/^(cine-es|terror-es|western-es|comedia-es|mexicano-es)$/.test(c.key)) { const sub = c.items.filter((i) => /subtit/i.test(i.title)); c.items = c.items.filter((i) => !/subtit/i.test(i.title)); out.find((x) => x.key === 'espanol')?.items.push(...sub); }
   const K = new Map(out.map((c) => [c.key, c]));
+  { // música de Navidad: canciones en español, y cada tanto un clásico; nada de charlas, entrevistas ni videos con una foto quieta
+    const c = K.get('fiesta-navidad-musica'); if (c) {
+      const NO = /reacci[oó]n|behind|detr[aá]s|hangout|q&a|interview|trivia|grabaci[oó]n|recording|yule|tronco|extras|sweater|premiere|remix|fans around|en vivo estadio ferro|reto|parodia|podcast|ficci[oó]n sonora|cenas|men[uú]|instrumental|talks|how george|what is|palabras|vocals|pudding|rivals|vinyl|zoetrope|film:|1 hour|concierto|daryl/i;
+      const de = (hs, re, max = 5700) => { const ls = hs.map((h) => cat(h).filter((v) => re.test(v[1]) && !NO.test(v[1]) && v[2] >= 100 && v[2] <= max && !mal.has(v[0]))), o = new Map(); for (let i = 0; ls.some((x) => x[i]); i++) for (const x of ls) if (x[i]) o.set(x[i][0], x[i]); return [...o.values()]; };
+      const NAV = /navid|villancic|noche de paz|tamborilero/i;
+      const gente = de(['@LODVGVEVO', '@mirandaoficialvevo1224', '@LuisFonsiVEVO', '@SebastianYatraVEVO', '@rtveplay', '@LuisMiguel', '@SuPresenciaWorship', '@christinedclariomusic', '@hillsongenespanol', '@generacion12'], /villancic|noche de paz|tamborilero|feliz navidad vol|blanca navidad|navide[ñn]|canci[oó]n de navidad|navidad \((en vivo|official)/i);
+      const chicos = de(['@toycantando', '@elreinoinfantil', '@BiperYSusAmigos', '@disneychannelES', '@elcanaldePlimPlim', '@Mikecrack', '@plazasesamo', '@TOPOGIGIOK', '@BabyTVSP'], /(canci[oó]n|canta|villancic|m[uú]sica|feliz navidad|dulce navidad|navidad rock).*(navid|villancic|vaca)|navid.*(canci|villancic)|villancic/i, 2400).filter((v) => NAV.test(v[1]));
+      const clasicos = de(['@franksinatra', '@WhamVEVO', '@JoseFeliciano', '@MichaelBuble', '@johnlennon', '@mariahcarey', '@wham'], /official|oficial|christmas|navidad|santa|xmas/i).filter((v) => /christmas|navid|santa|xmas/i.test(v[1]));
+      const l = [], sin = new Set(); for (let i = 0; i < Math.max(gente.length, Math.ceil(chicos.length / 2)); i++) for (const v of [gente[i], chicos[i * 2], clasicos[i], chicos[i * 2 + 1]]) if (v && !sin.has(v[0])) { sin.add(v[0]); l.push({ yt: v[0], title: v[1], dur: v[2] }); }
+      if (l.length > 20) c.items = l; rep.push(`  Navidad, música: ${gente.length} + ${chicos.length} + ${clasicos.length}`); } }
   for (const [k, name, otros] of [...UNIR, ...UNIR2]) {
     const c = K.get(k); if (!c?.items.length) { rep.push(`  ! no está ${k}`); continue; } const van = otros.map((o) => K.get(o)).filter((x) => x?.items.length);
     const faltan = otros.filter((o) => !K.has(o)); if (faltan.length) rep.push(`  ! ${k}: no están ${faltan}`);
