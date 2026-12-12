@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0614" />
+  <meta name="description" content="El control remoto de Pato TV" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pato Control" />
+  <link rel="icon" type="image/png" href="./icons/mando-192.png" />
+  <link rel="apple-touch-icon" href="./icons/mando-180.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;500;600;700;800&family=VT323&display=swap" rel="stylesheet" />
+  <title>Pato Control</title>
+  <script>
+    // En iPhone la app nueva no comparte lo guardado con Safari: sin manifiesto, el ícono conserva la dirección con el código de la tele
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent)) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'mando.webmanifest'; document.head.append(l); }
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/mando-app.jsx"></script>
+</body>
+</html>

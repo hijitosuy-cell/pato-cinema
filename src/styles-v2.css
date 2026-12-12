@@ -2954,3 +2954,7 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .mando.embebido.lado .fun-fondo { padding: 6px; } .mando.embebido.lado .fun { max-height: 100%; padding: 10px; } .mando.embebido.lado .fun b { font-size: 14px; } .mando.embebido.lado .fun footer { display: none; } .mando.embebido.lado .fun .mando-looks { gap: 5px; } .mando.embebido.lado .fun .mando-looks button { min-height: 40px; font-size: 11.5px; padding: 2px; }
 /* celular acostado (como en la PC): el celular ya es el control, no hace falta ofrecerlo */
 .tel-h .ptv-quick.ptv-quick [aria-label="Usar el celular como control"] { display: none; }
+/* Pato Control: la app del control */
+.mando .mando-top > button.mando-instalar { width: auto; height: 40px; padding: 0 16px; border-radius: 99px; display: flex; align-items: center; gap: 7px; background: #ffc400; color: #2a1400; font-size: 14px; font-weight: 750; white-space: nowrap; }
+.mando-top.de-app:not(:has(.mando-instalar)) { justify-content: center; }
+.mando-pasos { margin: 0; padding: 4px 0 8px; list-style: none; counter-reset: p; display: grid; gap: 14px; } .mando-pasos li { counter-increment: p; display: flex; gap: 12px; align-items: center; font-size: 16px; line-height: 1.4; } .mando-pasos li::before { content: counter(p); flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #ffc400; color: #2a1400; font-weight: 800; }

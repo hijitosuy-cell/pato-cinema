@@ -18,7 +18,7 @@ import SalaTele from '../components/SalaTele.jsx';
 import FuncionesTele from '../components/FuncionesTele.jsx';
 import { useNumero } from '../lib/numero.js';
 import { mudarCanales, useFavoritos, useLuzBaja, useReloj, falta, favoritos, useSoloFav, pasoFav, STYLES } from '../lib/funciones.js';
-import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, programacionDelDia, aplicarDelDia, siguienteDeHoy, marcarHoy, cuando, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
+import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, programacionDelDia, agendaDeportes, aplicarDelDia, siguienteDeHoy, marcarHoy, cuando, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { probarVivo } from '../lib/ytvivo.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, seedSpanish, twoLines } from '../lib/subs.js';
 
@@ -126,6 +126,10 @@ const PARTIDOS = { key: CANAL_DEPORTES, name: 'Partidos y deportes en directo', 
 const avisoPC = (estado) => ({ key: 'mi-videoteca', name: 'Videoteca de la PC', desc: 'Tus videos de la PC de casa', es: 'audio', mine: true, items: [{ enlazar: estado, title: 'Conectá la PC de casa', dur: 86400, img: 'mascot/pato-casa.webp' }] });
 const thumb = (it) => (it?.img ? it.img : it?.yt ? `https://i.ytimg.com/vi/${it.yt}/mqdefault.jpg` : it?.iaId ? `https://archive.org/services/img/${it.iaId}` : null);
 // «lo último»: las noticias arrancan siempre por lo más nuevo; en los demás, cada 20 minutos toca otra fuente u otro de sus videos más nuevos
+// por dónde va cada canal de «lo último» (video y hora en que empezó): al volver sigue de largo, como en la tele de siempre
+const VA = 'patotv:va'; const vaLeer = () => { try { return JSON.parse(localStorage.getItem(VA)) || {}; } catch { return {}; } };
+const vaGuardar = (k, v) => { const m = vaLeer(); delete m[k]; m[k] = v; for (const x of Object.keys(m).slice(0, -80)) delete m[x]; try { localStorage.setItem(VA, JSON.stringify(m)); } catch {} };
+const vaPor = (k) => { const v = vaLeer()[k]; if (!v) return null; const s = (Date.now() - v.ini) / 1000; if (s < v.dur - 8) return { id: v.id, start: Math.max(0, Math.floor(s)), ...(v.hoy ? { hoy: v.hoy } : { suelto: true }), k: Date.now() }; if (v.hoy) marcarHoy(v.id); return null; };
 const listaDe = (it) => { const f = it.feeds || [it.feed], n = Math.floor(Date.now() / 12e5); return { list: f[n % f.length], desde: it.feeds ? Math.floor(n / f.length) % 5 : 0, k: Date.now() }; };
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 const CC_LANGS = { es: 'Español', en: 'Inglés', pt: 'Portugués', fr: 'Francés', it: 'Italiano' };
@@ -222,13 +226,13 @@ function Portada({ c, air }) {
 // el código para conectar el celular como control
 function MandoQR({ id, onClose }) {
   const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
-  const url = `${local ? 'https://hijitosuy-cell.github.io/pato-cinema/' : location.origin + location.pathname}#/mando/${id}`;
+  const url = `${local ? 'https://hijitosuy-cell.github.io/pato-cinema/' : location.origin + location.pathname.replace(/[^/]*$/, '')}mando.html#/mando/${id}`;
   const svg = useMemo(() => { if (id === '…') return ''; const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }, [url]);
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return createPortal(<div className="mando-qr" onClick={onClose}><div onClick={(e) => e.stopPropagation()}>
     <button className="cerrar" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
     <div className="mando-qr-code" dangerouslySetInnerHTML={{ __html: svg }} />
-    <div><h2>Control con el celular</h2><p>Escaneá el código con la cámara del celular. También podés abrir Pato TV en el celular, tocar el botón <b>Control</b> y escribir:</p><code>{id === '…' ? '· · ·' : id.toUpperCase()}</code><small>El código queda guardado: la próxima vez el celular se conecta solo.</small></div>
+    <div><h2>Control con el celular</h2><p>Escaneá el código con la cámara del celular. También podés abrir Pato TV en el celular, tocar el botón <b>Control</b> y escribir:</p><code>{id === '…' ? '· · ·' : id.toUpperCase()}</code><small>Queda guardado para siempre. Para tenerlo como app, tocá «Instalar» en el celular.</small></div>
   </div></div>, document.fullscreenElement || document.body);
 }
 function ChLogo({ c, air }) {
@@ -365,6 +369,17 @@ export default function Tv() {
     const l = cargado.base.map((c) => [c.key, ytDe(c)]).filter((x) => x[1]);
     const ver = async () => { for (const [k, y] of l) { if (stop) return; if (document.hidden) continue; const v = await probarVivo(y); if (stop) return; if (v !== undefined) onVivo(k, v); await new Promise((ok) => setTimeout(ok, 1200)); } };
     const t = setTimeout(ver, 8000), i = setInterval(ver, 600000); return () => { stop = true; clearTimeout(t); clearInterval(i); };
+  }, [cargado]);
+  // los canales de fútbol y radio que juntan varias cuentas pasan solos al relato o partido que esté en vivo de verdad
+  useEffect(() => {
+    if (!cargado) return; let stop = false; const puestos = new Map();
+    const de = cargado.base.filter((c) => !ytDe(c) && /Deporte|deporte|fútbol|Fútbol|Uruguay/.test(c.cat || '')).map((c) => [c.key, new Set((c.items[0]?.feeds || []).map((f) => f.replace(/^UU(LF)?/, 'UC')))]).filter((x) => x[1].size);
+    const ver = async () => {
+      if (document.hidden) return; const n = Date.now() / 60000, l = (await agendaDeportes().catch(() => [])).filter((e) => e[3] <= n + 3 && n - e[3] < 300 && de.some((x) => x[1].has(e[2])));
+      const si = []; for (const e of l) { if (stop) return; const v = await probarVivo(e[0]); if (v) si.push([e, v]); }
+      if (stop) return; for (const [k, s] of de) { const x = si.filter(([e]) => s.has(e[2])).at(-1); if (x) { puestos.set(k, 1); onVivo(k, x[1]); } else if (puestos.delete(k)) onVivo(k, null); }
+    };
+    const t = setTimeout(ver, 5000), i = setInterval(ver, 240000); return () => { stop = true; clearTimeout(t); clearInterval(i); };
   }, [cargado]);
   // cada minuto se mira quién sigue en directo; se da por terminado recién a la segunda vez que no aparece
   useEffect(() => {
@@ -574,7 +589,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   const [ccLang, setCcLang] = useState(() => { try { return localStorage.getItem('patotv:cclang') || 'es'; } catch { return 'es'; } });
   const ccRef = useRef(() => {}); const ytTracks = useRef([]); const ytStart = useRef(null);
   const [yt, setYt] = useState(null);  // programa de un canal oficial de YouTube
-  const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 });
+  const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 }); const shifts = useRef({});
   // el navegador no dejó arrancar con sonido (si fue por un cambio rápido de canal, no es eso y no se calla nada)
   const callar = (v) => (e) => { if (e?.name !== 'NotAllowedError') return; autoMuted.current = true; v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); };
   // lo de estos días, uno atrás del otro: primero lo más nuevo que no se vio
@@ -585,9 +600,9 @@ function TvSet({ channels, onVivo, onApagar }) {
     if (fallo) { fallasHoy.current.ids.push(yt.id); if (fallasHoy.current.ids.length > 10) { fallasHoy.current.ids = []; toast(`${ch.name} no tiene videos disponibles ahora`, 'Tv'); paso(1); return; } } else marcarHoy(yt.id);
     const n = deHoy(l, [yt.id, ...fallasHoy.current.ids]); setStatic(true); if (!n) { paso(1); return; } if (!fallo) cortina(); setYt(n);
   };
-  const now2 = () => Date.now() + (shift.current.ci === ch.key ? shift.current.ms : 0);
+  const now2 = () => Date.now() + (shift.current.ci === ch.key ? shift.current.ms : shifts.current[ch.key] || 0);
   useEffect(() => {
-    if (shift.current.ci !== ch.key) shift.current = { ci: ch.key, ms: 0 };
+    if (shift.current.ci !== ch.key) shift.current = { ci: ch.key, ms: shifts.current[ch.key] || 0 };
     const a = onAir(ch, now2()); setAir(a); setStatic(true); setSub(null);
     // entre un programa y otro del mismo canal va la placa de Pato TV; al cambiar de canal, la estática de siempre
     if (antes.current.ch === ch.key && antes.current.prog !== prog && a && !a.it.live) cortina(); else { setPlaca(false); showOsd(); }
@@ -596,7 +611,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     if (a.it.enlazar) { v.pause(); v.removeAttribute('src'); v.load(); setYt(null); setYtWait(false); setStatic(false); setNeedTap(false); setOsd(false); return; }
     if (a.it.twitch || a.it.kick || a.it.feed) {
       v.pause(); v.removeAttribute('src'); v.load(); setYtOn(false); setYtWait(false);
-      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : a.it.hoy ? deHoy(a.it.hoy) || listaDe(a.it) : listaDe(a.it));
+      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : vaPor(ch.key) || (a.it.hoy && deHoy(a.it.hoy)) || listaDe(a.it));
       if (!gestured()) setNeedTap(true);
       const s = setTimeout(() => setStatic(false), a.it.feed ? 9000 : 2500);
       return () => clearTimeout(s);
@@ -636,7 +651,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.muted = mutedRef.current; v.play().then(() => setNeedTap(autoMuted.current)).catch(callar(v)); };
     const onPlaying = () => { setStatic(false); skipRef.current = 0; };
     const onEnded = () => setProg((x) => x + 1);
-    const onErr = () => { if (a.it.casa) dispatchEvent(new Event('patotv:sin-pc')); setStatic(true); skipRef.current += 1; if (skipRef.current <= 3) { shift.current.ms += Math.max(1, a.it.dur - a.offset + 1) * 1000; setTimeout(() => setProg((x) => x + 1), 900); return; } skipRef.current = 0; setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => paso(1), 2000); };
+    const onErr = () => { if (a.it.casa) dispatchEvent(new Event('patotv:sin-pc')); setStatic(true); skipRef.current += 1; if (skipRef.current <= 3) { shifts.current[ch.key] = shift.current.ms += Math.max(1, a.it.dur - a.offset + 1) * 1000; setTimeout(() => setProg((x) => x + 1), 900); return; } skipRef.current = 0; setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => paso(1), 2000); };
     v.addEventListener('loadedmetadata', onMeta); v.addEventListener('playing', onPlaying); v.addEventListener('ended', onEnded); v.addEventListener('error', onErr);
     // si en 12 s no arrancó (servidor lento), se pasa al siguiente programa como si fuera un error
     const stall = setTimeout(() => { if (v.readyState < 2) onErr(); }, 12000);
@@ -657,7 +672,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   }, [ci]);
   useEffect(() => () => pre.current.forEach((v) => { v.removeAttribute('src'); v.load(); }), []);
   // ¿el canal está transmitiendo en YouTube? Se averigua al sintonizarlo y cada tres minutos; si empieza, la tele pasa sola al directo
-  const malVisto = useRef(0); const listaMal = useRef({ t: 0 });
+  const vaDe = useRef({}); const malVisto = useRef(0); const listaMal = useRef({ t: 0 });
   const finVivo = () => { if (ch.key === CANAL_DEPORTES) { setProg((x) => x + 1); return; } liveNo.current[ch.key] = Date.now(); ytLiveOn.current = false; onVivo(ch.key, null); };
   const vivoDe = useRef({});
   useEffect(() => {
@@ -696,6 +711,13 @@ function TvSet({ channels, onVivo, onApagar }) {
         // si YouTube se silencia solo justo después de activar el sonido, se lo vuelve a pedir (2 veces como mucho)
         else if (!mutedRef.current && gestured() && reintentosSonido.current < 2) { reintentosSonido.current++; ytCmd('unMute'); } }
       if (d?.event === 'onError' && yt.vivo) { finVivo(); return; }
+      // ya no es un directo sino su grabación: nunca se pasa un partido o relato viejo como si fuera en vivo
+      if (yt.vivo && ytState.current === 1 && d?.info?.videoData?.video_id === yt.id && d.info.videoData.isLive === false && Date.now() - yt.k > 2500) { if (malVisto.current === yt.k) return; malVisto.current = yt.k; ytCmd('pauseVideo'); if (ch.key === CANAL_DEPORTES) toast('Esa transmisión ya terminó', 'Tv'); finVivo(); return; }
+      if ((yt.hoy || yt.list || yt.suelto) && typeof d?.info?.currentTime === 'number') {
+        const i = d.info, x = vaDe.current; if (x.k !== yt.k) vaDe.current = { k: yt.k, t: 0 }; const y = vaDe.current;
+        if (i.videoData?.video_id) { if (y.id !== i.videoData.video_id) { y.dur = 0; y.t = 0; } y.id = i.videoData.video_id; y.vivo = i.videoData.isLive; } if (i.duration > 0) y.dur = i.duration;
+        if (ytState.current === 1 && y.id && !y.vivo && y.dur > 30 && i.currentTime > 1 && (yt.list || y.id === yt.id) && Date.now() - y.t > 4000) { y.t = Date.now(); vaGuardar(ch.key, { id: y.id, ini: Math.round(Date.now() - i.currentTime * 1000), dur: Math.round(y.dur), ...(yt.hoy && { hoy: yt.hoy }) }); }
+      }
       const vd = d?.info?.videoData; const roto = d?.event === 'onError' || (vd?.errorCode && vd.video_id !== 'live_stream');
       // en las listas de noticias, si uno está bloqueado se pide el que sigue (tapado con estática); si fallan varios, otro canal
       if (roto && yt.list) {
@@ -707,14 +729,14 @@ function TvSet({ channels, onVivo, onApagar }) {
       const malo = d?.event === 'onError' || (d?.info?.videoData?.errorCode && d.info.videoData.video_id === yt.id);
       // video que YouTube no deja ver (borrado, bloqueado en el país…): se pasa solo al programa siguiente
       if (malo && yt.hoy) { if (malVisto.current === yt.k) return; malVisto.current = yt.k; if (![2, 5].includes(d?.info)) marcarMalo(yt.id); otroDeHoy(true); return; }
-      if (malo && malVisto.current !== yt.k) { malVisto.current = yt.k; setStatic(true); if (yt.id && ![2, 5].includes(d?.info)) marcarMalo(yt.id); const a = onAir(ch, now2()); shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
+      if (malo && malVisto.current !== yt.k) { malVisto.current = yt.k; setStatic(true); if (yt.id && ![2, 5].includes(d?.info)) marcarMalo(yt.id); const a = onAir(ch, now2()); shifts.current[ch.key] = shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
     };
     window.addEventListener('message', onMsg);
     ytState.current = -1; ytLiveOn.current = !!yt.vivo; ytTracks.current = [];
     // arranque automático: si no empezó, se le vuelve a dar play (sin sonido, que los navegadores siempre permiten)
     const kick = setInterval(() => {
       const st = ytState.current; if (st === 1 || st === 3) { tries = 0; return; }
-      if (st === 0) { if (yt.vivo) finVivo(); else if (yt.hoy) { if (Date.now() - yt.k > 4000) otroDeHoy(); } else if (yt.list) ytCmd('nextVideo'); return; } tries++;
+      if (st === 0) { if (yt.vivo) finVivo(); else if (yt.hoy) { if (Date.now() - yt.k > 4000) otroDeHoy(); } else if (yt.list) ytCmd('nextVideo'); else if (yt.suelto && Date.now() - yt.k > 4000) { setStatic(true); setYt(listaDe(ch.items[0])); } return; } tries++;
       if (tries >= (sonando.current ? 6 : 2)) { ytCmd('mute'); setNeedTap(true); }
       ytCmd('playVideo');
       if (tries >= 5) setYtWait(true);

@@ -12,7 +12,8 @@ const pad = (n) => String(n).padStart(2, '0');
 const vibrar = () => { try { navigator.vibrate?.(12); } catch {} };
 
 // «local»: el mismo control, adentro de Pato TV y sin cortar lo que se ve
-export default function Mando({ id: id0, local }) {
+// «app»: abierto como Pato Control, la app aparte
+export default function Mando({ id: id0, local, app }) {
   const [id, setId] = useState(() => { if (local) return 'local'; const x = (id0 || '').toLowerCase(); if (x === 'nuevo') return ''; if (x) return x; try { return localStorage.getItem(CLAVE) || familia()[0]?.id || ''; } catch { return ''; } });
   const [codigo, setCodigo] = useState('');
   const [st, setSt] = useState(local ? 'listo' : 'conectando');
@@ -23,6 +24,9 @@ export default function Mando({ id: id0, local }) {
   // si este aparato no está prendido y hay otro de casa que sí, se prueba con ese
   useEffect(() => { if (st !== 'no-esta') return; const i = fam.findIndex((x) => x.id === id), otro = fam[(i + 1) % fam.length]; if (!otro || otro.id === id) return; const t = setTimeout(() => ir(otro.id), 3000); return () => clearTimeout(t); }, [st, id, fam]);
   const quitar = () => { olvidar(id); const l = familia().filter((x) => x.id !== id); setFam(l); setTele({}); setId(l[0]?.id || ''); };
+  const instalada = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  // en la app aparte, la dirección lleva siempre el código: así el ícono del iPhone ya sabe qué tele controlar
+  useEffect(() => { if (app && id) history.replaceState(null, '', location.pathname + location.search + '#/mando/' + id); }, [app, id]);
   const enSafari = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone;
   const [lista, setLista] = useState(false);
   const [fun, setFun] = useState(false); const [sala, setSala] = useState(false); useReloj(tele.dormir);
@@ -54,7 +58,7 @@ export default function Mando({ id: id0, local }) {
           <input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Código de la tele" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={8} />
           <button type="submit">Conectar</button>
         </form>
-        <a className="mando-volver" href="#/tv">Volver a Pato TV</a>
+        {!app && <a className="mando-volver" href="#/tv">Volver a Pato TV</a>}
       </div>
     </div>
   );
@@ -63,10 +67,10 @@ export default function Mando({ id: id0, local }) {
   const cambiarEstilo = () => { const e = estilo === 'real' ? 'digital' : 'real'; setEstilo(e); try { localStorage.setItem(ESTILO, e); } catch {} };
   return (
     <div className={'mando estilo-' + estilo + (local ? ' embebido' + (local.lado ? ' lado' : '') : '')}>
-      {!local && <header className="mando-top">
-        <a href="#/tv" aria-label="Volver a Pato TV"><Ico name="ChevronLeft" size={22} /></a>
+      {!local && <header className={'mando-top' + (app ? ' de-app' : '')}>
+        {!app && <a href="#/tv" aria-label="Volver a Pato TV"><Ico name="ChevronLeft" size={22} /></a>}
         <button className="mando-estilo" onClick={cambiarEstilo} aria-label="Cambiar el estilo del control"><span className={estilo === 'digital' ? 'on' : ''}>Digital</span><span className={estilo === 'real' ? 'on' : ''}>Realista</span></button>
-        <a href="#/tv" aria-label="Cerrar el control"><Ico name="X" size={18} /></a>
+        {app ? !instalada && <InstalarControl /> : !instalada ? <a href={`mando.html#/mando/${id}`} aria-label="Tener el control como app"><Ico name="Download" size={18} /></a> : <a href="#/tv" aria-label="Cerrar el control"><Ico name="X" size={18} /></a>}
       </header>}
       {!local && fam.length > 1 && <nav className="mando-fam" aria-label="Qué aparato controlar">{fam.map((x, i) => <button key={x.id} className={x.id === id ? 'on' : ''} onClick={() => ir(x.id)}>{x.n}{fam.filter((y) => y.n === x.n).length > 1 ? ` ${i + 1}` : ''}</button>)}</nav>}
       <div className="mando-cuerpo">
@@ -96,7 +100,7 @@ export default function Mando({ id: id0, local }) {
         <div className="mando-numeros">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => <button key={d} onClick={() => tecla(String(d))}>{d}</button>)}<button className="mando-guia" onClick={() => { vibrar(); setLista(true); }}><Ico name="Rows3" size={20} /><small>Canales</small></button><button onClick={() => tecla('0')}>0</button>{local ? <button className="mando-guia" onClick={local.pantalla}><Ico name="Maximize" size={20} /><small>Pantalla</small></button> : <button className="mando-guia" onClick={() => m({ c: 'guia' })}><Ico name="LayoutGrid" size={20} /><small>Guía</small></button>}</div>
         <span className="mando-marca">PATO<b>TV</b></span>
       </div>
-      {st === 'listo' && enSafari && id0 && <p className="mando-nota">¿Usás Pato Cinema desde el ícono de la pantalla de inicio? Abrila ahí, tocá <b>A la tele</b> y escribí <b>{id.toUpperCase()}</b>. Es una sola vez.</p>}
+      {st === 'listo' && enSafari && id0 && !app && <p className="mando-nota">¿Usás Pato Cinema desde el ícono de la pantalla de inicio? Abrila ahí, tocá <b>A la tele</b> y escribí <b>{id.toUpperCase()}</b>. Es una sola vez.</p>}
       {(st === 'no-esta' || st === 'sin-red') && <button className="mando-olvidar" onClick={quitar}>Olvidar este aparato y enlazar otro</button>}
       {fun && <FuncionesTele solo={fun} ch={{ key: tele.key, n: tele.n || '', name: tele.name || 'canal' }} channels={(tele.lista || []).map((c) => ({ n: c[0], name: c[1], key: c[3] }))} ant={tele.ant && { n: tele.ant[0] }} hasta={tele.dormir} finProg={tele.fin} favs={tele.favs || []} suave={tele.suave} soloFav={tele.soloFav} onSoloFav={() => m({ c: 'solofav' })}
         onDormir={(x) => { m({ c: 'dormir', m: x }); setFun(false); }} onFav={() => m({ c: 'fav' })} onSuave={() => m({ c: 'suave' })} onIr={(n) => { m({ c: 'num', n }); setFun(false); }} onApagar={() => { m({ c: 'apagar' }); setFun(false); }} onClose={() => setFun(false)} />}
@@ -111,6 +115,19 @@ export default function Mando({ id: id0, local }) {
   );
 }
 
+// cómo tener el control como una app más del celular
+function InstalarControl() {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent); const [ab, setAb] = useState(false); const [, tic] = useState(0);
+  useEffect(() => { const f = () => tic((x) => x + 1); addEventListener('pato-installable', f); return () => removeEventListener('pato-installable', f); }, []);
+  const ir = async () => { const p = window.__patoInstall; if (!p) return setAb(true); p.prompt(); await p.userChoice.catch(() => {}); window.__patoInstall = null; tic((x) => x + 1); };
+  return <>
+    <button className="mando-instalar" onClick={ir}><Ico name="Download" size={17} /> Instalar</button>
+    {ab && <div className="fun-fondo" onClick={(e) => { if (e.target === e.currentTarget) setAb(false); }}><div className="fun" role="dialog" aria-label="Tener el control como app">
+      <header><b>Pato Control en tu pantalla de inicio</b><button className="fun-x" onClick={() => setAb(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
+      <ol className="mando-pasos">{(ios ? ['Tocá el botón Compartir de Safari (el cuadrado con la flecha hacia arriba).', 'Elegí «Agregar a inicio» y tocá «Agregar».', 'Listo: abrila desde el ícono y ya queda conectada a tu tele.'] : ['Abrí el menú del navegador (los tres puntos).', 'Elegí «Instalar app» o «Agregar a pantalla principal».', 'Listo: abrila desde el ícono y ya queda conectada a tu tele.']).map((x) => <li key={x}>{x}</li>)}</ol>
+    </div></div>}
+  </>;
+}
 function Lista({ tele, onPick, onClose }) {
   const [q, setQ] = useState(''), [g, setG] = useState(null);
   const todos = tele.lista || [];

@@ -19,16 +19,16 @@ export default function AgendaDeportes({ onVer }) {
       setBuscando(true); const l = await agendaDeportes().catch(() => []); const n = Date.now() / 60000;
       // primero los que deberían estar transmitiendo según el horario
       const toca = new Set(l.filter((e) => e[3] <= n && n - e[3] < 360).map((e) => e[2]));
-      const cola = [...DEPORTES].sort((a, b) => toca.has(b[0]) - toca.has(a[0])).map((x) => x[0]);
-      await Promise.all([0, 1].map(async () => { while (cola.length && v) { const id = cola.shift(); const r = await probarVivo(id); if (!v || r === undefined) continue; vistos.m.set(id, r); vistos.t = Date.now(); setVivos(new Map(vistos.m)); } }));
+      // primero cada transmisión de la agenda que ya tendría que haber empezado (una por una) y después el resto de los canales
+      const cola = [...l.filter((e) => e[3] <= n + 5 && n - e[3] < 360).map((e) => [e[0], e[2]]), ...DEPORTES.filter((x) => !toca.has(x[0])).map((x) => [x[0], x[0]])];
+      await Promise.all([0, 1, 2].map(async () => { while (cola.length && v) { const [que, c] = cola.shift(); const r = await probarVivo(que); if (!v || r === undefined) continue; vistos.m.set(que, r && { ...r, c }); vistos.t = Date.now(); setVivos(new Map(vistos.m)); } }));
       if (v) setBuscando(false);
     };
     ver(); const t = setInterval(() => { if (!document.hidden) { traer(); ver(); } }, 240000); return () => { v = false; clearInterval(t); };
   }, []);
   const ahora = Date.now() / 60000; const falta = new Set((ag || []).filter((e) => e[3] > ahora + 5).map((e) => e[0])); // todavía no empezó
-  const en = [...vivos].filter(([, r]) => r && !falta.has(r.id) && !/e-?euro|re-?air|conferenc|conferenz|coletiva/i.test(r.title || '')).map(([c, r]) => ({ id: r.id, t: r.title, c }));
-  // según el horario ya empezó: se muestra hasta que el canal diga que no está transmitiendo
-  for (const [id, t, c, ini] of ag || []) if (ini <= ahora && ahora - ini < 240 && !en.some((x) => x.id === id || x.c === c) && (vivos.get(c) !== null || ahora - ini < 120)) en.push({ id, t, c });
+  // «En directo» es solo lo que el reproductor confirmó que está pasando ahora: nada de grabaciones
+  const en = []; for (const [, r] of vivos) if (r && !falta.has(r.id) && !en.some((x) => x.id === r.id) && !/e-?euro|re-?air|conferenc|conferenz|coletiva/i.test(r.title || '')) en.push({ id: r.id, t: r.title || (ag || []).find((e) => e[0] === r.id)?.[1] || '', c: r.c });
   en.sort((a, b) => !!DE.get(a.c)?.rel - !!DE.get(b.c)?.rel); // primero los que muestran el partido
   const prox = (ag || []).filter((e) => e[3] > ahora && e[3] - ahora < 2880).slice(0, 45);
   const frenar = (e) => e.stopPropagation();
