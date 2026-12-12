@@ -2958,3 +2958,16 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .mando .mando-top > button.mando-instalar { width: auto; height: 40px; padding: 0 16px; border-radius: 99px; display: flex; align-items: center; gap: 7px; background: #ffc400; color: #2a1400; font-size: 14px; font-weight: 750; white-space: nowrap; }
 .mando-top.de-app:not(:has(.mando-instalar)) { justify-content: center; }
 .mando-pasos { margin: 0; padding: 4px 0 8px; list-style: none; counter-reset: p; display: grid; gap: 14px; } .mando-pasos li { counter-increment: p; display: flex; gap: 12px; align-items: center; font-size: 16px; line-height: 1.4; } .mando-pasos li::before { content: counter(p); flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #ffc400; color: #2a1400; font-weight: 800; }
+/* control con el celular acostado: pantalla, funciones y volumen/canal a la izquierda; números a la derecha, todo a la vista */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mando { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .mando .mando-top { padding: 6px 0; max-width: 860px; }
+  .mando .mando-cuerpo { max-width: 860px; display: grid; grid-template: "pantalla numeros" auto "fun numeros" auto "rockers numeros" minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 18px; }
+  .mando.estilo-real .mando-cuerpo { max-width: 860px; padding: 14px 24px 18px; border-radius: 44px; }
+  .mando .mando-pantalla { grid-area: pantalla; min-width: 0; } .mando .mando-fun { grid-area: fun; }
+  .mando .mando-rockers { grid-area: rockers; min-height: 0; align-items: stretch; }
+  .mando .mando-rocker { justify-content: space-between; min-height: 0; } .mando .mando-rocker button { flex: 1; height: auto; min-height: 0; }
+  .mando .mando-centro { justify-content: space-between; gap: 6px; min-height: 0; }
+  .mando .mando-mute { width: 52px; height: 52px; flex: none; } .mando .mando-chico { height: auto; flex: 1; min-height: 26px; max-height: 40px; }
+  .mando .mando-numeros { grid-area: numeros; min-height: 0; grid-auto-rows: minmax(0, 1fr); } .mando .mando-numeros button { height: auto; min-height: 0; font-size: 20px; } .mando .mando-numeros .mando-guia { font-size: 11px; }
+}
