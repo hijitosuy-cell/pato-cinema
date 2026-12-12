@@ -244,21 +244,46 @@ export function VtPlayer({ start, queue, onClose }) {
   );
 }
 
-// ver en este aparato la videoteca de la PC de casa (misma casa, sin subir nada a internet)
+// ver en este aparato la videoteca de la PC de casa (misma casa, sin subir nada a internet) y guardarla para cuando esté apagada
 function DeLaPC() {
   const [cod, setCod] = useState(() => familia()[0]?.id || '');
-  const [txt, setTxt] = useState(''); const [n, setN] = useState(null);
-  useEffect(() => { if (!cod) return; let v = true; setN(null); import('../lib/casa.js').then((m) => m.listaDeLaPC()).then((l) => v && setN(l.length)).catch(() => v && setN(-1)); return () => { v = false; }; }, [cod]);
-  const guardar = (e) => { e.preventDefault(); const c = txt.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 4) return; try { localStorage.setItem('patotv:casa', c); } catch {} setCod(c); setTxt(''); };
+  const [txt, setTxt] = useState(''); const [l, setL] = useState(undefined); const [prep, setPrep] = useState(null);
+  const [bajando, setBajando] = useState([]); const [aca, setAca] = useState(new Set());
+  const esPC = /^localhost$/.test(location.hostname); const sec = useRef();
+  useEffect(() => { if (sessionStorage.getItem('patotv:ir-pc')) { sessionStorage.removeItem('patotv:ir-pc'); setTimeout(() => sec.current?.scrollIntoView({ block: 'start' }), 500); } }, []);
+  useEffect(() => {
+    if (!cod || esPC) return; let v = true, t; setL(undefined);
+    const ver = () => import('../lib/casa.js').then(async (m) => { const x = await m.listaDeLaPC().catch(() => null); if (!v) return; setL(x); setPrep(m.copiasPC); if (x) import('../lib/guardar.js').then((g) => g.retomar(x)); if (!x || x.some((i) => i.prep)) t = setTimeout(ver, 15000); });
+    ver(); return () => { v = false; clearTimeout(t); };
+  }, [cod]);
+  useEffect(() => {
+    let v = true, a, b; const ver = () => listVideos().then((x) => v && setAca(new Set(x.map((i) => i.casa).filter(Boolean)))); ver(); a = onVideoteca(ver);
+    import('../lib/guardar.js').then((g) => { if (v) b = g.onGuardar(setBajando); }); return () => { v = false; a(); b?.(); };
+  }, []);
+  const guardar = (items) => import('../lib/guardar.js').then((g) => g.guardar(items)), cancelar = (id) => import('../lib/guardar.js').then((g) => g.cancelar(id));
+  const enviar = (e) => { e.preventDefault(); const c = txt.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 4) return; try { localStorage.setItem('patotv:casa', c); } catch {} setCod(c); setTxt(''); };
+  if (esPC) return null;
+  const base = (id) => id.split('~')[0], job = (i) => bajando.find((b) => b.id === 'c-' + base(i.id));
+  const libres = (l || []).filter((i) => !i.prep && !aca.has(base(i.id)) && (!job(i) || job(i).estado === 'error'));
   return (
-    <section className="vt-casa">
+    <section className="vt-casa" ref={sec}>
       <Ico name="Monitor" size={22} />
       <div>
         <b>La videoteca de la PC de casa</b>
-        {cod ? <small>{n == null ? 'Buscando la PC…' : n > 0 ? `Conectado: ${n} ${n === 1 ? 'video' : 'videos'} en el canal 10 de Pato TV` : n === 0 ? 'Conectado, pero la PC todavía no tiene videos' : 'La PC no contesta: dejá abierto Pato TV en la PC'}</small>
+        {cod ? <small>{l === undefined ? 'Buscando la PC…' : l === null ? 'La PC no contesta. Lo que guardaste en este aparato lo podés ver igual.' : !l.length ? 'Conectado, pero la PC todavía no tiene videos' : 'Se ven en el canal 10 de Pato TV. Guardalos acá para verlos también con la PC apagada.'}</small>
           : <small>En la PC abrí Pato TV y poné el canal 10: debajo de la tele está el código. Escribilo acá una sola vez y vas a ver sus videos en el canal 10.</small>}
       </div>
-      <form onSubmit={guardar}><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={cod ? cod.toUpperCase() : 'Código de la PC'} maxLength={8} autoCapitalize="none" spellCheck={false} /><button className="btn">{cod ? 'Cambiar' : 'Conectar'}</button></form>
+      {libres.length > 1 ? <button className="btn primary" onClick={() => guardar(libres)}><Ico name="HardDriveDownload" size={16} /> Guardar todo · {fmtSize(libres.reduce((a, i) => a + i.size, 0))}</button>
+        : !l?.length && <form onSubmit={enviar}><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={cod ? cod.toUpperCase() : 'Código de la PC'} maxLength={8} autoCapitalize="none" spellCheck={false} /><button className="btn">{cod ? 'Cambiar' : 'Conectar'}</button></form>}
+      {l?.length > 0 && <ul className="vt-pc">{l.map((i) => { const b = job(i), ya = aca.has(base(i.id)); return (
+        <li key={i.id}>
+          {i.img ? <img src={i.img} alt="" /> : <span className="vt-pc-i"><Ico name="Film" size={20} /></span>}
+          <span className="grow"><b>{i.series ? `${i.series} ${epLabel(i)}` : i.title}</b>
+            <small>{ya ? 'Guardada en este aparato' : i.prep ? (prep?.nombre === i.title ? `La PC la está preparando: ${Math.round(prep.p * 100)} %` : 'La PC todavía la tiene que preparar') : b ? (b.estado === 'error' ? b.err : b.estado === 'baja' ? `Guardando: ${Math.round(b.p * 100)} %. No cierres la app.` : 'En espera') : [fmtDur(i.dur), fmtSize(i.size)].filter(Boolean).join(' · ')}</small>
+            {b?.estado === 'baja' && <span className="vt-bar"><i style={{ width: `${b.p * 100}%` }} /></span>}</span>
+          {ya ? <Ico name="CheckCircle2" size={20} /> : i.prep ? null : b && b.estado !== 'error' ? <button className="btn icon sm" onClick={() => cancelar(b.id)} aria-label="Cancelar"><Ico name="X" size={16} /></button>
+            : <button className="btn icon sm" onClick={() => guardar([i])} aria-label={`Guardar ${i.title}`}><Ico name="Download" size={16} /></button>}
+        </li>); })}</ul>}
     </section>
   );
 }

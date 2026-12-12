@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { audio } from './audio.mjs';
+import { audio, copia } from './audio.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const port = +process.argv[2] || 4321;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -17,6 +17,7 @@ const servidor = http.createServer(async (req, res) => {
   }
   // Arreglar el sonido Dolby/DTS de los videos de la videoteca (solo desde esta PC)
   if (U.pathname === '/audio') return audio(req, res);
+  if (U.pathname === '/copia') return copia(req, res, U);
   // Subtítulos del Internet Archive (su servidor no permite leerlos desde el navegador)
   if (U.pathname === '/sub') {
     try {

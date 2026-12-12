@@ -11,6 +11,23 @@ http.Send
 If Err.Number = 0 Then If http.Status = 200 Then running = True
 On Error GoTo 0
 If Not fso.FileExists(dir & "\dist\index.html") Then sh.Run "cmd /c npm install && npm run build", 0, True
+' si quedo prendido el servidor de una version anterior, se cierra para abrir el nuevo
+If running Then
+  viejo = True
+  On Error Resume Next
+  http.Open "GET", "http://localhost:4321/audio", False
+  http.Send
+  If Err.Number = 0 Then If InStr(http.responseText, """copia""") > 0 Then viejo = False
+  Err.Clear
+  If viejo Then
+    For Each p In GetObject("winmgmts:\\.\root\cimv2").ExecQuery("SELECT * FROM Win32_Process WHERE Name='node.exe' AND CommandLine LIKE '%server.mjs 4321%'")
+      p.Terminate
+    Next
+    running = False
+    WScript.Sleep 700
+  End If
+  On Error GoTo 0
+End If
 If Not running Then
   sh.Run "cmd /c node scripts\server.mjs 4321", 0, False
   WScript.Sleep 1500

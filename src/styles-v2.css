@@ -2733,3 +2733,32 @@ body:has(.mando) .pa-fab, body:has(.mando) .pa-sheet { display: none !important;
 .fs-teclas small { font-size: 13px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fs-teclas > div:last-child { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 7px; } .fs-teclas > div:last-child button { border-radius: 13px; font-size: 21px; font-weight: 700; color: #fff; background: rgba(255,255,255,.14); } .fs-teclas > div:last-child button:active { background: rgba(255,255,255,.3); } .fs-teclas > div:last-child button.ir { color: #1a0f00; background: #ffc400; }
 .tel-h .fs-teclas { width: 340px; } .tel-h .fs-teclas > div:last-child button { font-size: 27px; } .tel-h .fs-teclas small { font-size: 16px; } .tel-h .fs-t-ch button { width: 50px; height: 50px; }
+/* videos de la PC para guardar en este aparato */
+.vt-casa > .btn.primary { flex: 0 1 auto; }
+.vt-pc { flex: 1 1 100%; list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px 14px; }
+.vt-pc li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border-radius: 14px; background: rgba(0,0,0,.22); }
+.vt-pc img, .vt-pc-i { flex: none; width: 46px; height: 64px; border-radius: 8px; object-fit: cover; display: grid; place-items: center; background: rgba(255,255,255,.08); }
+.vt-pc .grow { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.vt-pc b { font-size: 14.5px; line-height: 1.25; }
+.vt-pc small { font-variant-numeric: tabular-nums; }
+.vt-pc .btn.icon { width: 44px; height: 44px; flex: none; }
+.vt-pc .vt-bar i { display: block; }
+.ptv-guardar { align-self: flex-start; margin-top: 6px; }
+.vt-casa { scroll-margin-top: 16px; }
+/* canal de partidos en directo: lo que se juega ahora y lo que viene */
+.tv-agenda { position: absolute; inset: 0; z-index: 21; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: clamp(14px, 4cqw, 48px) clamp(16px, 5cqw, 64px); color: #fff; background: linear-gradient(160deg, #0c6b3a, #052a1b 75%); text-align: left; cursor: default; }
+.tv-agenda::-webkit-scrollbar { display: none; }
+.tv-agenda h3 { margin: 0 0 .5em; font-size: clamp(17px, 3.6cqw, 40px); line-height: 1.1; font-weight: 800; text-wrap: balance; }
+.tv-agenda h4 { margin: 1em 0 .4em; font-size: clamp(14px, 2.2cqw, 24px); font-weight: 800; color: #ffd24a; }
+.tv-agenda p { margin: 0; font-size: clamp(13px, 2cqw, 21px); line-height: 1.35; }
+.tv-agenda ul { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(8px, 1.2cqw, 14px); }
+.tv-agenda li button { display: flex; width: 100%; align-items: center; gap: clamp(10px, 2cqw, 22px); padding: 8px; border: 0; border-radius: 14px; background: rgba(0,0,0,.38); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tv-agenda li button:hover, .tv-agenda li button:focus-visible { background: rgba(0,0,0,.6); outline: 2px solid #ffc400; }
+.tv-agenda img { flex: none; width: clamp(96px, 22cqw, 240px); aspect-ratio: 16/9; object-fit: cover; border-radius: 9px; }
+.tv-agenda li span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tv-agenda li em { font-style: normal; font-weight: 800; font-size: clamp(12px, 1.6cqw, 17px); color: #ff9a9a; }
+.tv-agenda li b { font-size: clamp(13px, 2cqw, 22px); line-height: 1.25; font-weight: 700; }
+.tv-agenda li small { font-size: clamp(12px, 1.5cqw, 16px); color: rgba(255,255,255,.8); }
+.tv-agenda .prox li { display: grid; grid-template-columns: clamp(84px, 17cqw, 170px) 1fr; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.16); }
+.tv-agenda time { font-size: clamp(12.5px, 1.8cqw, 19px); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tv-agenda p.nota { margin: 0 0 .5em; font-size: clamp(12px, 1.5cqw, 16px); color: rgba(255,255,255,.8); }

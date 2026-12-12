@@ -31,5 +31,21 @@ for (const [k, f] of Object.entries(fuentes)) {
   const out = []; while (l.length && out.length < 60) { const u = out.slice(-2).map((v) => v[3]); const i = u.length === 2 && u[0] === u[1] ? l.slice(0, 12).findIndex((v) => v[3] !== u[0]) : 0; out.push(l.splice(Math.max(0, i), 1)[0]); }
   c[k] = out.map((v) => [v[0], v[1].slice(0, 110), Math.round(v[2] / 60000), v[3]]);
 }
-fs.writeFileSync(OUT, JSON.stringify({ t: ya, c }));
+// agenda: transmisiones deportivas que están en directo o programadas. [video, título, canal, minuto en que empieza]
+const { DEPORTES } = await import('../src/lib/deportes.js'); const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36', 'Accept-Language': 'es-ES,es;q=0.9' };
+const pag = async (u) => { await espera(900); const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }).catch(() => null); return r?.ok ? r.text() : ''; };
+const d = [];
+for (const [canal, dir, , , relato] of DEPORTES) {
+  const m = (await pag(`https://www.youtube.com/${dir}/streams`)).match(/var ytInitialData = (\{.*?\});<\/script>/s); if (!m) continue; const l = [];
+  JSON.stringify(JSON.parse(m[1]), (k, v) => {
+    if (k === 'lockupViewModel' && v?.contentId) { const x = JSON.stringify(v.metadata || ''), t = v.metadata?.lockupMetadataViewModel?.title?.content || ''; const insignia = JSON.stringify(v.contentImage || '');
+      if ((/Programado para|Scheduled for/i.test(x) || /BADGE_STYLE_LIVE/.test(insignia)) && !BAD.test(t) && !/ao vivo|sorteo|#shorts/i.test(t)) l.push([v.contentId, t]); }
+    return v; });
+  for (const [id, t] of l.filter((x) => !relato || /\bvs?\b|relat|fecha|final|\d\s*-\s*\d|en vivo/i.test(x[1])).slice(0, relato ? 7 : 12)) {
+    const h = await pag('https://www.youtube.com/watch?v=' + id); const ini = Date.parse((h.match(/"startTimestamp":"([^"]+)"/) || [])[1]);
+    if (ini && ini - ya < 3 * DIA && ya - ini < 12 * 36e5) d.push([id, t.slice(0, 110), canal, Math.round(ini / 60000)]);
+  }
+}
+d.sort((a, b) => a[3] - b[3]); console.log(`agenda deportiva: ${d.length}`); for (const e of d) console.log(`   ${new Date(e[3] * 60000).toISOString().slice(5, 16)} ${e[1]}`);
+fs.writeFileSync(OUT, JSON.stringify({ t: ya, c, d }));
 for (const [k, l] of Object.entries(c)) console.log(`${l.length >= 3 ? '✓' : '✗'} ${k}: ${l.length}${l[0] ? ` · lo último hace ${((ya - l[0][2] * 60000) / 36e5).toFixed(0)} h, lo más viejo ${((ya - Math.min(...l.map((v) => v[2])) * 60000) / DIA).toFixed(0)} días` : ''}`);

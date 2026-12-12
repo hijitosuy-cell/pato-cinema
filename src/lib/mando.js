@@ -42,13 +42,13 @@ async function compartirVideoteca(c, d) {
     const vt = await import('./videoteca.js');
     if (d.vt === 'lista') {
       const l = (await vt.listVideos()).filter((v) => isFinite(v.dur) && v.dur > 20)
-        .map((v) => ({ id: v.id, title: v.title, series: v.series || null, season: v.season ?? null, episode: v.episode ?? null, dur: Math.round(v.dur), year: v.year || null, img: v.poster || v.thumb || null, size: v.size, mime: v.mime }));
-      c.send({ rid: d.rid, l });
+        .map((v) => ({ id: v.copia?.file ? v.id + '~c' : v.id, falta: !v.copia, kind: v.kind, workId: v.workId || null, wdId: v.wdId || null, workTitle: v.workTitle || null, afiche: !!v.poster, title: v.title, series: v.series || null, season: v.season ?? null, episode: v.episode ?? null, dur: Math.round(v.dur), year: v.year || null, img: v.poster || v.thumb || null, size: v.copia?.size || v.size, mime: v.copia?.file ? 'video/mp4' : v.mime }));
+      const { copias } = await import('./sonido.js'); c.send({ rid: d.rid, l, copias });
     } else if (d.vt === 'trozo') {
-      const meta = await vt.getVideo(d.id); const blob = meta && await vt.videoBlob(meta);
+      const [vid, cop] = String(d.id).split('~'); const meta = await vt.getVideo(vid); const blob = meta && await (cop && meta.copia?.file ? vt.copiaBlob(meta) : vt.videoBlob(meta));
       if (!blob) return c.send({ rid: d.rid, error: 'no-esta' });
       const s = Math.max(0, Math.floor(+d.s) || 0), e = Math.min(blob.size - 1, d.e == null ? s + 2 ** 21 - 1 : d.e, s + 2 ** 22 - 1);
-      c.send({ rid: d.rid, total: blob.size, type: meta.mime || blob.type || 'video/mp4', buf: await blob.slice(s, e + 1).arrayBuffer() });
+      c.send({ rid: d.rid, total: blob.size, type: cop ? 'video/mp4' : meta.mime || blob.type || 'video/mp4', buf: await blob.slice(s, e + 1).arrayBuffer() });
     }
   } catch { try { c.send({ rid: d.rid, error: 'fallo' }); } catch {} }
 }

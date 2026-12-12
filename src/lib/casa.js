@@ -31,6 +31,11 @@ async function pedir(msg, ms = 20000, id = codigoCasa()) {
   const c = await conectar(id);
   return new Promise((ok) => { const r = ++rid; const t = setTimeout(() => { pendientes.delete(r); if (con === c) { con = null; c.close(); } ok({ error: 'tarde' }); }, ms); pendientes.set(r, (d) => { clearTimeout(t); ok(d); }); c.send({ ...msg, rid: r }); });
 }
+// «~c» es la copia liviana que preparó la PC: un MP4 que abre cualquier celular. Los MKV o con Dolby todavía sin copia no se pueden ver acá.
+export const idBase = (id) => String(id).split('~')[0];
+const listo = (v) => /~c$/.test(v.id) || (v.falta !== true && /mp4|quicktime/.test(v.mime || ''));
+/** Cómo va la PC preparando las copias ({ hechas, total, nombre, p }) según la última lista */
+export let copiasPC = null;
 export const hayCasa = () => familia().length > 0;
 // se prueba primero la última que contestó y después los demás aparatos enlazados, hasta dar con el que tiene los videos
 export async function listaDeLaPC() {
@@ -38,7 +43,7 @@ export async function listaDeLaPC() {
   const ids = [...new Set([ult, ...familia().sort((a, b) => (b.n === 'PC') - (a.n === 'PC')).map((x) => x.id)].filter(Boolean))];
   for (const id of ids) {
     const d = await pedir({ vt: 'lista' }, 10000, id).catch((e) => ({ error: e.message }));
-    if (d.l?.length) { try { localStorage.setItem('patotv:casa', id); } catch {} return d.l; }
+    if (d.l?.length) { try { localStorage.setItem('patotv:casa', id); } catch {} copiasPC = d.copias || null; return d.l.map((v) => ({ ...v, prep: !listo(v) })); }
     if (d.l) alguno = true; else error = d.error;
   }
   if (!alguno && ids.length) throw new Error(error); return [];

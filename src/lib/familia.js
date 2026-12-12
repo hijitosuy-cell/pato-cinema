@@ -2,7 +2,7 @@
 // los aparatos se cuentan entre ellos los códigos que conocen, así que con enlazar uno aparecen todos.
 import { ES_TV } from './tvcanales.js';
 const CLAVE = 'patotv:familia';
-const bien = (x) => x && /^[a-z0-9]{4,8}$/.test(x.id) && typeof x.n === 'string';
+const bien = (x) => x && typeof x.id === 'string' && x.id !== 'null' && /^[a-z0-9]{4,8}$/.test(x.id) && typeof x.n === 'string';
 const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const guardados = () => { try { return JSON.parse(leer(CLAVE) || '[]').filter(bien); } catch { return []; } };
 export function familia() {

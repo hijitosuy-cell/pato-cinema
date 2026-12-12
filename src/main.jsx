@@ -42,5 +42,6 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 if (ES_TV || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) setTimeout(async () => {
   const [m, v] = await Promise.all([import('./lib/mando.js'), import('./lib/videoteca.js').then((x) => x.listVideos())]);
   if (v.length || m.codigoGuardado()) m.abrirTele().catch(() => {});
+  if (v.length && !ES_TV) import('./lib/sonido.js').then((x) => x.revisarSonido());
 }, 4000);
 if (import.meta.env.PROD) import('./lib/version.js').then((m) => m.vigilarVersion()).catch(() => {});

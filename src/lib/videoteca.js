@@ -33,13 +33,12 @@ async function opfsDir() { const root = await navigator.storage.getDirectory(); 
 /** El archivo guardado de un vídeo (para pasarlo por partes a otro aparato de casa) */
 export async function videoBlob(v) {
   if (v.store === 'opfs') { const dir = await opfsDir(); return (await dir.getFileHandle(v.file || v.id)).getFile(); }
+  if (v.store === 'partes') return (await import('./guardar.js')).armar(v);
   return tx(BLOBS, 'readonly', (s) => s.get(v.id));
 }
 /** Dirección para reproducir el vídeo guardado (hay que liberarla con URL.revokeObjectURL al terminar) */
 export async function videoUrl(v) {
-  let blob = null;
-  if (v.store === 'opfs') { const dir = await opfsDir(); blob = await (await dir.getFileHandle(v.file || v.id)).getFile(); }
-  else blob = await tx(BLOBS, 'readonly', (s) => s.get(v.id));
+  const blob = await videoBlob(v);
   if (!blob) throw new Error('No encuentro el archivo de este vídeo en el dispositivo');
   return URL.createObjectURL(blob);
 }
@@ -58,9 +57,26 @@ export async function cambiarArchivo(id, resp) {
     await tx(BLOBS, 'readwrite', (s) => s.put(f, id)); await updateVideo(id, { size: f.size, mime: 'video/mp4', sonido: 'ok' });
   }
 }
+/** La copia liviana de un vídeo (MP4 720p que reproduce cualquier celular): la hace la PC y la reciben los otros aparatos de casa */
+export async function guardarCopia(id, resp) {
+  const v = await getVideo(id); if (!v || v.store !== 'opfs') return; const total = +resp.headers.get('content-length') || 0;
+  const dir = await opfsDir(); const file = `${id}-copia-${Date.now().toString(36)}`;
+  try {
+    await resp.body.pipeTo(await (await dir.getFileHandle(file, { create: true })).createWritable());
+    const f = await (await dir.getFileHandle(file)).getFile(); if (!f.size || (total && f.size !== total)) throw new Error('Llegó incompleta');
+    const p = await probe(f); if (!p.playable || Math.abs((p.dur || 0) - v.dur) > Math.max(5, v.dur * 0.02)) throw new Error('No quedó bien');
+    if (!(await getVideo(id))) throw new Error('El video ya no está');
+    await updateVideo(id, { copia: { file, size: f.size } });
+  } catch (e) { await dir.removeEntry(file).catch(() => {}); throw e; }
+}
+export async function copiaBlob(v) { return (await (await opfsDir()).getFileHandle(v.copia.file)).getFile(); }
+/** Suma a esta videoteca un video que ya quedó guardado por partes (ver guardar.js) */
+export async function agregarGuardado(meta) { await tx(META, 'readwrite', (s) => s.put(meta)); emit(); }
 export async function removeVideo(id) {
   const v = await getVideo(id);
   if (v?.store === 'opfs') { try { (await opfsDir()).removeEntry(v.file || id); } catch {} }
+  if (v?.copia?.file) opfsDir().then((d) => d.removeEntry(v.copia.file)).catch(() => {});
+  if (v?.store === 'partes') await (await import('./guardar.js')).borrarPartes(id).catch(() => {});
   await tx(BLOBS, 'readwrite', (s) => s.delete(id)).catch(() => {});
   await tx(META, 'readwrite', (s) => s.delete(id)); emit();
 }

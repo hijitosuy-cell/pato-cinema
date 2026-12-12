@@ -5,16 +5,17 @@ function preguntar(canal, arrancar, ms) {
     const f = document.createElement('iframe'); f.allow = 'autoplay'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'position:fixed;left:0;bottom:0;width:200px;height:120px;border:0;opacity:.01;pointer-events:none;z-index:-1';
     f.src = `https://www.youtube-nocookie.com/embed/live_stream?channel=${canal}&mute=1&playsinline=1&enablejsapi=1&autoplay=${arrancar ? 1 : 0}&origin=${encodeURIComponent(location.origin)}`;
-    let fin = false, t;
+    let fin = false, t, espera = false; // espera: hay un directo programado que todavía no empezó
     const chau = (r) => { if (fin) return; fin = true; clearTimeout(t); removeEventListener('message', oir); f.remove(); ok(r); };
     const oir = (e) => {
       if (e.source !== f.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; }
       if (d.event === 'onError') return chau(null);
       const v = d.info?.videoData; if (!v?.video_id) return;
       if (v.errorCode) return chau(null);
+      if (arrancar && v.isLive && !v.isManifestless && !(d.info.currentTime > 0)) { espera = true; return; }
       if (v.video_id !== 'live_stream' && (arrancar ? v.isLive : v.title)) chau({ id: v.video_id, title: v.title });
     };
-    addEventListener('message', oir); t = setTimeout(() => chau(undefined), ms);
+    addEventListener('message', oir); t = setTimeout(() => chau(espera ? null : undefined), ms);
     f.onload = () => [0, 500, 1200, 2500].forEach((x) => setTimeout(() => f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'v', channel: 'widget' }), '*'), x));
     document.body.append(f);
   });
