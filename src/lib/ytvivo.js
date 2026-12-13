@@ -12,7 +12,7 @@ function preguntar(canal, arrancar, ms) {
       if (d.event === 'onError') return chau(null);
       const v = d.info?.videoData; if (!v?.video_id) return;
       if (v.errorCode) return chau(null);
-      if (arrancar && v.isLive === false && d.info.currentTime > 0) return chau(null); // es la grabación de un directo que ya terminó
+      if (arrancar && v.isLive === false && d.info.currentTime > 0) { if (v.video_id.length === 11) termino(v.video_id); return chau(null); } // es la grabación de un directo que ya terminó
       if (arrancar && v.isLive && !v.isManifestless && !(d.info.currentTime > 0)) { espera = true; return; }
       if (v.video_id !== 'live_stream' && (arrancar ? v.isLive : v.title)) chau({ id: v.video_id, title: v.title });
     };
@@ -21,10 +21,31 @@ function preguntar(canal, arrancar, ms) {
     document.body.append(f);
   });
 }
-// primero sin reproducir (liviano); si hay algo, se confirma que ya empezó y no es un directo programado
+// Los directos de una cuenta, del más nuevo al más viejo (arriba pueden estar los programados). Preguntar por la cuenta sola no alcanza:
+// cuando tiene dos transmisiones cargadas YouTube contesta que no hay nada
+function listaDeVivos(canal, ms = 8000) {
+  return new Promise((ok) => {
+    const f = document.createElement('iframe'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;left:0;bottom:0;width:200px;height:120px;border:0;opacity:.01;pointer-events:none;z-index:-1';
+    f.src = `https://www.youtube-nocookie.com/embed/videoseries?list=UULV${canal.slice(2)}&mute=1&playsinline=1&enablejsapi=1&autoplay=0&origin=${encodeURIComponent(location.origin)}`;
+    let fin = false, t; const chau = (r) => { if (fin) return; fin = true; clearTimeout(t); removeEventListener('message', oir); f.remove(); ok(r); };
+    const oir = (e) => { if (e.source !== f.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; } if (d.event === 'onError') return chau(null); if (d.info?.playlist?.length) chau(d.info.playlist); };
+    addEventListener('message', oir); t = setTimeout(() => chau(undefined), ms);
+    f.onload = () => [0, 500, 1200, 2500].forEach((x) => setTimeout(() => f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'v', channel: 'widget' }), '*'), x));
+    document.body.append(f);
+  });
+}
+// los directos que ya terminaron no se vuelven a preguntar nunca más en este aparato
+const FIN = 'patotv:terminados'; const terminados = new Set((() => { try { return JSON.parse(localStorage.getItem(FIN) || '[]'); } catch { return []; } })());
+const termino = (id) => { terminados.add(id); try { localStorage.setItem(FIN, JSON.stringify([...terminados].slice(-900))); } catch {} };
 // «canal» puede ser también un video puntual: dice si ESE directo está pasando ahora
 export async function probarVivo(canal) {
-  if (!/^UC[\w-]{22}$/.test(canal)) return preguntar(canal, true, 10000);
-  const r = await preguntar(canal, false, 7000); if (!r) return r;
-  return (await preguntar(canal, true, 9000)) || null;
+  if (!/^UC[\w-]{22}$/.test(canal)) return terminados.has(canal) ? null : preguntar(canal, true, 10000);
+  const l = await listaDeVivos(canal); if (!l) return l === null ? null : undefined;
+  let sin = false, viejos = 0;
+  for (const id of l.slice(0, 6)) {
+    if (viejos > 1) break; if (terminados.has(id)) { viejos++; continue; }
+    const r = await preguntar(id, true, 9000); if (r) return r; if (r === undefined) sin = true; if (terminados.has(id)) viejos++;
+  }
+  return sin ? undefined : null;
 }

@@ -7,11 +7,14 @@ const fuentes = JSON.parse(fs.readFileSync('scripts/tv-actual-fuentes.json', 'ut
 const BAD = /#shorts?\b|sorteo|giveaway|onlyfans|\+18|sexy|\bsexo\b|sexual|porn|er[oó]tic|casino|desnud|hot tub|prostit|exclusivo (para )?miembros|solo (para )?miembros/i;
 const ent = (s) => s.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const DIA = 864e5, espera = (n) => new Promise((r) => setTimeout(r, n));
+// hay cuentas que hacen todo en directo: de esas se leen también las grabaciones de los directos (los programados, sin vistas, no)
+const { PROGRAMAS: PRG } = await import('../src/lib/programas.js'); const CON_VIVOS = new Set([...PRG.map((p) => p[0]), 'UCWC7WU0c4fFKqOEMLCnYaKA', 'UCSlUxzqTuLnnvhicqMurTdg', 'UCA4VRT895OOPPHq-pc2V2CQ']);
+for (const f of Object.values(fuentes)) f.de = f.de.flatMap((d) => (CON_VIVOS.has(d[0]) ? [d, ['LV' + d[0].slice(2), ...d.slice(1)]] : [d]));
 const ids = [...new Set(Object.values(fuentes).flatMap((f) => f.de.map((d) => d[0])))]; const rss = new Map(); let mal = 0;
 async function leer(id) {
-  for (let i = 0; i < 3; i++) {
-    const r = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=UULF${id.slice(2)}`, { signal: AbortSignal.timeout(15000) }).catch(() => null);
-    if (r?.ok) { const x = await r.text(); rss.set(id, x.split('<entry>').slice(1).map((e) => [(e.match(/<yt:videoId>([^<]+)/) || [])[1], ent((e.match(/<title>([^<]*)/) || [])[1] || ''), Date.parse((e.match(/<published>([^<]+)/) || [])[1])]).filter((v) => v[0] && v[2])); return; }
+  const vivo = id.startsWith('LV');   for (let i = 0; i < 3; i++) {
+    const r = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=UU${vivo ? 'LV' : 'LF'}${id.slice(2)}`, { signal: AbortSignal.timeout(15000) }).catch(() => null);
+    if (r?.ok) { const x = await r.text(); rss.set(id, x.split('<entry>').slice(1).map((e) => [(e.match(/<yt:videoId>([^<]+)/) || [])[1], ent((e.match(/<title>([^<]*)/) || [])[1] || ''), Date.parse((e.match(/<published>([^<]+)/) || [])[1]), +(e.match(/views="(\d+)/) || [])[1] || 0]).filter((v) => v[0] && v[2] && (!vivo || v[3] > 30)).map((v) => v.slice(0, 3))); return; }
     await espera(800 * (i + 1));
   }
   mal++;
@@ -52,5 +55,13 @@ for (const [canal, dir, , , relato] of DEPORTES) {
 // lo que ya se sabía y todavía no pasó no se pierde si algún canal no contestó
 for (const e of previas.flatMap((x) => x.d || [])) if (e[3] * 60000 > ya - 4 * 36e5 && !leidos.has(e[2]) && !d.some((x) => x[0] === e[0])) d.push(e);
 d.sort((a, b) => a[3] - b[3]); console.log(`agenda deportiva: ${d.length}`); for (const e of d) console.log(`   ${new Date(e[3] * 60000).toISOString().slice(5, 16)} ${e[1]}`);
-fs.writeFileSync(OUT, JSON.stringify({ t: antes ? antes.t : ya, c, d }));
+// programas y señales que están en directo ahora: [cuenta, video, título]. Solo los que se dejan ver dentro de otras páginas
+const { PROGRAMAS, SENALES } = await import('../src/lib/programas.js'); let p = [], sinResp = 0;
+for (const [id, dir, nombre] of [...PROGRAMAS, ...SENALES]) {
+  const h = await pag(`https://www.youtube.com/${encodeURIComponent(dir)}/streams`), m = h.match(/var ytInitialData = (\{.*?\});<\/script>/s); if (!m) { sinResp++; continue; } const l = [];
+  JSON.stringify(JSON.parse(m[1]), (k, v) => { if (k === 'lockupViewModel' && v?.contentId && /BADGE_STYLE_LIVE/.test(JSON.stringify(v.contentImage || ''))) l.push([v.contentId, v.metadata?.lockupMetadataViewModel?.title?.content || nombre]); return v; });
+  for (const [v, t] of l.filter((x) => !BAD.test(x[1])).slice(0, 3)) { await espera(300); const o = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + v)}`, { signal: AbortSignal.timeout(10000) }).catch(() => null); if (o?.ok) { p.push([id, v, t.slice(0, 110)]); break; } }
+}
+if (sinResp > 40) p = previas[0]?.p || []; console.log(`en directo ahora: ${p.length} (${sinResp} sin respuesta)`); for (const x of p) console.log(`   ${[...PROGRAMAS, ...SENALES].find((y) => y[0] === x[0])[2]}: ${x[2]}`);
+fs.writeFileSync(OUT, JSON.stringify({ t: antes ? antes.t : ya, t2: ya, c, d, p }));
 for (const [k, l] of Object.entries(c)) console.log(`${l.length >= 3 ? '✓' : '✗'} ${k}: ${l.length}${l[0] ? ` · lo último hace ${((ya - l[0][2] * 60000) / 36e5).toFixed(0)} h, lo más viejo ${((ya - Math.min(...l.map((v) => v[2])) * 60000) / DIA).toFixed(0)} días` : ''}`);

@@ -64,6 +64,11 @@ export default function Mando({ id: id0, local, app }) {
   );
   const estadoTxt = { conectando: 'Conectando con la tele…', listo: null, perdido: 'Se cortó: reconectando…', 'no-esta': 'La tele no aparece: ¿está abierto Pato TV?', 'sin-red': 'Sin conexión a internet' }[st];
   const zf = tele.soloFav && (tele.favs || []).length > 1; // zapping solo entre favoritos
+  // canales con opciones (partidos, programas en vivo, la PC de casa): se elige desde acá
+  const [opc, setOpc] = useState(false); const [cpc, setCpc] = useState('');
+  const queElegir = num || tele.apagada ? null : tele.pideCod ? 'Escribir el código de la PC' : tele.enLista ? 'Volver a la lista' : tele.elegir?.length ? `Elegir qué ver · ${tele.elegir.length}` : null;
+  const abrirOpc = () => { if (tele.enLista && !tele.elegir?.length) m({ c: 'lista' }); else vibrar(); setOpc(true); };
+  useEffect(() => setOpc(false), [tele.key]);
   const cambiarEstilo = () => { const e = estilo === 'real' ? 'digital' : 'real'; setEstilo(e); try { localStorage.setItem(ESTILO, e); } catch {} };
   return (
     <div className={'mando estilo-' + estilo + (local ? ' embebido' + (local.lado ? ' lado' : '') : '')}>
@@ -80,6 +85,7 @@ export default function Mando({ id: id0, local, app }) {
             <b>{num ? num.padEnd(3, '-') : tele.n ? `CH ${pad(tele.n)}` : 'CH --'}{zf && !num && <i className="sf"><Ico name="Heart" size={12} /> Favoritos</i>}</b>
             <span><strong>{num ? destino || 'Seguí marcando…' : tele.apagada ? 'La tele está apagada' : tele.name || ''}</strong><small>{num ? '' : tele.apagada ? 'Tocá cualquier botón para prenderla' : tele.title || ''}</small></span>
           </>}
+          {!estadoTxt && queElegir && <button className="mando-elegir" onClick={abrirOpc}><Ico name="ListChecks" size={17} /> {queElegir}</button>}
           {local && <button className="mando-cerrar" onClick={local.cerrar} aria-label="Cerrar el control"><Ico name="X" size={18} /></button>}
         </div>
         <div className="mando-fun">
@@ -109,6 +115,12 @@ export default function Mando({ id: id0, local, app }) {
           <header><b>Estilo de la tele y la sala</b><button className="fun-x" onClick={() => setSala(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
           <section><div className="mando-looks">{STYLES.map(([k, n]) => <button key={k} className={tele.look === k ? 'on' : ''} aria-pressed={tele.look === k} onClick={() => { m({ c: 'look', k }); setTele((t) => ({ ...t, look: k })); }}>{n}</button>)}</div></section>
         </div>
+      </div>}
+      {opc && (tele.pideCod || !tele.enLista || tele.elegir) && <div className="mando-lista mando-opc">
+        <header><b>{tele.pideCod ? 'Código de la PC' : 'Elegí qué ver en la tele'}</b><button onClick={() => setOpc(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
+        {tele.pideCod ? <form onSubmit={(e) => { e.preventDefault(); const c = cpc.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 4) return; m({ c: 'codigopc', v: c }); setCpc(''); setOpc(false); }}><input value={cpc} onChange={(e) => setCpc(e.target.value)} placeholder="CÓDIGO" maxLength={8} autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} aria-label="Código de la PC" /><button>Conectar</button></form>
+          : tele.elegir?.length ? <ul>{tele.elegir.map(([v, t, c]) => <li key={v}><button onClick={() => { m({ c: 'ver', id: v }); setOpc(false); }}><img src={`https://i.ytimg.com/vi/${v}/mqdefault.jpg`} alt="" /><span><b>{t}</b><small>{c}</small></span></button></li>)}</ul>
+            : <p>Buscando qué está en vivo…</p>}
       </div>}
       {lista && <Lista tele={tele} onPick={(k) => { m({ c: 'pick', key: k }); setLista(false); }} onClose={() => setLista(false)} />}
     </div>

@@ -31,12 +31,15 @@ const MALOS = 'patotv:malos';
 // Programación del día: los videos de estos días de cada canal de actualidad (la rehace GitHub cada dos horas, ver scripts/tv-actual.mjs)
 const WEB = 'https://hijitosuy-cell.github.io/pato-cinema/seed/tv/actual.json';
 let agenda = [], agendaT = 0;
+/** Directos que encontró GitHub en su última pasada: [cuenta, video, título] */
+export let delServidor = null;
 /** Transmisiones deportivas en directo o por venir: [video, título, canal, minuto en que empieza] */
 export async function agendaDeportes() { if (Date.now() - agendaT > 600000) await programacionDelDia(); return agenda; }
 export async function programacionDelDia() {
   const bajar = async (u) => { const r = await fetch(u, { cache: 'no-cache', signal: AbortSignal.timeout(6000) }); if (!r.ok) throw 0; const d = await r.json(); if (!d?.c || !d.t) throw 0; return d; };
   // la copia de la PC no se actualiza sola: ahí se usa la de la web, y si no hay internet, la que tenga
   const l = (await Promise.all([bajar('seed/tv/actual.json').catch(() => null), /github\.io$/.test(location.hostname) ? null : bajar(WEB).catch(() => null)])).filter(Boolean).sort((a, b) => b.t - a.t);
+  const s = l.find((x) => x.p); if (s) delServidor = { p: s.p, t: s.t2 || s.t };
   const a = l.find((x) => x.d); if (a) { agenda = a.d; agendaT = Date.now(); }
   return l[0] && Date.now() - l[0].t < 4 * DAY ? l[0].c : null;
 }
