@@ -1,6 +1,7 @@
 // Canales por tema armados desde las listas de scripts/canales/cat: ídolos del fútbol, clubes, viajes, exploración y Navidad.
 // Los usa scripts/tv-unir.mjs. [clave, nombre, categoría, descripción, cuentas, { re, no, min (minutos), tope, todo }]
 import { TEMAS2 } from './tv-temas.mjs';
+import { TEMAS3, NAVIDAD2 } from './tv-temas2.mjs';
 import { CAMARAS } from './tv-camaras.mjs';
 import fs from 'node:fs';
 const D = 'scripts/canales/cat/', nrm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -112,7 +113,8 @@ const TCO = [ // del más específico al más general: cada video va a uno solo
 const FIN = /año nuevo|nochevieja|fin de año|reyes magos/i;
 
 const NOT = /#shorts?\b|\bonlyfans\b|\bsexual|\bsexo\b|porn|desnud|prostitu|\+18|casino|apuesta|miembros/i;
-export const PROPIOS = new Set([...CUENTAS.map((c) => c[0]), ...TCO.map((c) => 'tv-con-' + c[0]), 'tv-videomatch', 'tv-todox2', ...REGIONES.map((c) => 'tv-reg-' + c[0]), ...TEMAS2.map((t) => t[0])]);
+export const PROPIOS = new Set([...CUENTAS.map((c) => c[0]), ...TCO.map((c) => 'tv-con-' + c[0]), 'tv-videomatch', 'tv-todox2', ...REGIONES.map((c) => 'tv-reg-' + c[0]), ...TEMAS2.map((t) => t[0]), 'tv-escohotado', 'tv-gustavobueno']);
+const NUEVAS = new Set([...TEMAS3, ...NAVIDAD2].map((t) => t[0]));
 export function nuevos(lista, rep = []) {
   const out = [], add = (key, name, cat, desc, items, mas = {}, min = 20) => { const h = items.reduce((a, v) => a + v[2], 0) / 3600; rep.push(`${items.length >= min ? '✓' : '✗'} ${name}: ${items.length} v, ${h.toFixed(0)} h`); if (items.length >= min) out.push({ key, name, es: 'audio', kids: false, ads: true, cat, desc, items: items.map(([yt, title, dur]) => ({ yt, title, dur })), ...mas }); };
   for (const [k, n, re, d] of IDOLOS) add('tv-id-' + k, n, 'Ídolos del fútbol', d, turnos(fut(re), 360));
@@ -133,10 +135,12 @@ export function nuevos(lista, rep = []) {
     add('tv-todox2', 'Todo x 2 Pesos: los programas completos', 'Humor', 'Capusotto y Alberti, capítulo por capítulo', turnos(['@CanalSieteOk', '@ArchivoPrismaRTA'].map((h) => cat(h).filter((v) => /todo (x|por) (2|dos) pesos/i.test(v[1]) && v[2] >= 1200)), 200)); }
   const yaC = new Set(); for (const [k, n, d, re, hs = CONSP] of TCO) { const its = turnos(hs.map((h) => cat(h).filter((v) => v[2] >= 300 && v[2] <= 4 * 3600 && re.test(v[1]) && !NOCO.test(v[1]) && !yaC.has(v[0]) && !(INGL.test(v[1]) && !ESP.test(v[1])))), 360); its.forEach((v) => yaC.add(v[0])); add('tv-con-' + k, n, CO, d, its); }
   // ciudades, oficios, tribus, épocas, animales, máquinas…: cada video, a un solo canal
-  const yaT = new Set(out.flatMap((c) => c.items.map((i) => i.yt))); for (const [k, n, c, d, hs, o = {}] of TEMAS2) { const its = turnos([...new Set(hs)].map((h) => (h[0] === '=' ? (lista.find((c) => c.key === h.slice(1))?.items || []).map((i) => [i.yt, i.title, i.dur]) : cat(h)).filter((v) => o.ids ? o.ids.has(v[0]) && !yaT.has(v[0]) : v[2] >= (o.min || 6) * 60 && v[2] <= 4 * 3600 && ((o.de?.[h] || o.re)?.test(v[1]) ?? true) && !o.no?.test(v[1]) && !NOT.test(v[1]) && !yaT.has(v[0]) && !(INGL.test(v[1]) && !ESP.test(v[1])))), o.max || 360); if (its.length >= (o.suelto ? 12 : 20)) its.forEach((v) => yaT.add(v[0])); add(k, n, c, d, its, {}, o.suelto ? 12 : 20); }
+  const yaT = new Set(out.flatMap((c) => c.items.map((i) => i.yt))); const usados = new Set(lista.filter((c) => !NUEVAS.has(c.key) && !c.months).flatMap((c) => (c.items || []).map((i) => i.yt || i[0]))); for (const [k, n, c, d, hs, o = {}] of [...TEMAS2, ...TEMAS3]) { const its = turnos([...new Set(hs)].map((h) => (h[0] === '=' ? (lista.find((c) => c.key === h.slice(1))?.items || []).map((i) => [i.yt, i.title, i.dur]) : cat(h)).filter((v) => (!o.libre || !usados.has(v[0])) && (o.ids ? o.ids.has(v[0]) && !yaT.has(v[0]) : v[2] >= (o.min || 6) * 60 && v[2] <= 4 * 3600 && ((o.de?.[h] || o.re)?.test(v[1]) ?? true) && !o.no?.test(v[1]) && !NOT.test(v[1]) && !yaT.has(v[0]) && !(INGL.test(v[1]) && !ESP.test(v[1]))))), o.max || 360); if (its.length >= (o.suelto ? 12 : 20)) its.forEach((v) => yaT.add(v[0])); add(k, n, c, d, its, {}, o.suelto ? 12 : 20); }
   for (const [k, [n, d]] of Object.entries(CAMARAS)) { const l = (lee('scripts/canales/camaras.json') || {})[k] || []; if (l.length > 2) out.push({ key: k, name: n, es: 'audio', kids: false, ads: true, cat: 'Cámaras en vivo', desc: d, items: l.map(([yt, title]) => ({ yt, title, dur: 1200, cam: true })) }); rep.push(`${l.length > 2 ? '✓' : '✗'} ${n}: ${l.length} cámaras`); }
   // Navidad
   const FI = { months: [11, 12, 1], cat: undefined, desc: 'Especial de temporada' }, tt = TOON.map(toon), de = (v) => v[2] >= 40 * 60 || /especial de navidad|pel[ií]cula/i.test(v[1]) && v[2] >= 20 * 60;
+  const pelNav = new Set((lista.find((c) => c.key === 'fiesta-navidad')?.items || []).map((i) => i.yt || i[0]));
+  for (const [k, n, hs, o] of NAVIDAD2) { const its = turnos(hs.map((h) => cat(h).filter((v) => v[2] >= o.min * 60 && v[2] <= 4 * 3600 && o.re.test(v[1]) && !o.no?.test(v[1]) && !NOT.test(v[1]) && !pelNav.has(v[0]) && !(INGL.test(v[1]) && !ESP.test(v[1])))), 300); add(k, n, undefined, '', its, { ...FI, kids: !!o.kids }, 10); }
   add('fiesta-navidad-yt', 'Navidad de dibujos: los episodios', undefined, '', turnos(tt.map((l) => l.filter((v) => !de(v))), 300), { ...FI, kids: true });
   add('fiesta-navidad-animada', 'Navidad animada: películas y especiales largos', undefined, '', turnos(tt.map((l) => l.filter(de)), 300), { ...FI, kids: true }, 12);
   const por = new Map(lista.map((c) => [c.key, c])), it = (k) => (por.get(k)?.items || []).map((i) => (Array.isArray(i) ? i : [i.yt, i.title, i.dur])).filter((v) => v[0] && !no[v[0]]), dib = new Set(tt.flat().map((v) => v[0])); const dueño = new Map(); for (const f of fs.readdirSync(D)) { if (!/^[a-z0-9]+\.json$/.test(f)) continue; const c = lee(D + f); for (const v of [...(c?.items || []), ...Object.values(c?.q || {}).flat()]) if (v?.[0]) dueño.set(v[0], c.h); }

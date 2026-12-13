@@ -6,22 +6,35 @@ const nuevo = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) =>
 let peer = null, abriendo = null, alRecibir = null, estado = null; const conns = new Set();
 export const codigoGuardado = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
 
+// el código de este aparato: se arma una sola vez y se muestra enseguida, sin esperar al servidor
+let sinGuardar = null;
+export const miCodigo = () => { const g = codigoGuardado() || sinGuardar; if (g) return g; sinGuardar = nuevo(); try { localStorage.setItem(CLAVE, sinGuardar); } catch {} return sinGuardar; };
+// cómo está la conexión: 'conectando' | 'listo' | 'ocupado' (otra ventana tiene este código) | 'sin-red'
+let como = 'conectando'; const oyentes = new Set(); const pone = (x) => { if (x !== como) { como = x; oyentes.forEach((f) => f(x)); } };
+export const oirMando = (f) => { oyentes.add(f); f(como); return () => oyentes.delete(f); };
+// si hay dos ventanas de Pato Cinema, el código lo atiende la última que se usó
+let cedido = false, otraVez = null, reloj = null, aviso = null; try { aviso = new BroadcastChannel('patotv-mando'); } catch {}
+const pedirTurno = () => { cedido = false; aviso?.postMessage('mio'); };
+
 // la tele: queda esperando celulares (mismo código siempre, así el celular se reconecta solo)
 export function abrirTele(onCmd) {
-  if (onCmd) alRecibir = onCmd; if (peer && !peer.destroyed) return abriendo;
+  if (onCmd) alRecibir = onCmd; if (abriendo) return abriendo;
   return (abriendo = import('peerjs').then(({ Peer }) => new Promise((ok, mal) => {
-    const guardado = codigoGuardado(); let id = guardado || nuevo(), intentos = 0;
+    let intentos = 0; const id = miCodigo();
+    const luego = (ms) => { clearTimeout(reloj); reloj = setTimeout(arrancar, ms); };
     const arrancar = () => {
-      peer = new Peer(PRE + id, { debug: 0 });
-      peer.on('open', () => { try { localStorage.setItem(CLAVE, id); navigator.storage?.persist?.().catch(() => {}); } catch {} ok(id); });
+      clearTimeout(reloj); if (cedido) return; try { peer?.destroy(); } catch {}
+      const yo = peer = new Peer(PRE + id, { debug: 0 });
+      peer.on('open', () => { if (yo !== peer) return; intentos = 0; pone('listo'); navigator.storage?.persist?.().catch(() => {}); ok(id); });
       // si el código todavía figura ocupado (la página se recargó hace un instante) se reintenta el MISMO código:
-      // así el celular que ya lo tiene guardado se vuelve a conectar solo. Solo un código nuevo se cambia si está tomado.
+      // así el celular que ya lo tiene guardado se vuelve a conectar solo
       peer.on('error', (e) => {
-        if (e.type === 'unavailable-id') { peer.destroy(); intentos++; if (!guardado && intentos > 2) id = nuevo(); setTimeout(arrancar, Math.min(8000, 1500 * intentos)); }
-        else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') { if (!peer.open) { peer.destroy(); setTimeout(arrancar, 5000); } }
-        else if (!peer.open) mal(e);
+        if (yo !== peer || cedido) return;
+        if (e.type === 'unavailable-id') { yo.destroy(); intentos++; if (intentos > 3) pone('ocupado'); luego(Math.min(8000, 1500 * intentos)); }
+        else if (/^(network|server-error|socket-error|socket-closed)$/.test(e.type)) { if (!yo.open) { yo.destroy(); pone('sin-red'); luego(5000); } }
+        else if (!yo.open && e.type === 'browser-incompatible') { abriendo = null; mal(e); }
       });
-      peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000); });
+      peer.on('disconnected', () => { if (yo !== peer || yo.destroyed || cedido) return; pone('conectando'); setTimeout(() => { if (yo === peer && !yo.destroyed && yo.disconnected && !cedido) yo.reconnect(); }, 2000); });
       peer.on('connection', (c) => {
         const casa = c.metadata?.casa; // un aparato de casa que viene a ver la videoteca (no es un control)
         c.on('open', () => { c.send(presentarse(id)); if (!casa) { conns.add(c); if (estado) c.send(estado); } });
@@ -29,9 +42,13 @@ export function abrirTele(onCmd) {
         c.on('close', () => conns.delete(c));
       });
     };
-    arrancar();
+    otraVez = () => { if (peer && !peer.destroyed && peer.open) return; pedirTurno(); intentos = 0; luego(600); };
+    if (aviso) aviso.onmessage = (e) => { if (e.data !== 'mio') return; cedido = true; clearTimeout(reloj); try { peer?.destroy(); } catch {} };
+    const volver = () => { if (!document.hidden && cedido) otraVez(); };
+    addEventListener('focus', volver); document.addEventListener('visibilitychange', volver); addEventListener('online', () => { if (!cedido) otraVez(); });
+    pedirTurno(); arrancar();
     // al cerrar o recargar la página se libera el código enseguida
-    addEventListener('pagehide', () => { try { peer?.destroy(); } catch {} });
+    addEventListener('pagehide', () => { try { peer?.destroy(); } catch {} }); addEventListener('pageshow', (e) => { if (e.persisted) otraVez(); });
   })));
 }
 // al salir de Pato TV nadie atiende los botones; si llega un canal, se abre Pato TV en ese canal
@@ -52,6 +69,8 @@ async function compartirVideoteca(c, d) {
     }
   } catch { try { c.send({ rid: d.rid, error: 'fallo' }); } catch {} }
 }
+/** Vuelve a probar ya mismo (al abrir el panel del código) */
+export const reintentarMando = () => otraVez?.();
 export const celularesConectados = () => conns.size;
 export function contarALosCelulares(s) { estado = { ...estado, ...s }; for (const c of conns) if (c.open) try { c.send(s); } catch {} }
 

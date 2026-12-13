@@ -13,7 +13,7 @@ import { AContinuacion, EstasViendo, Placa, prepararCortina } from '../component
 import Radio from '../components/Radio.jsx';
 import qrcode from 'qrcode-generator';
 import Mando from './Mando.jsx';
-import { abrirTele, soltarTele, contarALosCelulares, codigoGuardado } from '../lib/mando.js';
+import { abrirTele, miCodigo, oirMando, reintentarMando, soltarTele, contarALosCelulares, codigoGuardado } from '../lib/mando.js';
 import Mosca from '../components/Mosca.jsx';
 import SalaTele from '../components/SalaTele.jsx';
 import FuncionesTele from '../components/FuncionesTele.jsx';
@@ -258,12 +258,13 @@ function Portada({ c, air }) {
 function MandoQR({ id, onClose }) {
   const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
   const url = `${local ? 'https://hijitosuy-cell.github.io/pato-cinema/' : location.origin + location.pathname.replace(/[^/]*$/, '')}mando.html#/mando/${id}`;
-  const svg = useMemo(() => { if (id === '…') return ''; const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }, [url]);
+  const svg = useMemo(() => { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }, [url]);
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  const [como, setComo] = useState('conectando'); useEffect(() => oirMando(setComo), []);
   return createPortal(<div className="mando-qr" onClick={onClose}><div onClick={(e) => e.stopPropagation()}>
     <button className="cerrar" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={18} /></button>
     <div className="mando-qr-code" dangerouslySetInnerHTML={{ __html: svg }} />
-    <div><h2>Control con el celular</h2><p>Escaneá el código con la cámara del celular. También podés abrir Pato TV en el celular, tocar el botón <b>Control</b> y escribir:</p><code>{id === '…' ? '· · ·' : id.toUpperCase()}</code><small>Queda guardado para siempre. Para tenerlo como app, tocá «Instalar» en el celular.</small></div>
+    <div><h2>Control con el celular</h2><p>Escaneá el código con la cámara del celular. También podés abrir Pato TV en el celular, tocar el botón <b>Control</b> y escribir:</p><code>{id.toUpperCase()}</code><em className={'mando-como ' + como} role="status">{{ listo: 'Listo para conectar', conectando: 'Preparando la conexión…', ocupado: 'Pato Cinema está abierto en otra ventana: cerrala y se conecta solo', 'sin-red': 'Sin conexión con el servidor: reintentando…' }[como]}</em><small>Queda guardado para siempre. Para tenerlo como app, tocá «Instalar» en el celular.</small></div>
   </div></div>, document.fullscreenElement || document.body);
 }
 function ChLogo({ c, air }) {
@@ -953,7 +954,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
   };
   const listaCel = () => channels.map((c) => [c.n, c.vivo && c.cat !== 'En directo ahora' ? `${c.name} · en vivo` : c.name, c.g, c.key, c.vivo || c.cat === 'En directo ahora' ? 1 : 0]);
-  const abrirMando = (mostrar) => { if (mostrar) setMandoQR('…'); abrirTele((d) => cmdRef.current(d)).then((id) => { setCodPC(id); contarALosCelulares({ lista: listaCel() }); if (mostrar) setMandoQR(id); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };
+  const abrirMando = (mostrar) => { if (mostrar) { setMandoQR(miCodigo()); reintentarMando(); } abrirTele((d) => cmdRef.current(d)).then((id) => { setCodPC(id); contarALosCelulares({ lista: listaCel() }); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };
   const abrirMandoRef = useRef(); abrirMandoRef.current = abrirMando;
   useEffect(() => { if (codigoGuardado() || ES_TV) abrirMando(false); }, []); // la tele siempre queda esperando al celular
   useEffect(() => soltarTele, []);
