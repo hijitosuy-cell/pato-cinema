@@ -82,6 +82,7 @@ const CATS = [
   ['Hinchadas y clubes', (c) => c.cat === 'Hinchadas y clubes'],
   ['Streamers y streaming', (c) => c.cat === 'Streamers y streaming'],
   ['Youtubers', (c) => c.cat === 'Youtubers'],
+  ['Ídolos del fútbol', (c) => c.cat === 'Ídolos del fútbol'],
   ['Viajes', (c) => c.cat === 'Viajes'],
   ['Juguetes y coleccionismo', (c) => c.cat === 'Juguetes y coleccionismo'],
   ['Clima y naturaleza', (c) => c.cat === 'Clima y naturaleza'],

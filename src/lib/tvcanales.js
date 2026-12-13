@@ -3,7 +3,7 @@ export const MUNDO = /^(dw|france 24|24 horas( rtve| \(españa\)|\b.*en vivo)|eu
 export const ESPANA = /españa|andaluc|canal sur|extremadura|pa[ií]s vasco|catalunya|canarias/i;
 // orden de las categorías: los canales van numerados de corrido, sin saltos. Lo que entra y sale (tu videoteca
 // y los directos) lleva los últimos números, así los demás no cambian nunca durante el día
-export const ORDER = ['Fiestas', 'Películas', 'Series', 'Nick, Disney, Cartoon y Boomerang', 'Dibujos animados', 'Infantil', 'Novelas', 'Uruguay', 'Noticias del mundo', 'Canales de América y España', 'Fútbol', 'Deportes', 'Radios en vivo', 'Política y geopolítica', 'Streamers y youtubers', 'Podcasts y charlas', 'Humor y concursos', 'Documentales y ciencia', 'Viajes y aventura', 'Misterio y terror', 'Cultura y pensamiento', 'Cine por dentro', 'Videojuegos y colecciones', 'Cocina, hogar y salud', 'Música y relax', 'Cristianos', 'En inglés con subtítulos', 'Mi videoteca', 'En directo ahora'];
+export const ORDER = ['Fiestas', 'Películas', 'Series', 'Nick, Disney, Cartoon y Boomerang', 'Dibujos animados', 'Infantil', 'Novelas', 'Uruguay', 'Noticias del mundo', 'Canales de América y España', 'Ídolos del fútbol', 'Fútbol', 'Deportes', 'Radios en vivo', 'Política y geopolítica', 'Streamers y youtubers', 'Podcasts y charlas', 'Humor y concursos', 'Documentales y ciencia', 'Viajes y aventura', 'Misterio y terror', 'Cultura y pensamiento', 'Cine por dentro', 'Videojuegos y colecciones', 'Cocina, hogar y salud', 'Música y relax', 'Cristianos', 'En inglés con subtítulos', 'Mi videoteca', 'En directo ahora'];
 // la guía va en el mismo orden que los números
 export const ORDEN_GUIA = ORDER;
 const pos = (g) => { const i = ORDER.indexOf(g); return i < 0 ? 99 : i; };

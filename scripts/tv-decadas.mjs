@@ -32,11 +32,11 @@ export const OBRAS = [
   ['Tom y Jerry', 'D', 1940, 'boom', WB, /tom (y|&|and) jerry/i, /gokko|hora de tom|tom and jerry show|navi|snowman|tik ?tok|aprend|adivina|juegos? para|br[uú]jula/i],
   ['Looney Tunes', 'D', 1940, 'boom', WB, /looney tunes|bugs bunny|pato lucas|correcaminos|porky|silvestre|piol[ií]n/i, /gokko|superestrella|builders|new looney|looney tunes cartoons|looney tunes show|baby looney|navi/i],
   ['El Pájaro Loco', 'D', 1940, 'boom', ['tv-pajaroloco', 'yt-garfield', '@ElPajaroLoco'], /pájaro loco|woody|chilly willy/i, /pel[ií]cula/i],
-  ['Popeye', 'D', 1960, 'boom', ['tv-popeye', 'ytc-popeye'], /popeye/i, /nuevo popeye/i],
+  ['Popeye', 'D', 1960, '', ['@popeyeyamigos-espanol1854', 'tv-popeye', 'ytc-popeye'], /popeye/i, /nuevo popeye/i],
   ['Los Picapiedra', 'D', 1960, 'boom', WB, /picapiedra|pedro y vilma/i],
   ['Los Supersónicos', 'D', 1960, 'boom', WB, /supers[oó]nicos|jetsons/i],
   ['Don Gato, Yogui y Jonny Quest', 'D', 1960, 'boom', WB, /don gato|oso yogui|jonny quest|autos locos|magilla|pepe p[oó]tamo/i],
-  ['La Pantera Rosa', 'D', 1960, 'boom', ['tv-panterarosa'], /pantera rosa|pink panther/i, /and pals|y sus amigos|christmas|navid/i],
+  ['La Pantera Rosa', 'D', 1960, '', ['@panterarosalatino5899', 'tv-panterarosa'], /pantera rosa|pink panther/i, /and pals|y sus amigos|christmas|navid/i],
   ['Scooby-Doo', 'D', 1960, 'boom', WB, /scooby.*d[oó]nde est[aá]s|scooby.*cl[aá]sic/i],
   ['Heidi', 'D', 1970, '', ['tv-heidi', 'tv-marcoheidi', 'yt-80s'], /heidi/i, /3d|navid/i],
   ['Marco', 'D', 1970, '', ['tv-marcoheidi', '@MarcoOficialES'], /\bmarco\b|sindbad|simbad|tejas verdes|bosque de tallac/i],
@@ -93,6 +93,49 @@ export const OBRAS = [
   ['Los Pitufos 3D', 'D', 2020, '', ['tv-pitufos', 'yt-80s'], /3d|nueva serie/i],
   ['Transformers Cyberworld y EarthSpark', 'D', 2020, '', ['tv-transformers', 'ytc-popeye'], /cyberworld|earthspark/i],
   ['Pokémon Horizontes', 'D', 2020, '', ['ytc-pokemon'], /horizontes.*episodio|episodio.*horizontes/i],
+  // cuentas oficiales en español sumadas en diciembre de 2026
+  ['Barbapapá', 'D', 1970, '', ['@Barbapapa-CanalOficial', '@BarbapapaLatino'], /barbapap/i, /navid/i],
+  ['Banner y Flappy, La abeja Maya y más', 'D', 1970, '', ['@Studio100KidsEspanol'], /banner|flappy|maya|heidi|sindbad|simbad/i, /3d|cgi|navid|wissper|flipper/i],
+  ['Ruy, los Gnomos y Zipi y Zape', 'D', 1980, '', ['@BRBLatino'], /ruy|gnomo|willy fog|artac|banda de mozart|sandok|zipi/i, /navid/i],
+  ['Sandokán, Mortadelo y más', 'D', 1980, '', ['@YestertoonsEspanol'], /sandok|mortadelo|gnomo|artac|willy fog|ruy|zipi/i, /navid/i],
+  ['Nils Holgersson', 'D', 1980, '', ['@elmaravillosoviajedenilsho7808'], /nils/i],
+  ['Rosita Fresita clásica', 'D', 1980, '', ['@RositaFresitaWildBrain'], /cl[aá]sic|198\d|retro/i, /navid/i],
+  ['Madeline', 'D', 1990, '', ['@MadelineEspañol-WildBrain'], /madeline/i, /navid/i],
+  ['El autobús mágico', 'D', 1990, '', ['@ElAutobusMagicoenEspanol'], /./, /navid|vuelve a despegar/i],
+  ['Babar, los Osos Berenstain y más', 'D', 1990, '', ['@TreehouseDirectLatAm'], /babar|berenstain|franklin|osito/i, /navid/i],
+  ['Tres Espías sin Límite', 'D', 2000, '', ['@TresEspiasSinLimite'], /t\d+ ?ep|episodio|completo/i, /navid/i],
+  ['Martin Mystery', 'D', 2000, '', ['@MartinMysteryOficial'], /español|latino|marat[oó]n/i, /navid/i],
+  ['Bob el Constructor', 'D', 2000, '', ['@BobelConstructorenEspañol'], /español/i, /navid/i],
+  ['Geronimo Stilton', 'D', 2000, '', ['@geronimostilton_official'], /español/i, /navid/i],
+  ['Johnny Test y Sabrina', 'D', 2000, '', ['@WildBrainParquedeAdrenalina', '@WildBrainCasaEmbrujada'], /johnny test|sabrina/i, /navid/i],
+  ['Lola y Virginia y Sandra', 'D', 2000, '', ['@Caricatoonz'], /lola y virginia|sandra/i, /navid/i],
+  ['Thomas y sus amigos', 'D', 2000, '', ['@ThomasFriendsLatinoamérica'], /thomas/i, /navid|#\d* ?clip/i],
+  ['Beyblade Metal', 'D', 2000, '', ['@spanishbeybladeofficial'], /metal (fusion|masters|fury)/i],
+  ['Los Lunnis y Clan', 'D', 2000, '', ['@Clan_tve_oficial'], /lunnis|pocoy[oó]|berni|bernard/i, /navid|en vivo/i],
+  ['Bernard', 'D', 2000, '', ['@BrbplayBernardbear'], /bernard/i, /navid/i],
+  ['Monster High y Ever After High', 'D', 2010, '', ['@MonsterHighLatinoamérica', '@EverAfterHighLatinoamerica'], /monster high|ever after/i, /navid|howliday/i],
+  ['Robocar Poli', 'D', 2010, '', ['@robocarpoli_es'], /./, /navid|canci/i],
+  ['Los Octonautas', 'D', 2010, '', ['@OctonautasEspañol'], /octonaut/i, /navid/i],
+  ['Chuggington', 'D', 2010, '', ['@chuggingtonenespanol4905'], /chugg/i, /navid/i],
+  ['LoliRock', 'D', 2010, '', ['@LoliRockOficial'], /lolirock/i, /navid/i],
+  ['Regal Academy y World of Winx', 'D', 2010, '', ['@newwinxclubspain'], /regal|world of winx|castellano/i, /navid/i],
+  ['Talking Tom y sus amigos', 'D', 2010, '', ['@TalkingFriendsES'], /talking|tom/i, /navid/i],
+  ['Larva', 'D', 2010, '', ['@LARVAenEspanol'], /larva/i, /navid/i],
+  ['Sam el Bombero', 'D', 2010, '', ['@SamelBomberoLatino'], /sam/i, /navid/i],
+  ['La abeja Maya y Vicky en 3D', 'D', 2010, '', ['@laabejamayaespanollatino', '@vickyelvikingo-espanol2645'], /maya|vicky/i, /navid/i],
+  ['Alvinnn!!! y las ardillas', 'D', 2010, '', ['@ALVINNNYLASARDILLAS'], /alvin/i, /navid/i],
+  ['Simón y Masha', 'D', 2010, '', ['@SimonSuperConejo'], /sim[oó]n/i, /navid/i],
+  ['Barbie', 'D', 2020, '', ['@barbielatinoamericano'], /barbie/i, /navid|cascanueces|diy|m[uú]sica|baile/i],
+  ['Numberblocks', 'D', 2010, '', ['@numberblocks_es'], /./, /navid/i],
+  ['Ricky Zoom', 'D', 2020, '', ['@RickyZoomEspanol'], /ricky/i, /navid/i],
+  ['Monchhichi', 'D', 2020, '', ['@monchhichioficialespana9112'], /./, /navid/i],
+  ['Bebés Llorones', 'D', 2020, '', ['@BebesLloronesEspanol'], /./, /navid/i],
+  ['Gigantosaurus', 'D', 2020, '', ['@Gigantosaurus'], /[¡¿ñáéíóú]/i, /navid/i],
+  ['Booba', 'D', 2020, '', ['@BoobaEspanol'], /booba/i, /navid/i],
+  ['Hot Wheels', 'D', 2020, '', ['@HotWheelsEspañol'], /[¡¿ñáéíóú]/i, /navid|juguete/i],
+  ['Pororo', 'D', 2010, '', ['@pororospanish'], /pororo/i, /navid|canci/i],
+  ['Transformers: EarthSpark y Cyberworld', 'D', 2020, '', ['@TransformersEspanolOficial'], /episodio|s0\d/i, /navid|m[uú]sica/i],
+  ['Los Octonautas y Rosita Fresita nueva', 'D', 2020, '', ['@RositaFresitaWildBrain', '@WildBrainNinos'], /rosita|strawberry/i, /navid|cl[aá]sic/i],
   // series con actores
   ['Los Tres Chiflados', 'S', 1950, '', ['ytc-chiflados'], /./, /watch party|subs!|en vivo/i],
   ['Historias para no dormir y Estudio 1', 'S', 1960, '', RT, /historias para no dormir|estudio 1\b/i],
@@ -198,6 +241,7 @@ export function decadas(lista, rep = [], fuentes = {}) {
   for (const o of obra) { const parte = o.red && o.v.length >= 24; o.vd = parte ? o.v.filter((_, i) => i % 2 === 0) : o.v; o.vr = parte ? o.v.filter((_, i) => i % 2) : o.v; }
   // una de cada una, sin que la más larga tape a las demás
   const mezcla = (os, tope = 300, per = 45, de = 'vd') => { const ls = os.map((o) => o[de].slice(0, per)), out = [], s = new Set(); for (let i = 0; out.length < tope && ls.some((x) => x[i]); i++) for (const x of ls) if (x[i] && !s.has(x[i][0])) { s.add(x[i][0]); out.push(x[i]); } return out; };
+  const llena = (os) => { const a = mezcla(os); return a.length < 200 ? mezcla(os, 300, 130) : a; };
   const nuevos = []; const add = (key, name, cat, v, desc, min = 8) => { const h = v.reduce((a, x) => a + x[2], 0) / 3600; rep.push(`${v.length >= min && h >= 3 ? '✓' : '✗'} ${name}: ${v.length} v, ${h.toFixed(0)} h · ${desc}`); if (v.length >= min && h >= 3) nuevos.push({ key, name, es: 'audio', kids: false, ads: true, cat, desc, items: v.map(([yt, title, dur]) => ({ yt, title, dur })) }); };
   const nombres = (os) => os.filter((o) => o.v.length).map((o) => o.n).slice(0, 6).join(', ');
   // películas
@@ -207,7 +251,7 @@ export function decadas(lista, rep = [], fuentes = {}) {
   for (const v of pelis.values()) { if (v[2] < 2700 || mal.has(v[0]) || NOPELI.test(v[1]) || enIngles(v[1]) || F.get(v[0])?.asr === 'en' && !F.get(v[0]).au?.some((a) => /^es/.test(a))) continue; const a = AÑO_FIJO[v[0]] ?? añoDe(v[0], v[1], F, EXTRA); if (!a) continue; const d = a < 1950 ? 1940 : Math.floor(a / 10) * 10; (P.get(d) || P.set(d, []).get(d)).push(v); }
   for (const [d, n] of [[1940, 'los 30 y 40'], [1950, 'los 50'], [1960, 'los 60'], [1970, 'los 70'], [1980, 'los 80'], [1990, 'los 90'], [2000, 'los 2000'], [2010, 'los 2010'], [2020, 'los 2020']]) add(`dec-cine-${d}`, `Películas de ${n}`, 'Cine por década', unicas(P.get(d) || []), `Películas enteras en español de ${n}`);
   // series y dibujos
-  for (const [t, k, cat, n] of [['S', 'series', 'Series por década', 'Series'], ['D', 'dibujos', 'Dibujos por década', 'Dibujos']]) for (const d of Object.keys(DEC)) { const os = obra.filter((o) => o.tipo === t && (t === 'S' && +d === 1950 ? o.dec === 1950 || o.dec === 1960 : o.dec === +d)); if (t === 'S' && +d === 1960 || !os.length) continue; add(`dec-${k}-${d}`, `${n} de ${DEC[d]}`, cat, t === 'S' && +d === 1950 && os.filter((o) => o.v.length > 2).length < 2 ? [] : mezcla(os), nombres(os)); }
+  for (const [t, k, cat, n] of [['S', 'series', 'Series por década', 'Series'], ['D', 'dibujos', 'Dibujos por década', 'Dibujos']]) for (const d of Object.keys(DEC)) { const os = obra.filter((o) => o.tipo === t && (t === 'S' && +d === 1950 ? o.dec === 1950 || o.dec === 1960 : o.dec === +d)); if (t === 'S' && +d === 1960 || !os.length) continue; add(`dec-${k}-${d}`, `${n} de ${DEC[d]}`, cat, t === 'S' && +d === 1950 && os.filter((o) => o.v.length > 2).length < 2 ? [] : llena(os), nombres(os)); if (t === 'D') { const ya = new Set(llena(os).map((v) => v[0])), mas = mezcla(os.map((o) => ({ vd: o.vd.filter((v) => !ya.has(v[0])) })), 300, 60); if (ya.size >= 280 && mas.length >= 120) add(`dec-dibujos2-${d}`, `Más dibujos de ${DEC[d]}`, cat, mas, 'Otros capítulos, sin repetir los del primer canal'); } }
   // marcas
   const R = 'Nick, Disney, Cartoon y Boomerang';
   for (const [r, n] of [['nick', 'Nickelodeon'], ['disney', 'Disney'], ['cn', 'Cartoon Network'], ['boom', 'Boomerang']]) { const s = obra.filter((o) => o.red === r && o.tipo === 'S'), d = obra.filter((o) => o.red === r && o.tipo === 'D');

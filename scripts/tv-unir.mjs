@@ -102,6 +102,10 @@ for (const c of l.filter(queda)) { const f = c.items?.[0]?.feed; if (f && !fuent
 // programas y series bajados a mano de su cuenta oficial, en orden (Mirtha, Brigada Cola, Susana, La CQ)
 { const pr = rd(D + '/propias.json'), no = fs.existsSync(D + '/cat/_no.json') ? rd(D + '/cat/_no.json') : {}; for (const c of pr) made.unshift({ ...c, es: 'audio', kids: false, ads: true, items: c.items.filter((v) => !no[v[0]]).map(([yt, title, dur]) => ({ yt, title, dur })) }); }
 const { decadas } = await import('./tv-decadas.mjs'); const todo = decadas([...made, ...l].map((c) => ({ ...c })), rep, fuentes);
+// ídolos del fútbol, clubes, viajes y Navidad: se arman aparte y reemplazan a los que había con la misma clave
+{ const { nuevos, depuraNavidad } = await import('./tv-nuevos.mjs'), ns = nuevos(todo, rep), K = new Map(ns.map((c) => [c.key, c])), ids = new Set(ns.filter((c) => c.key.startsWith('tv-id-')).flatMap((c) => c.items.map((i) => i.yt)));
+  for (let i = todo.length - 1; i >= 0; i--) { const c = todo[i]; if (/^fiesta-navidad-(yt|risas|animada|series|tv|dibujos)$/.test(c.key) || K.has(c.key)) { todo.splice(i, 1); continue; } depuraNavidad(c); if (c.cat === 'Deportes' && !c.live && c.items?.[0]?.yt && !c.items[0].feed) { const q = c.items.filter((v) => !ids.has(v.yt)); if (q.length >= 60) c.items = q; } }
+  todo.unshift(...ns); }
 for (const k of Object.keys(fuentes)) if (!todo.some((c) => c.key === k)) delete fuentes[k];
 fs.writeFileSync('scripts/tv-actual-fuentes.json', JSON.stringify(fuentes, null, 1));
 // último filtro: ningún video excluido (borrado o solo para miembros) sale en ningún canal, venga de donde venga
