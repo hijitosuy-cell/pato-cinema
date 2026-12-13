@@ -9,7 +9,7 @@ import EnlazarPC from '../components/EnlazarPC.jsx';
 import AgendaDeportes from '../components/AgendaDeportes.jsx';
 import { CANAL_DEPORTES, DEPORTES } from '../lib/deportes.js';
 import { CANAL_PROGRAMAS, EN_VIVO, QUIEN, ponerDelServidor, buscarProgramas, oirProgramas, quitarPrograma } from '../lib/programas.js';
-import { AContinuacion, EstasViendo, Placa, prepararCortina } from '../components/Continuacion.jsx';
+import { AContinuacion, EstasViendo, Placa, Presenta, prepararCortina } from '../components/Continuacion.jsx';
 import Radio from '../components/Radio.jsx';
 import qrcode from 'qrcode-generator';
 import Mando from './Mando.jsx';
@@ -584,6 +584,8 @@ function TvSet({ channels, onVivo, onApagar }) {
   const [vol, setVol] = useState(0.9); const volRef = useRef(0.9); volRef.current = vol; const reintentosSonido = useRef(0);
   const [needTap, setNeedTap] = useState(false);
   const [ytWait, setYtWait] = useState(false); // YouTube no arrancó solo: hay que tocar su ▶
+  const [ante, setAnte] = useState(0); const anteDe = useRef(0); // presentación del canal mientras YouTube muestra su título y sus botones (los primeros segundos de cada video)
+  useEffect(() => { if (!ante) return; const t = setTimeout(() => setAnte(0), 4200); return () => clearTimeout(t); }, [ante]);
   const [ytOn, setYtOn] = useState(false);     // YouTube está reproduciendo
   const [remoteOpen, setRemoteOpen] = useState(false);
   // el mando nunca tapa la imagen: va debajo de la pantalla de la tele o, si abajo no entra, al costado (y la tele se achica)
@@ -741,7 +743,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     ytNuevo.current = Date.now();
     if (ytListo.current && ytRef.current) { if (yt.vivo) ytCmd('loadVideoById', [yt.id]); else if (yt.list) ytCmd('loadPlaylist', [{ list: yt.list, listType: 'playlist', index: yt.desde || 0 }]); else ytCmd('loadVideoById', [yt.id, yt.start]); if (!muted && gestured()) ytCmd('unMute'); return; }
     ytListo.current = false;
-    setFrame({ k: yt.k, src: `https://www.youtube-nocookie.com/embed/${yt.vivo ? `${yt.id}?` : yt.list ? `videoseries?list=${yt.list}&${yt.desde ? `index=${yt.desde}&` : ''}` : `${yt.id}?start=${yt.start}&`}autoplay=1&controls=${matchMedia('(pointer: coarse)').matches ? 1 : 0}&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}` });
+    setFrame({ k: yt.k, src: `https://www.youtube-nocookie.com/embed/${yt.vivo ? `${yt.id}?` : yt.list ? `videoseries?list=${yt.list}&${yt.desde ? `index=${yt.desde}&` : ''}` : `${yt.id}?start=${yt.start}&`}autoplay=1&controls=0&disablekb=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&fs=0&hl=es&cc_load_policy=0&vq=hd1080&enablejsapi=1&mute=1&origin=${encodeURIComponent(location.origin)}` });
   }, [yt]);
   // sonido del reproductor de YouTube (silencio, volumen) por la API de mensajes
   useEffect(() => {
@@ -754,7 +756,7 @@ function TvSet({ channels, onVivo, onApagar }) {
       const st = d?.info?.playerState ?? (d?.event === 'onStateChange' ? d.info : undefined);
       const antes = ytState.current; if (st !== undefined) ytState.current = st;
       { const c = d?.info?.captions; if (c?.tracklist?.length) ytTracks.current = c.tracklist; else if (c?.track?.languageCode && !ytTracks.current.length) ytTracks.current = [c.track]; }
-      if (st === 1) { setYtOn(true); setYtWait(false); setStatic(false); if (ytNuevo.current && Date.now() - ytNuevo.current > 900) { ytNuevo.current = 0; ytStart.current?.(); } ytCmd('setPlaybackQuality', ['hd1080']); }
+      if (st === 1) { if (anteDe.current !== yt.k) { anteDe.current = yt.k; setAnte(yt.k); } setYtOn(true); setYtWait(false); setStatic(false); if (ytNuevo.current && Date.now() - ytNuevo.current > 900) { ytNuevo.current = 0; ytStart.current?.(); } ytCmd('setPlaybackQuality', ['hd1080']); }
       if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) { sonando.current = true; setNeedTap(false); }
         // si YouTube se silencia solo justo después de activar el sonido, se lo vuelve a pedir (2 veces como mucho)
         else if (!mutedRef.current && gestured() && reintentosSonido.current < 2) { reintentosSonido.current++; ytCmd('unMute'); } }
@@ -763,7 +765,7 @@ function TvSet({ channels, onVivo, onApagar }) {
       if (yt.vivo && ytState.current === 1 && d?.info?.videoData?.video_id === yt.id && d.info.videoData.isLive === false && Date.now() - yt.k > 2500) { if (malVisto.current === yt.k) return; malVisto.current = yt.k; ytCmd('pauseVideo'); if (esAgenda(ch.key)) toast('Esa transmisión ya terminó', 'Tv'); finVivo(); return; }
       if (!yt.vivo && (yt.id || yt.list) && typeof d?.info?.currentTime === 'number') {
         const i = d.info, x = vaDe.current; if (x.k !== yt.k) vaDe.current = { k: yt.k, t: 0 }; const y = vaDe.current;
-        if (i.videoData?.video_id) { if (y.id !== i.videoData.video_id) { y.dur = 0; y.t = 0; } y.id = i.videoData.video_id; y.vivo = i.videoData.isLive; } if (i.duration > 0) y.dur = i.duration;
+        if (i.videoData?.video_id) { if (y.id !== i.videoData.video_id) { if (y.id) setAnte(yt.k); y.dur = 0; y.t = 0; } y.id = i.videoData.video_id; y.vivo = i.videoData.isLive; } if (i.duration > 0) y.dur = i.duration;
         if (ytState.current === 1 && y.id && !y.vivo && y.dur > 30 && i.currentTime > 1 && (yt.list || y.id === yt.id) && Date.now() - y.t > 4000) { y.t = Date.now(); vaGuardar(ch.key, { id: y.id, ini: Math.round(Date.now() - i.currentTime * 1000), dur: Math.round(y.dur), ...(yt.hoy && { hoy: yt.hoy }) }); }
       }
       const vd = d?.info?.videoData; const roto = d?.event === 'onError' || (vd?.errorCode && vd.video_id !== 'live_stream');
@@ -787,7 +789,9 @@ function TvSet({ channels, onVivo, onApagar }) {
       if (st === 0) { if (yt.vivo) finVivo(); else if (yt.hoy) { if (Date.now() - yt.k > 4000) otroDeHoy(); } else if (yt.list) ytCmd('nextVideo'); else if (yt.suelto && Date.now() - yt.k > 4000) { setStatic(true); setYt(listaDe(ch.items[0])); } return; } tries++;
       if (tries >= (sonando.current ? 6 : 2)) { ytCmd('mute'); setNeedTap(true); }
       ytCmd('playVideo');
-      if (tries >= 5) setYtWait(true);
+      // el reproductor ni contestó (quedaba la pantalla en negro): se carga de nuevo solo, y mientras tanto sigue la estática
+      if (!ytListo.current && (tries === 6 || tries === 12)) setFrame((f) => f && { ...f, k: `${f.k}r` });
+      if (tries >= (ytListo.current ? 5 : 16)) setYtWait(true);
     }, 1500);
     return () => { window.removeEventListener('message', onMsg); clearInterval(kick); };
   }, [yt]);
@@ -1020,11 +1024,12 @@ function TvSet({ channels, onVivo, onApagar }) {
                   // en pantalla completa, deslizar para arriba o para abajo maneja el volumen (en el iPhone, sus botones del costado)
                   else if (fs && !IOS && Math.abs(o) > 40 && Math.abs(o) > Math.abs(d) * 1.5) { const sube = parado ? o > 0 : o < 0; volBy((sube ? 1 : -1) * Math.min(.5, Math.abs(o) / 300)); } }}
                 onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}>
-                {yt?.tw && <iframe key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}
+                {yt?.tw && <iframe key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}${IOS ? '' : '&controls=false'}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}
                 {frame && <iframe key={frame.k} ref={ytRef} className="crt-yt" style={yt && !yt.tw ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen} src={frame.src} />}
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 {air?.it.radio && !yt && <Radio ch={ch} it={air.it} />}
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
+                {yt && !yt.tw && ante === yt.k && !ytWait && air && <Presenta id={yt.hoy ? yt.hoy[0] : yt.vivo || yt.id || air.it.yt} canal={shortName(ch.name)} titulo={yt.vivo ? yt.t || ch.vivo?.title || ch.name : yt.hoy ? yt.hoy[1] : air.it.title} vivo={!!yt.vivo} callado={osd} />}
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
                 {!ytWait && !staticOn && !(osd && air) && !placa && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} />}

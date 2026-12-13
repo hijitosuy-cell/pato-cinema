@@ -51,6 +51,11 @@ export function EstasViendo({ air, titulo, canal, vivo, sinAviso, faltan, oculto
   return <div className="tv-sigue" aria-live="off"><Foto it={air?.it} /><div><em>{vivo ? 'Estás viendo en vivo' : 'Estás viendo'} · {canal}</em><b>{corto(titulo)}</b></div></div>;
 }
 
+// los primeros segundos de cada video: la foto del programa, desenfocada, con el nombre; después se va y queda solo el video
+export function Presenta({ id, canal, titulo, vivo, callado }) {
+  return <div className="tv-presenta" aria-hidden="true">{/^[\w-]{11}$/.test(id || '') && <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" />}{!callado && <div><em>{vivo ? 'En vivo' : 'Ahora'} · {canal}</em><b>{corto(titulo)}</b></div>}</div>;
+}
+
 // placa que tapa el cambio de programa
 // la cortina se baja una vez, con calma, para que arranque al instante cuando haga falta
 let cortina = 'mascot/cortina.mp4', pedida = false;

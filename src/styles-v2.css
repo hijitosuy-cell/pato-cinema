@@ -1456,7 +1456,7 @@ body:has(.nfx-modal) .pa-fab, body:has(.nfx-modal) .pa-sheet { display: none; }
 /* Pato TV · YouTube: si el celular no deja arrancar solo, se toca el ▶ del propio reproductor */
 .crt-screen.ytwait .crt-yt { pointer-events: auto; }
 .crt-screen.ytwait .crt-lines, .crt-screen.ytwait .crt-glare, .crt-screen.ytwait .crt-info, .crt-screen.ytwait .crt-osd, .crt-screen.ytwait .crt-noise { display: none; }
-@media (pointer: coarse) { .crt-screen.is-yt .crt-yt { pointer-events: auto; } .crt-screen.is-yt .crt-info { display: none; } }
+@media (pointer: coarse) { .crt-screen.is-yt .crt-yt { pointer-events: auto; } }
 .crt-ythint { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(0,0,0,.72); display: inline-flex; gap: 6px; align-items: center; pointer-events: none; white-space: nowrap; }
 .crt-tap.top { top: 10px; transform: translateX(-50%); padding: 7px 13px; font-size: 13px; }
 /* Mando: en celular se abre desde la barra, como hoja abajo, sin quedar suelto al final */
@@ -3002,3 +3002,11 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 @media (orientation: landscape) and (max-height: 520px) { .mando-pantalla { flex-wrap: nowrap; } .mando .mando-elegir.mando-elegir { flex: none; min-height: 32px; font-size: 13px; padding: 4px 10px; } }
 
 .mando-pasos-nota { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; background: rgba(255,178,26,.12); }
+
+/* presentación de los primeros segundos (4,2 s): se va sola */
+.tv-presenta { position: absolute; inset: 0; overflow: hidden; background: #0b0910; pointer-events: none; display: grid; place-items: center; animation: tv-presenta 4.2s linear forwards; }
+.tv-presenta img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(16px) brightness(.5) saturate(1.2); }
+.tv-presenta div { position: relative; box-sizing: border-box; max-width: 82%; text-align: center; display: flex; flex-direction: column; gap: 6px; color: #fff; font-family: Figtree, system-ui, sans-serif; text-shadow: 0 2px 14px rgba(0,0,0,.6); }
+.tv-presenta em { font-style: normal; font-weight: 600; font-size: clamp(11px, 1.9cqw, 20px); color: #fbbf24; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-presenta b { font-weight: 800; font-size: clamp(15px, 3.4cqw, 40px); line-height: 1.2; letter-spacing: -.015em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+@keyframes tv-presenta { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
