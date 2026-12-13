@@ -92,14 +92,15 @@ export default function Mando({ id: id0, local, app }) {
           {!estadoTxt && queElegir && <button className="mando-elegir" onClick={abrirOpc}><Ico name="ListChecks" size={17} /> {queElegir}</button>}
           {local && <button className="mando-cerrar" onClick={local.cerrar} aria-label="Cerrar el control"><Ico name="X" size={18} /></button>}
         </div>
-        <div className="mando-fun">
+        <div className={'mando-fun' + (local ? '' : ' cinco')}>
           <button onClick={() => m({ c: 'atras' })} aria-label="Volver al último canal"><Ico name="Undo2" size={18} /><span>Volver</span></button>
           <button onClick={() => { vibrar(); setFun('fav'); }} aria-label="Mis canales favoritos"><Ico name="Heart" size={18} /><span>Favoritos</span></button>
           <button className={tele.dormir ? 'on' : ''} onClick={() => { vibrar(); setFun('timer'); }} aria-label="Temporizador: apagar sola la tele"><Ico name="Timer" size={18} /><span>{tele.dormir ? falta(tele.dormir) : 'Dormir'}</span></button>
+          {!local && <button className={tele.full ? 'on' : ''} onClick={() => m({ c: 'full' })} aria-label={tele.full ? 'Sacar la pantalla completa' : 'Poner pantalla completa'}><Ico name={tele.full ? 'Minimize' : 'Maximize'} size={18} /><span>{tele.full ? 'Achicar' : 'Pantalla'}</span></button>}
           <button className="rojo" onClick={() => m({ c: tele.apagada ? 'prender' : 'apagar' })}><Ico name="Power" size={18} /><span>{tele.apagada ? 'Prender' : 'Apagar'}</span></button>
         </div>
         <div className="mando-rockers">
-          <div className="mando-rocker"><button {...rep({ c: 'vol', d: 0.05 })} aria-label="Subir volumen"><Ico name="Plus" size={26} /></button><span>VOL</span><button {...rep({ c: 'vol', d: -0.05 })} aria-label="Bajar volumen"><Ico name="Minus" size={26} /></button></div>
+          <div className="mando-rocker"><button {...rep({ c: 'vol', d: 0.05 })} aria-label="Subir volumen"><Ico name="Plus" size={26} /></button><span>VOL{tele.vol != null && !tele.muted ? ` ${tele.vol}` : ''}</span><button {...rep({ c: 'vol', d: -0.05 })} aria-label="Bajar volumen"><Ico name="Minus" size={26} /></button></div>
           <div className="mando-centro">
             <button className={'mando-mute' + (tele.muted ? ' on' : '')} onClick={() => m({ c: 'mute' })} aria-label={tele.muted ? 'Activar sonido' : 'Silenciar'}><Ico name={tele.muted ? 'VolumeX' : 'Volume2'} size={26} /></button>
             <button className="mando-chico" onClick={() => m({ c: 'cc' })} aria-label="Subtítulos"><b>CC</b></button>

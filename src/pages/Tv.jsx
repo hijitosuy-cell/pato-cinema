@@ -9,7 +9,7 @@ import EnlazarPC from '../components/EnlazarPC.jsx';
 import AgendaDeportes from '../components/AgendaDeportes.jsx';
 import { CANAL_DEPORTES, DEPORTES } from '../lib/deportes.js';
 import { CANAL_PROGRAMAS, EN_VIVO, QUIEN, ponerDelServidor, buscarProgramas, oirProgramas, quitarPrograma } from '../lib/programas.js';
-import { AContinuacion, EstasViendo, Placa, Presenta, prepararCortina } from '../components/Continuacion.jsx';
+import { AContinuacion, EstasViendo, Cortina, prepararCortina } from '../components/Continuacion.jsx';
 import Radio from '../components/Radio.jsx';
 import qrcode from 'qrcode-generator';
 import Mando from './Mando.jsx';
@@ -601,7 +601,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     medir(); const t = setTimeout(medir, 350); addEventListener('resize', medir);
     return () => { clearTimeout(t); removeEventListener('resize', medir); };
   }, [remoteOpen]);
-  const [fs, setFs] = useState(false); const [pf, setPf] = useState(false);
+  const [fs, setFs] = useState(false); const [pf, setPf] = useState(false); const [lleno, setLleno] = useState(false); const f11 = useRef(false); // lleno: pantalla completa pedida desde el celular
   const [dock, setDock] = useState(false); const cel = useCelular(); const tel = cel || pf || document.documentElement.classList.contains('tel-h'); // celular, parado o acostado
   const abrirCanalera = (cat) => { setRemoteOpen(false); setDock(cat || true); };
   // en el celular la canalera va debajo de la imagen: la tele queda a la vista
@@ -900,10 +900,11 @@ function TvSet({ channels, onVivo, onApagar }) {
       else if (b === 'anterior' || e.key === 'r') { e.preventDefault(); volverRef.current(); }
       else if (b === 'funciones' || e.key === 's') { e.preventDefault(); setFun((x) => !x); }
       else if (b === 'celular' || e.key === 'q') { e.preventDefault(); abrirMandoRef.current?.(true); }
-      else if (b === 'ok') { e.preventDefault(); if (hayNum()) irNum(); else if (needTapRef.current) unmuteRef.current?.(); else if (ES_TV && !document.fullscreenElement) full('screen'); else setDock(true); }
+      else if (b === 'ok') { e.preventDefault(); if (hayNum()) irNum(); else if (needTapRef.current) unmuteRef.current?.(); else if (ES_TV && !fs) full('screen'); else setDock(true); }
       else if (b === 'lista') { e.preventDefault(); setDock((d) => !d); }
       else if (b === 'info') showOsd();
-      else if (b === 'volver' && e.key !== 'Escape') { e.preventDefault(); if (document.fullscreenElement) document.exitFullscreen?.(); else location.hash = '#/'; }
+      else if (b === 'volver' && e.key !== 'Escape') { e.preventDefault(); if (fs) salirFull(); else location.hash = '#/'; }
+      else if (e.key === 'Escape' && lleno && !dock && !fun) { e.preventDefault(); salirFull(); }
       else if (e.key === 'm') setMuted((m) => !m); else if (e.key === 'f') full('screen'); else if (e.key === 't') full('tv'); else if (e.key === 'c') ccRef.current(); else if (e.key === 'g') setDock((d) => !d);
       else if (/^[0-9]$/.test(b || '')) press(b);
     };
@@ -914,7 +915,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   useEffect(() => { const f = () => { const e = document.fullscreenElement; setFs(!e ? false : e === crtRef.current ? 'tv' : 'screen'); }; document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
   // pantalla completa: solo la imagen, o la tele entera con su marco
   const full = async (mode = 'screen') => {
-    if (pf) { setPf(false); setFs(false); return; }
+    if (pf) { setPf(false); setFs(false); return; } if (lleno) { salirFull(); if (mode !== 'tv') return; }
     if (document.fullscreenElement) { const was = fs; await document.exitFullscreen?.().catch(() => {}); if (was === mode || typeof mode !== 'string') return; }
     if (typeof mode !== 'string') mode = 'screen';
     const el = mode === 'tv' ? crtRef.current : screenRef.current;
@@ -933,8 +934,18 @@ function TvSet({ channels, onVivo, onApagar }) {
     return () => { clearTimeout(mueveT.current); removeEventListener('pointermove', mov); removeEventListener('pointerdown', ver); removeEventListener('wheel', rueda); };
   }, [fs, pf]);
   const tuneRef = useRef(); tuneRef.current = (d) => { paso(d); showOsd(); };
-  const salirFull = () => { if (pf) { setPf(false); setFs(false); } else document.exitFullscreen?.(); };
-  useEffect(() => { document.documentElement.classList.toggle('pf-on', pf); return () => document.documentElement.classList.remove('pf-on'); }, [pf]);
+  const telon = !!(air && (placa || yt && !yt.tw && (ante === yt.k || !ytOn && !staticOn) && !ytWait));
+  const salirFull = () => { if (pf) { setPf(false); setFs(false); } else if (lleno) { setLleno(false); setFs(false); if (f11.current) { f11.current = false; teclaF11(); } } else document.exitFullscreen?.(); };
+  // pedida desde el celular: el navegador solo da la pantalla completa a quien toca ahí mismo. Si no la da, la imagen ocupa toda la ventana y,
+  // en la app de la PC, el servidor de casa aprieta F11
+  const teclaF11 = () => fetch('pantalla', { method: 'POST', headers: { 'x-pato': '1' } }).then((r) => r.json()).then((x) => !!x.ok).catch(() => false);
+  const fullDeLejos = async () => {
+    if (fs) { salirFull(); return; } const el = screenRef.current;
+    try { if (!el.requestFullscreen) throw 0; await Promise.race([el.requestFullscreen(), new Promise((r) => setTimeout(r, 1200))]); if (document.fullscreenElement) return; } catch {}
+    setLleno(true); setFs('screen');
+    if (location.hostname === 'localhost' && innerHeight < screen.height - 4) f11.current = await teclaF11();
+  };
+  useEffect(() => { document.documentElement.classList.toggle('pf-on', pf || lleno); return () => document.documentElement.classList.remove('pf-on'); }, [pf, lleno]);
   const mutedRef = useRef(muted); mutedRef.current = muted; const unmuteRef = useRef(); const needTapRef = useRef(false); needTapRef.current = needTap;
   useEffect(() => { const f = () => { window.__ptvGesture = true; if (needTapRef.current) unmuteRef.current?.(); }; addEventListener('pointerdown', f, true); addEventListener('keydown', f, true);
     // en iPhone el permiso de sonido se gana al soltar el dedo: se le da al reproductor de video y al de YouTube en ese momento
@@ -954,7 +965,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     if (d?.c === 'ver') { agRef.current?.ver(d.id); return; } if (d?.c === 'lista') { setProg((x) => x + 1); return; } if (d?.c === 'codigopc') { guardarCodigoCasa(d.v); return; }
     if (d?.c === 'ch') tune(ci + (d.d > 0 ? 1 : -1)); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
     else if (d?.c === 'mute') { if (needTap || muted) unmute(); else setMuted(true); showOsd(); } else if (d?.c === 'cc') toggleCc();
-    else if (d?.c === 'guia') setDock((x) => !x); else if (d?.c === 'pick') { let j = channels.findIndex((c) => c.key === d.key); if (j < 0 && d.name) j = channels.findIndex((c) => c.name === d.name); if (j === ci) contarALosCelulares({ key: ch.key }); else if (j >= 0) tune(j); }
+    else if (d?.c === 'full') fullDeLejos(); else if (d?.c === 'guia') setDock((x) => !x); else if (d?.c === 'pick') { let j = channels.findIndex((c) => c.key === d.key); if (j < 0 && d.name) j = channels.findIndex((c) => c.name === d.name); if (j === ci) contarALosCelulares({ key: ch.key }); else if (j >= 0) tune(j); }
     else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
   };
   const listaCel = () => channels.map((c) => [c.n, c.vivo && c.cat !== 'En directo ahora' ? `${c.name} · en vivo` : c.name, c.g, c.key, c.vivo || c.cat === 'En directo ahora' ? 1 : 0]);
@@ -970,6 +981,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   // videos con el sonido en Dolby/DTS: se arreglan solos y, si justo se está viendo uno, se vuelve a cargar ya con sonido
   useEffect(() => { if (tengoVideos) import('../lib/sonido.js').then((m) => m.revisarSonido()); }, [tengoVideos]);
   const airRef = useRef(); airRef.current = air;
+  useEffect(() => { if (air?.it.local) import('../lib/sonido.js').then((m) => m.mirarPrimero(air.it.local)); }, [air?.it.local]);
   useEffect(() => { const f = (e) => { if (airRef.current?.it.local === e.detail) setProg((x) => x + 1); }; addEventListener('patotv:sonido', f); return () => removeEventListener('patotv:sonido', f); }, []);
   // «Volver»: va y viene entre los dos últimos canales vistos. Los que se pasan de largo haciendo zapping no cuentan
   const canalAhora = useRef({ k: ch.key, t: 0 }); const [ant, setAnt] = useState(() => recientes().find((k) => k !== ch.key) || null); antCanal.current = ant;
@@ -994,7 +1006,9 @@ function TvSet({ channels, onVivo, onApagar }) {
   </>;
   const funciones = fun && <FuncionesTele {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
   useEffect(() => { contarALosCelulares({ n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap }); }, [ch.key, air?.it.title, muted, needTap]);
-  const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted || needTap) unmute(); showOsd(); };
+  const [volVe, setVolVe] = useState(false); const volT = useRef();
+  const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted || needTap) unmute(); setVolVe(true); clearTimeout(volT.current); volT.current = setTimeout(() => setVolVe(false), 2000); if (pf) showOsd(); };
+  useEffect(() => { contarALosCelulares({ vol: Math.round(vol * 100) }); }, [vol]); useEffect(() => { contarALosCelulares({ full: !!fs }); }, [fs]);
 
   const mins = air ? Math.floor(air.offset / 60) : 0;
   const pct = air ? (air.offset / air.it.dur) * 100 : 0;
@@ -1015,7 +1029,7 @@ function TvSet({ channels, onVivo, onApagar }) {
           <div className={'crt' + (fs && !pf ? (mueve || dock ? ' fs-mueve' : ' fs-quieto') : '')} ref={crtRef}>
             <div className="crt-body">
               <span className="crt-antenna l" /><span className="crt-antenna r" />
-              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (pf ? ' pf' + (osd || yt?.tw || ytWait ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '') + (yt && !yt.tw && !needTap && !ytWait ? ' sono' : '')} ref={screenRef}
+              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (lleno ? ' lleno' : '') + (pf ? ' pf' + (osd || yt?.tw || ytWait ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '') + (yt && !yt.tw && !needTap && !ytWait ? ' sono' : '')} ref={screenRef}
                 onTouchStart={(e) => { const t = e.touches[0]; toque.current = { x: t.clientX, y: t.clientY }; }}
                 onTouchEnd={(e) => { const a = toque.current, t = e.changedTouches[0]; toque.current = null; if (!a || (pf && dock) || fs && !pf || e.target.closest('.dock, .can, .crt-fsbar, .fs-teclas')) return;
                   // deslizar el dedo a lo ancho de la imagen cambia de canal (parado, la imagen está girada)
@@ -1029,21 +1043,22 @@ function TvSet({ channels, onVivo, onApagar }) {
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 {air?.it.radio && !yt && <Radio ch={ch} it={air.it} />}
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
-                {yt && !yt.tw && ante === yt.k && !ytWait && air && <Presenta id={yt.hoy ? yt.hoy[0] : yt.vivo || yt.id || air.it.yt} canal={shortName(ch.name)} titulo={yt.vivo ? yt.t || ch.vivo?.title || ch.name : yt.hoy ? yt.hoy[1] : air.it.title} vivo={!!yt.vivo} callado={osd} />}
+                <Cortina abierta={telon} cargando={!placa} air={yt?.hoy ? { it: { yt: yt.hoy[0] } } : yt?.vivo ? { it: { yt: yt.vivo } } : air} titulo={yt?.vivo ? yt.t || ch.vivo?.title || ch.name : yt?.hoy ? yt.hoy[1] : air?.it.title} vivo={!!yt?.vivo} callado={osd} quieta={ES_TV} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
-                {!ytWait && !staticOn && !(osd && air) && !placa && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} />}
-                <AContinuacion air={air} ahora={now2} oculto={!!air?.it.enlazar || osd || dock || ytWait || staticOn || placa || !!yt?.tw || !!yt?.vivo} />
+                {!ytWait && !staticOn && !(osd && air) && !telon && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} />}
+                <AContinuacion air={air} ahora={now2} oculto={!!air?.it.enlazar || osd || dock || ytWait || staticOn || telon || !!yt?.tw || !!yt?.vivo} />
                 <EstasViendo air={yt?.vivo || yt?.hoy ? { it: { yt: yt.hoy ? yt.hoy[0] : yt.vivo } } : air} canal={shortName(ch.name)} vivo={!!(yt?.vivo || air?.it.live && !air.it.feed)} sinAviso={!!air?.it.feed}
-                  titulo={yt?.tw || !air ? '' : yt?.vivo ? yt.t || ch.vivo?.title : yt?.hoy ? yt.hoy[1] : air.it.title} faltan={() => (air?.endsAt ? (air.endsAt - now2()) / 1000 : 999)} oculto={!!air?.it.enlazar || osd || dock || ytWait || staticOn || placa} />
+                  titulo={yt?.tw || !air ? '' : yt?.vivo ? yt.t || ch.vivo?.title : yt?.hoy ? yt.hoy[1] : air.it.title} faltan={() => (air?.endsAt ? (air.endsAt - now2()) / 1000 : 999)} oculto={!!air?.it.enlazar || osd || dock || ytWait || staticOn || telon} />
                 {esAgenda(ch.key) && !yt && <AgendaDeportes key={ch.key} programas={ch.key === CANAL_PROGRAMAS} control={agRef} onLista={(l) => { setElegir(l); contarALosCelulares({ elegir: l }); }} onVer={(x) => { gestured() || setNeedTap(true); setYt({ id: x.id, vivo: x.id, t: x.t, canal: x.canal, k: Date.now() }); }} />}
                 {!esAgenda(ch.key) && ch.items[0]?.enlazar && <EnlazarPC estado={ch.items[0].enlazar} />}
                 {suave && <div className="crt-suave" />}
                 {porApagar && <div className="crt-duerme" onClick={(e) => e.stopPropagation()}><span>La tele se apaga en {falta(hasta)}</span><button onClick={() => dormir(0)}>Seguir viendo</button></div>}
                 {fs && funciones}
-                {placa && air && <Placa key={placa} air={yt?.hoy ? { it: { yt: yt.id, title: yt.hoy[1] } } : air} />}
-                {(osd || digits) && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(3, '-') : `CH ${pad(ch.n)}`}</span><span>{(digits ? channels.find((c) => c.n === +digits)?.name || 'Seguí marcando…' : ch.name).toUpperCase()}</span>{zf && !digits && <span className="osd-fav">♥ SOLO FAVORITOS</span>}{!muted && <span className="vol">VOL {'▮'.repeat(Math.round(vol * 10))}</span>}</div>}
+                {(osd || digits) && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(3, '-') : `CH ${pad(ch.n)}`}</span><span>{(digits ? channels.find((c) => c.n === +digits)?.name || 'Seguí marcando…' : ch.name).toUpperCase()}</span>{zf && !digits && <span className="osd-fav">♥ SOLO FAVORITOS</span>}{!muted && <span className="vol">VOL {Math.round(vol * 100)}</span>}</div>}
                 {osd && air && !air.it.enlazar && <div className="crt-info">{descOf(ch) && <em>{descOf(ch)}</em>}<b>{yt?.hoy ? yt.hoy[1] : air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.cam ? '● EN VIVO · cámaras del mundo' : yt?.hoy ? `${yt.hoy[3]} · ${cuando(yt.hoy[2])}` : air.it.feed ? 'Lo último, siempre actualizado' : air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
+                {copias?.sonido && copias.faltan.includes(air?.it.local) && !yt && <div className="crt-sonido" role="status"><Ico name="VolumeX" size={20} /><span><b>{copias.id === air.it.local ? `Arreglando el sonido: ${Math.round(copias.p * 100)} %` : 'En un rato va a tener sonido'}</b><small>{copias.id === air.it.local ? 'Vino en Dolby. Cuando termine se escucha solo: no cierres Pato Cinema' : `Antes se arregla «${copias.nombre}»: ${Math.round(copias.p * 100)} %`}</small></span></div>}
+                {volVe && <div className="crt-volumen" role="status">{IOS || yt?.tw ? <><Ico name="Volume2" size={20} /><span>{IOS ? 'Usá los botones de volumen del celular' : 'El volumen de este directo se maneja desde el aparato'}</span></> : <><Ico name={vol ? 'Volume2' : 'VolumeX'} size={22} /><i><u style={{ width: `${vol * 100}%` }} /></i><b>{Math.round(vol * 100)}</b></>}</div>}
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
                 {IOS && yt?.tw && !muted && <div key={'i' + yt.k} className="crt-ythint ios"><Ico name="Play" size={16} /> Tocá ▶ en el video para verlo con sonido</div>}
                 {needTap && !ytWait && !(IOS && yt?.tw) && <button className={'crt-tap' + (yt ? ' top' : '')} onClick={(e) => { e.stopPropagation(); unmute(); }}><Ico name="Volume2" size={18} /> Toca para activar el sonido</button>}
@@ -1127,7 +1142,7 @@ function TvSet({ channels, onVivo, onApagar }) {
             <div className="ptv-now">
               <span className="ptv-linea" title={`${ch.name}: ${yt?.vivo && yt.t ? yt.t : yt?.vivo && ch.vivo ? ch.vivo.title : yt?.hoy ? yt.hoy[1] : air.it.title}`}><em>{pad(ch.n)}{zf && <i className="sf solo" title="Zapping solo en favoritos"><Ico name="Heart" size={12} /></i>}</em><b className="ptv-tit">{tituloCorto(yt?.vivo && yt.t ? yt.t : yt?.vivo && ch.vivo ? ch.vivo.title : yt?.hoy ? yt.hoy[1] : air.it.title)}</b>{!yt?.vivo && !air.it.enlazar && !air.it.live && <small>{hm(air.startedAt)} – {hm(air.endsAt)}</small>}</span>
               {codPC && ch.items[0]?.local && <span className="ptv-cod">Para verla en el celular o la tele: canal 10, código <b>{codPC.toUpperCase()}</b></span>}
-              {copias && ch.items[0]?.local && <span className="ptv-cod">Preparando «{copias.nombre}» para el celular: {Math.round(copias.p * 100)} % ({copias.hechas + 1} de {copias.total}). No cierres Pato Cinema.</span>}
+              {copias && ch.items[0]?.local && <span className="ptv-cod">{copias.sonido ? `Arreglando el sonido de «${copias.nombre}»` : `Preparando «${copias.nombre}» para el celular`}: {Math.round(copias.p * 100)} % ({copias.hechas + 1} de {copias.total}). No cierres Pato Cinema.</span>}
               {yt?.vivo ? <span className="muted" style={{ color: '#ff8080' }}>● En directo por YouTube</span> : air.it.enlazar ? <span className="muted">{/agenda|programas/.test(air.it.enlazar) ? 'Elegí en la pantalla qué querés ver' : air.it.enlazar === 'preparando' ? 'La PC está preparando los videos' : air.it.enlazar === 'no-contesta' ? 'La PC no contesta' : 'Escribí el código de la PC en la pantalla'}</span> : air.it.live ? <span className="muted">{air.it.cam ? '● EN VIVO · cámaras del mundo' : yt?.hoy ? `${yt.hoy[3]} · ${cuando(yt.hoy[2])}` : air.it.feed ? 'Lo último del canal, siempre actualizado' : '● En vivo · señal oficial y gratuita del canal'}</span> : <>
               <div className="ptv-bar"><i style={{ width: `${pct}%` }} /></div>
               </>}

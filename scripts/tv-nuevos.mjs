@@ -126,7 +126,7 @@ const TCO = [ // del más específico al más general: cada video va a uno solo
 const FIN = /año nuevo|nochevieja|fin de año|reyes magos/i;
 
 const NOT = /#shorts?\b|\bonlyfans\b|\bsexual|\bsexo\b|porn|desnud|prostitu|\+18|casino|apuesta|miembros/i;
-export const PROPIOS = new Set([...CUENTAS.map((c) => c[0]), ...TCO.map((c) => 'tv-con-' + c[0]), 'tv-videomatch', 'tv-todox2', ...REGIONES.map((c) => 'tv-reg-' + c[0]), ...TEMAS2.map((t) => t[0]), ...TEMAS3.filter((t) => !t[5]?.libre && t[0] !== 'tv-robotplaton' && t[0] !== 'tv-ladiaria' && !/^tv-(di-siempre|di-holly|house|rebeldeway)$/.test(t[0])).map((t) => t[0])]);
+export const PROPIOS = new Set([...CUENTAS.map((c) => c[0]), ...TCO.map((c) => 'tv-con-' + c[0]), 'tv-videomatch', 'tv-todox2', ...REGIONES.map((c) => 'tv-reg-' + c[0]), ...TEMAS2.map((t) => t[0]), ...TEMAS3.filter((t) => !t[5]?.libre && t[0] !== 'tv-robotplaton' && t[0] !== 'tv-ladiaria' && !/^tv-(di-siempre|di-holly|di-snoopy|house|rebeldeway)$/.test(t[0])).map((t) => t[0])]);
 const NUEVAS = new Set([...TEMAS3, ...NAVIDAD2].map((t) => t[0]));
 export function nuevos(lista, rep = []) {
   const out = [], add = (key, name, cat, desc, items, mas = {}, min = 20) => { const h = items.reduce((a, v) => a + v[2], 0) / 3600; rep.push(`${items.length >= min ? '✓' : '✗'} ${name}: ${items.length} v, ${h.toFixed(0)} h`); if (items.length >= min) out.push({ key, name, es: 'audio', kids: false, ads: true, cat, desc, items: items.map(([yt, title, dur]) => ({ yt, title, dur })), ...mas }); };

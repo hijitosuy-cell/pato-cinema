@@ -68,25 +68,37 @@ export async function copia(req, res, url) {
   } catch (e) { trabajos.delete(j); fs.rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }, () => {}); if (!res.headersSent) json(500, { error: String(e.message || e).slice(0, 300) }); else res.destroy(); }
 }
 
+// El video entra y se convierte a la vez (sin guardarlo antes en el disco): tarda más o menos lo que tarda en copiarse.
+let va = null; // cómo va: { p: 0..1 }
 export async function audio(req, res) {
   const json = (n, o) => { res.writeHead(n, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (!SOLO_PC(req)) return json(403, { error: 'solo esta PC' });
   const hay = buscar() !== null;
-  if (req.method === 'GET') return json(200, { audio: 1, copia: 1, ffmpeg: hay });
+  if (req.method === 'GET') return json(200, { audio: 2, copia: 1, ffmpeg: hay, va });
   if (req.method !== 'POST' || !hay) return json(hay ? 405 : 501, { error: 'sin ffmpeg' });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pato-audio-')); const ent = path.join(tmp, 'entra'), sal = path.join(tmp, 'sale.mp4');
-  let matar = () => {}; res.on('close', () => matar());
+  let matar = () => {}; res.on('close', () => matar()); const yo = va = { p: 0 }, total = +req.headers['content-length'] || 0;
   try {
-    await pipeline(req, fs.createWriteStream(ent));
+    // el principio alcanza para saber qué pistas trae un MKV; un MP4 puede tener esa lista al final, así que se guarda entero
+    const it = req[Symbol.asyncIterator](), cabeza = []; let n = 0;
+    while (n < 12e6) { const x = await it.next(); if (x.done) break; cabeza.push(x.value); n += x.value.length; }
+    const mkv = cabeza[0]?.readUInt32BE(0) === 0x1a45dfa3;
+    const resto = async function* () { let m = n; for (const c of cabeza) yield c; for (;;) { const x = await it.next(); if (x.done) return; m += x.value.length; if (total) yo.p = Math.min(0.98, m / total); yield x.value; } };
+    if (mkv) fs.writeFileSync(ent, Buffer.concat(cabeza)); else await pipeline(resto(), fs.createWriteStream(ent));
     const pistas = JSON.parse(await correr('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index:stream_tags=language,title', '-of', 'json', ent], (k) => { matar = k; })).streams || [];
     if (!pistas.length) return json(422, { error: 'sin audio' });
     // el navegador reproduce la primera pista: si hay una en español, va primera
     const orden = ordenar(pistas);
     const vcodec = (await correr('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', ent], (k) => { matar = k; })).trim();
-    await correr('ffmpeg', ['-v', 'error', '-y', '-i', ent, '-map', '0:v:0', ...orden.flatMap((s) => ['-map', '0:' + s.index]), '-map_chapters', '-1', '-c:v', 'copy', ...(/hevc/.test(vcodec) ? ['-tag:v', 'hvc1'] : []), '-c:a', 'aac', '-ac', '2', '-b:a', '192k', '-disposition:a', '0', '-disposition:a:0', 'default', '-movflags', '+faststart', sal], (k) => { matar = k; });
-    fs.rmSync(ent, { force: true });
+    const args = ['-v', 'error', '-y', '-i', mkv ? 'pipe:0' : ent, '-map', '0:v:0', ...orden.flatMap((s) => ['-map', '0:' + s.index]), '-map_chapters', '-1', '-c:v', 'copy', ...(/hevc/.test(vcodec) ? ['-tag:v', 'hvc1'] : []), '-c:a', 'aac', '-aac_coder', 'fast', '-ac', '2', '-b:a', '192k', '-disposition:a', '0', '-disposition:a:0', 'default', sal];
+    await new Promise((ok, mal) => {
+      const p = spawn(path.join(dir, 'ffmpeg'), args, { windowsHide: true, stdio: [mkv ? 'pipe' : 'ignore', 'ignore', 'pipe'] }); let err = ''; matar = () => p.kill();
+      p.stderr.on('data', (d) => { err = (err + d).slice(-2000); }); p.on('error', mal); p.on('close', (c) => (c === 0 ? ok() : mal(new Error(err || 'ffmpeg ' + c))));
+      if (mkv) pipeline(resto(), p.stdin).catch((e) => { if (req.destroyed && !req.complete) { p.kill(); mal(e); } });
+    });
+    fs.rmSync(ent, { force: true }); yo.p = 0.99;
     res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': fs.statSync(sal).size });
     await pipeline(fs.createReadStream(sal), res);
   } catch (e) { if (!res.headersSent) json(500, { error: String(e.message || e).slice(0, 300) }); else res.destroy(); }
-  finally { fs.rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }, () => {}); }
+  finally { if (va === yo) va = null; fs.rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }, () => {}); }
 }

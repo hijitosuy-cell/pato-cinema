@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 // Los avisos de la tele: «A continuación» (abajo, mientras mirás) y la placa entre un programa y otro.
 const hm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -52,22 +52,24 @@ export function EstasViendo({ air, titulo, canal, vivo, sinAviso, faltan, oculto
 }
 
 // los primeros segundos de cada video: la foto del programa, desenfocada, con el nombre; después se va y queda solo el video
-export function Presenta({ id, canal, titulo, vivo, callado }) {
-  return <div className="tv-presenta" aria-hidden="true">{/^[\w-]{11}$/.test(id || '') && <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" />}{!callado && <div><em>{vivo ? 'En vivo' : 'Ahora'} · {canal}</em><b>{corto(titulo)}</b></div>}</div>;
-}
 
 // placa que tapa el cambio de programa
 // la cortina se baja una vez, con calma, para que arranque al instante cuando haga falta
 let cortina = 'mascot/cortina.mp4', pedida = false;
 export const prepararCortina = () => { if (pedida) return; pedida = true; fetch(cortina).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => { cortina = URL.createObjectURL(b); }).catch(() => { pedida = false; }); };
 const arrancar = (v) => { if (v) { v.muted = true; v.play().catch(() => { v.poster = 'mascot/cortina.webp'; }); } };
-export function Placa({ air }) {
-  if (!air) return null;
+// La cortina del canal. Tapa el paso de un programa a otro y también los primeros segundos de cada video de YouTube,
+// cuando su reproductor muestra el título y los botones. `abierta` la baja; al soltarla se cierra sola.
+export function Cortina({ abierta, cargando, air, titulo, vivo, callado, quieta }) {
+  const [esta, setEsta] = useState(abierta); const de = useRef(null);
+  useEffect(() => { if (abierta) { setEsta(true); return; } const t = setTimeout(() => setEsta(false), 480); return () => clearTimeout(t); }, [abierta]);
+  if (abierta && !esta || !de.current) de.current = { cargando }; if (abierta) Object.assign(de.current, { it: air?.it, titulo, vivo });
+  const x = de.current; if (!abierta && !esta) { de.current = null; return null; }
   return (
-    <div className="tv-placa">
-      {/* la cortina del canal, a pantalla completa (scripts/mosca3d.html la dibuja); si el aparato no deja arrancar videos, queda el logo quieto */}
-      <video className="tv-placa-video" src={cortina} autoPlay muted playsInline preload="auto" disablePictureInPicture aria-hidden="true" ref={arrancar} />
-      <div className="tv-placa-ya"><Foto it={air.it} /><div><em>Comienza ahora</em><b>{corto(air.it.title)}</b></div></div>
+    <div className={'tv-placa' + (x.cargando ? ' ya' : '') + (abierta ? '' : ' sale')} aria-hidden="true">
+      {/* la dibuja scripts/mosca3d.html. En las teles queda el logo quieto: muchas no pueden pasar dos videos a la vez */}
+      {quieta ? <img className="tv-placa-video" src="mascot/cortina.webp" alt="" /> : <video className="tv-placa-video" src={cortina} autoPlay muted playsInline preload="auto" disablePictureInPicture ref={arrancar} />}
+      {!(x.cargando && callado) && x.it && <div className="tv-placa-ya"><Foto it={x.it} /><div><em>{x.vivo ? 'En vivo' : x.cargando ? 'Ahora' : 'Comienza ahora'}</em><b>{corto(x.titulo)}</b></div></div>}
     </div>
   );
 }

@@ -45,21 +45,33 @@ async function arreglar() {
     if (!pend.length) return;
     const s = await servidor();
     if (!s?.ffmpeg) { for (const [id, mudo] of pend) await updateVideo(id, { sonido: mudo }); toast(`${pend.length === 1 ? 'Un video tiene' : pend.length + ' videos tienen'} el sonido en ${pend[0][1]}, que el navegador no reproduce. ${/^localhost$/.test(location.hostname) ? 'Cerrá Pato Cinema y abrilo de nuevo desde su ícono para que lo arregle' : 'Abrí Pato Cinema en la PC para arreglarlo'}.`, 'VolumeX', 9000); return; }
-    for (const [id, mudo] of pend) {
-      const v = await getVideo(id); if (!v) continue; const nombre = v.series ? `${v.series}${v.episode != null ? ` E${v.episode}` : ''}` : v.title;
-      toast(`Arreglando el sonido de «${nombre}» (venía en ${mudo}). Puede tardar unos minutos: no cierres la app.`, 'Volume2', 8000);
+    const total = pend.length; let hechas = 0;
+    while (pend.length) {
+      // primero el que se está mirando
+      const k = Math.max(0, pend.findIndex(([id]) => id === mirando)), [id, mudo] = pend[k];
+      const v = await getVideo(id); if (!v) { pend.splice(k, 1); continue; } const nombre = v.series ? `${v.series}${v.episode != null ? ` E${v.episode}` : ''}` : v.title;
+      const va = (p) => contar({ sonido: true, hechas, total, nombre, p, id, faltan: pend.map((x) => x[0]) }); va(0);
+      // la PC lo convierte mientras lo recibe (la mitad del trabajo); después vuelve y se guarda (la otra mitad)
+      const t = setInterval(async () => { const x = (await servidor())?.va; if (x && copias?.p < 0.5) va(x.p / 2); }, 2000);
       try {
         const viejo = await videoBlob(v);
-        const r = await fetch('audio', { method: 'POST', body: viejo }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
-        await cambiarArchivo(id, r);
+        const r = await fetch('audio', { method: 'POST', body: viejo }); clearInterval(t); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+        const bytes = +r.headers.get('content-length') || viejo.size; let n = 0, ult = 0;
+        const cuenta = new TransformStream({ transform(x, c) { n += x.byteLength; if (Date.now() - ult > 1000) { ult = Date.now(); va(0.5 + n / bytes * 0.49); } c.enqueue(x); } });
+        await cambiarArchivo(id, new Response(r.body.pipeThrough(cuenta), { headers: r.headers })); hechas++;
         dispatchEvent(new CustomEvent('patotv:sonido', { detail: id }));
         toast(`«${nombre}» ya tiene sonido`, 'Volume2', 5000);
-      } catch (e) { console.warn('sonido', e); await updateVideo(id, { sonido: mudo }); toast(`No pude arreglar el sonido de «${nombre}». El video quedó como estaba.`, 'VolumeX', 7000); }
+      } catch (e) { console.warn('sonido', e); await updateVideo(id, { sonido: mudo }); toast(`No pude arreglar el sonido de «${nombre}». El video quedó como estaba.`, 'VolumeX', 7000); } finally { clearInterval(t); }
+      pend.splice(pend.findIndex((x) => x[0] === id), 1);
     }
+    contar(null);
 }
+let mirando = null;
+/** El video que se está viendo se arregla antes que los demás */
+export const mirarPrimero = (id) => { mirando = id; };
 
 // ——— copias para el celular: los iPhone no abren MKV ni Dolby, y 3 GB por película no entran en un teléfono ———
-/** Cómo va la preparación de las copias: { hechas, total, nombre, p } o null si no hay nada en marcha */
+/** Cómo va el arreglo del sonido (con `sonido`) o la preparación de las copias: { hechas, total, nombre, p } o null si no hay nada en marcha */
 export let copias = null;
 const contar = (c) => { copias = c; dispatchEvent(new Event('patotv:copias')); };
 const fallidas = new Set();
