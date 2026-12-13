@@ -36,6 +36,21 @@ export function AContinuacion({ air, ahora, oculto }) {
   );
 }
 
+// «Estás viendo…»: a los 5 minutos y cada 12, sin pisar a «A continuación». En los directos y las cámaras, a los 20 segundos y cada 8 minutos
+export function EstasViendo({ air, titulo, canal, vivo, sinAviso, faltan, oculto }) {
+  const [ver, setVer] = useState(false); const id = `${canal}|${titulo}`;
+  useEffect(() => {
+    setVer(false); if (!titulo) return; const solo = vivo || sinAviso; let hasta = 0, sig = Date.now() + (solo ? 20000 : 5 * 60000);
+    const t = setInterval(() => {
+      const n = Date.now(); if (n < hasta) return; if (hasta) { hasta = 0; setVer(false); }
+      if (n >= sig) { sig = n + (solo ? 8 : 12) * 60000; if (!solo && faltan?.() < 90) return; hasta = n + 10000; setVer(true); }
+    }, 500);
+    return () => clearInterval(t);
+  }, [id, vivo]);
+  if (!ver || oculto || !titulo) return null;
+  return <div className="tv-sigue" aria-live="off"><Foto it={air?.it} /><div><em>{vivo ? 'Estás viendo en vivo' : 'Estás viendo'} · {canal}</em><b>{corto(titulo)}</b></div></div>;
+}
+
 // placa que tapa el cambio de programa
 // la cortina se baja una vez, con calma, para que arranque al instante cuando haga falta
 let cortina = 'mascot/cortina.mp4', pedida = false;

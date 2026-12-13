@@ -8,7 +8,7 @@ async function page(u) { await sleep(1800); const r = await fetch(u, { headers: 
 function videos(h) { const m = h.match(/var ytInitialData = (\{.*?\});<\/script>/s), o = new Map(); if (!m) return []; let j; try { j = JSON.parse(m[1]); } catch { return []; }
   const add = (id, t, l, js) => { if (id && l && !o.has(id) && !/solo para miembros|members only|"miembros"/i.test(js)) o.set(id, [id, t, secs(l)]); };
   JSON.stringify(j, (k, v) => { if ((k === 'videoRenderer' || k === 'gridVideoRenderer' || k === 'playlistVideoRenderer') && v?.videoId) add(v.videoId, v.title?.runs?.map((r) => r.text).join('') || v.title?.simpleText || '', v.lengthText?.simpleText, JSON.stringify(v.badges || '')); if (k === 'lockupViewModel' && v?.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') { const js = JSON.stringify(v); add(v.contentId, v.metadata?.lockupMetadataViewModel?.title?.content || '', (js.match(/"text":"(\d{1,2}(?::\d{2}){1,2})"/) || [])[1], js); } return v; }); return [...o.values()]; }
-const cola = JSON.parse(fs.readFileSync('scripts/canales/bajar.json', 'utf8')); let n = 0;
+const cola = JSON.parse(fs.readFileSync(process.argv[2] || 'scripts/canales/bajar.json', 'utf8')); let n = 0;
 async function una([h, qs = []]) {
   const f = D + nrm(h) + '.json', B = 'https://www.youtube.com/' + encodeURI(h); let d = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
   if (!d?.id) { const p = await page(B + '/videos'); if (freno) return; const id = (p.match(/"externalId":"(UC[\w-]{22})"/) || [])[1], name = (p.match(/<meta property="og:title" content="([^"]*)"/) || [])[1] || h; const l = id ? videos(await page('https://www.youtube.com/playlist?list=UULF' + id.slice(2))) : []; if (freno) return;

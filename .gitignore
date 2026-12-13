@@ -5,3 +5,5 @@ scripts/.cache
 .claude
 public/mascot/pato-taquillero.png
 .env
+
+.perfil-chrome

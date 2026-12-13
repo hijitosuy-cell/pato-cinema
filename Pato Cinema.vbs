@@ -34,7 +34,41 @@ If Not running Then
 End If
 chrome = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Google\Chrome\Application\chrome.exe"
 If fso.FileExists(chrome) Then
-  sh.Run """" & chrome & """ --app=http://localhost:4321 --start-maximized", 1, False
+  sh.Run """" & chrome & """" & Perfil() & " --app=http://localhost:4321 --start-maximized", 1, False
 Else
   sh.Run "cmd /c start msedge --app=http://localhost:4321 --start-maximized", 0, False
 End If
+
+' Chrome guarda la videoteca, los favoritos y el celular vinculado en cada usuario por separado.
+' Se abre siempre con el mismo: el que tiene la videoteca (queda anotado en .perfil-chrome).
+Function Perfil()
+  Perfil = ""
+  On Error Resume Next
+  base = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\Google\Chrome\User Data"
+  nota = dir & "\.perfil-chrome"
+  If fso.FileExists(nota) Then
+    elegido = Trim(fso.OpenTextFile(nota, 1).ReadLine)
+    If elegido <> "" And fso.FolderExists(base & "\" & elegido) Then
+      Perfil = " --profile-directory=""" & elegido & """"
+      Exit Function
+    End If
+  End If
+  mayor = 0 : elegido = ""
+  For Each c In fso.GetFolder(base).SubFolders
+    d = c.Path & "\IndexedDB\http_localhost_4321.indexeddb.leveldb"
+    If fso.FolderExists(d) Then
+      t = 0
+      t = fso.GetFolder(d).Size
+      If t > mayor Then
+        mayor = t
+        elegido = c.Name
+      End If
+    End If
+  Next
+  If elegido <> "" Then Perfil = " --profile-directory=""" & elegido & """"
+  If mayor > 100000 Then
+    Set f = fso.CreateTextFile(nota, True)
+    f.WriteLine elegido
+    f.Close
+  End If
+End Function

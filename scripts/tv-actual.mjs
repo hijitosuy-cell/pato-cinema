@@ -62,6 +62,8 @@ for (const [id, dir, nombre] of [...PROGRAMAS, ...SENALES]) {
   JSON.stringify(JSON.parse(m[1]), (k, v) => { if (k === 'lockupViewModel' && v?.contentId && /BADGE_STYLE_LIVE/.test(JSON.stringify(v.contentImage || ''))) l.push([v.contentId, v.metadata?.lockupMetadataViewModel?.title?.content || nombre]); return v; });
   for (const [v, t] of l.filter((x) => !BAD.test(x[1]) && !p.some((y) => y[2] === x[1].slice(0, 110))).slice(0, 3)) { await espera(300); const o = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + v)}`, { signal: AbortSignal.timeout(10000) }).catch(() => null); if (o?.ok) { p.push([id, v, t.slice(0, 110)]); break; } }
 }
+// cámaras en vivo (animales, ciudades, trenes…): las que están transmitiendo ahora y se dejan ver en otras páginas
+const { camaras } = await import('./tv-camaras.mjs'); Object.assign(c, await camaras(pag, (k) => previas.map((x) => x.c[k]).find((x) => x?.length), BAD));
 if (sinResp > 40) p = previas[0]?.p || []; console.log(`en directo ahora: ${p.length} (${sinResp} sin respuesta)`); for (const x of p) console.log(`   ${[...PROGRAMAS, ...SENALES].find((y) => y[0] === x[0])[2]}: ${x[2]}`);
 fs.writeFileSync(OUT, JSON.stringify({ t: antes ? antes.t : ya, t2: ya, c, d, p }));
-for (const [k, l] of Object.entries(c)) console.log(`${l.length >= 3 ? '✓' : '✗'} ${k}: ${l.length}${l[0] ? ` · lo último hace ${((ya - l[0][2] * 60000) / 36e5).toFixed(0)} h, lo más viejo ${((ya - Math.min(...l.map((v) => v[2])) * 60000) / DIA).toFixed(0)} días` : ''}`);
+for (const [k, l] of Object.entries(c)) if (!k.startsWith('cam-')) console.log(`${l.length >= 3 ? '✓' : '✗'} ${k}: ${l.length}${l[0] ? ` · lo último hace ${((ya - l[0][2] * 60000) / 36e5).toFixed(0)} h, lo más viejo ${((ya - Math.min(...l.map((v) => v[2])) * 60000) / DIA).toFixed(0)} días` : ''}`);
