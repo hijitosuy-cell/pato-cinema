@@ -1002,63 +1002,6 @@
    ]
   ]
  },
- "tv-penarol": {
-  "dias": 7,
-  "de": [
-   [
-    "UCFWnsk_yHCIEHcPcFieZMbQ",
-    "FIPO"
-   ]
-  ]
- },
- "tv-nacional": {
-  "dias": 7,
-  "de": [
-   [
-    "UCN4JBah1YUV9Qd8iQmjNq3Q",
-    "Club Nacional de Football Oficial",
-    1
-   ]
-  ]
- },
- "tv-celeste": {
-  "dias": 21,
-  "re": "celeste|selecci[oó]n uruguaya|uruguay (vs|v|-|\\d)|bielsa|suárez|cavani|forl[aá]n|valverde|araujo|darwin|uruguay",
-  "de": [
-   [
-    "UC3ISYzbFlQ013Qxm2M_nhZQ",
-    "PUNTO PENAL URUGUAY"
-   ],
-   [
-    "UCXs3pz0KCF6-2fHXUqHBX3w",
-    "Damián y la pelota"
-   ],
-   [
-    "UCmk22CFuAq2QDq_5ZbxdeWQ",
-    "El Espectador Deportes"
-   ],
-   [
-    "UCIPQZmwkEG8uD4_wgM2V8FA",
-    "LAS VOCES DEL FÚTBOL"
-   ],
-   [
-    "UC0jQd1_qQAT4an-dDaG1Sww",
-    "AUFTV"
-   ],
-   [
-    "UCFWnsk_yHCIEHcPcFieZMbQ",
-    "FIPO"
-   ],
-   [
-    "UCJsK09_R-Ty4XTPYwOx4KKg",
-    "ESTACIÓN PEÑAROL"
-   ],
-   [
-    "UCDL3CoH-0Svr4nofrmbilSQ",
-    "Pasión Tricolor"
-   ]
-  ]
- },
  "tv-uytele": {
   "dias": 14,
   "de": [

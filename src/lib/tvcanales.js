@@ -3,7 +3,7 @@ export const MUNDO = /^(dw|france 24|24 horas( rtve| \(españa\)|\b.*en vivo)|eu
 export const ESPANA = /españa|andaluc|canal sur|extremadura|pa[ií]s vasco|catalunya|canarias/i;
 // orden de las categorías: los canales van numerados de corrido, sin saltos. Lo que entra y sale (tu videoteca
 // y los directos) tiene sus números reservados, así los demás no cambian nunca durante el día
-export const ORDER = ['Fiestas', 'Uruguay', 'En directo ahora', 'Películas', 'Series', 'Nick, Disney, Cartoon y Boomerang', 'Dibujos animados', 'Infantil', 'Novelas', 'Noticias del mundo', 'Canales de América y España', 'Ídolos del fútbol', 'Fútbol', 'Deportes', 'Radios en vivo', 'Política y geopolítica', 'Streamers y youtubers', 'Podcasts y charlas', 'Humor y concursos', 'Documentales y ciencia', 'Épocas de la historia', 'Viajes y aventura', 'Ciudades del mundo', 'Cámaras en vivo', 'Animales', 'Misterio y terror', 'Conspiraciones y ovnis', 'Oficios y profesiones', 'Autos, motos y máquinas', 'Tribus urbanas y modas', 'Cultura y pensamiento', 'Cine por dentro', 'Videojuegos y colecciones', 'Cocina, hogar y salud', 'Música y relax', 'Cristianos', 'En inglés con subtítulos', 'Mi videoteca'];
+export const ORDER = ['Fiestas', 'Uruguay', 'En directo ahora', 'En vivo: tele, radio y deportes', 'Películas', 'En vivo: streamers', 'Series', 'Nick, Disney, Cartoon y Boomerang', 'Dibujos animados', 'En vivo: dibujos y comedia', 'Infantil', 'Novelas', 'Noticias del mundo', 'Canales de América y España', 'Ídolos del fútbol', 'Fútbol', 'Deportes', 'En vivo: más streamers', 'Radios en vivo', 'Política y geopolítica', 'Streamers y youtubers', 'Podcasts y charlas', 'Humor y concursos', 'En vivo: cámaras y documentales', 'Documentales y ciencia', 'Épocas de la historia', 'Viajes y aventura', 'Ciudades del mundo', 'Cámaras en vivo', 'Animales', 'Misterio y terror', 'Conspiraciones y ovnis', 'Oficios y profesiones', 'Autos, motos y máquinas', 'Tribus urbanas y modas', 'Cultura y pensamiento', 'Cine por dentro', 'Videojuegos y colecciones', 'Cocina, hogar y salud', 'Música y relax', 'Cristianos', 'En inglés con subtítulos', 'Mi videoteca'];
 // la guía va en el mismo orden que los números
 export const ORDEN_GUIA = ORDER;
 const pos = (g) => { const i = ORDER.indexOf(g); return i < 0 ? 99 : i; };
@@ -13,14 +13,28 @@ const porPais = (l) => l.map((c) => [(PAIS.findIndex((r) => r.test(c.name)) + 10
 // Uruguay: primero lo que está en vivo y Salto, después lo del día y al final lo grabado
 const URU = ['vivo-canalmas-uy', 'tv-salto', 'no-canal4', 'no-canal10', 'no-teledoce', 'no-canal5', 'no-tvciudad', 'tv-uyactualidad', 'tv-uytele', 'tv-uyprogramas', 'tv-santoysena', 'tv-uymundo', 'tv-cd-montevideo'];
 const lugar = (c) => (URU.indexOf(c.key) + 99) % 99 + (URU.includes(c.key) ? 0 : 99);
-export function numerar(list, catOf) {
+// los directos van repartidos en tandas entre los demás canales, para no tener setenta seguidos. Con lugar guardado para cada
+// tanda, que empiece o termine un directo no corre a los demás
+const TANDAS = { 'En vivo: tele, radio y deportes': 40, 'En vivo: streamers': 30, 'En vivo: dibujos y comedia': 30, 'En vivo: más streamers': 40, 'En vivo: cámaras y documentales': 20 };
+export function tandaDe(c) {
+  if (c.cat !== 'En directo ahora') return null;
+  if (/^(tw|kick)-/.test(c.key)) return CONOCIDOS.has(c.key) ? 'En vivo: streamers' : 'En vivo: más streamers';
+  const d = c.desc || '';
+  return /dibujos|chicos|looney|comedia|animaci[oó]n|cap[ií]tulos|vecinos/i.test(d) ? 'En vivo: dibujos y comedia' : /· (c[aá]maras|ciudades|animales|documentales|casos)/i.test(d) ? 'En vivo: cámaras y documentales' : /· streamer/i.test(d) && !/argentina|uruguay/i.test(d) ? 'En vivo: streamers' : 'En vivo: tele, radio y deportes';
+}
+export function numerar(list, catOf0) {
+  const catOf = (c) => tandaDe(c) || catOf0(c);
   const by = new Map(); list.forEach((c) => { const g = catOf(c); if (!by.has(g)) by.set(g, []); by.get(g).push(c); });
-  const out = []; for (const g of [...by.keys()].sort((a, b) => pos(a) - pos(b))) for (const c of g === 'Canales de América y España' ? porPais(by.get(g)) : g === 'Uruguay' ? [...by.get(g)].sort((a, b) => lugar(a) - lugar(b)) : by.get(g)) out.push({ ...c, g });
   // Mi videoteca (lo que subiste vos) va siempre en el canal 10, fácil de recordar
-  const i = out.findIndex((c) => c.key === 'mi-videoteca');
-  if (i >= 0) out.splice(Math.min(9, out.length - 1), 0, ...out.splice(i, 1));
-  // los directos van del 30 en adelante y lo que sigue arranca siempre en el 150: que empiece o termine uno no corre a los demás
-  const VIVO = pos('En directo ahora'); let u = 0; return out.map((c) => ({ ...c, n: (u = Math.max(u + 1, c.key === 'mi-videoteca' || pos(c.g) < VIVO ? 1 : pos(c.g) === VIVO ? 30 : 150)) }));
+  const mia = list.find((c) => c.key === 'mi-videoteca'), out = []; let u = 0;
+  const pone = (c, g) => { if (++u === 10 && mia) { out.push({ ...mia, g: catOf(mia), n: u++ }); } out.push({ ...c, g: TANDAS[g] ? 'En directo ahora' : g, n: u }); };
+  for (const g of [...new Set([...by.keys(), ...Object.keys(TANDAS)])].sort((a, b) => pos(a) - pos(b))) {
+    const l = (by.get(g) || []).filter((c) => c !== mia), de = TANDAS[g] && Math.ceil((u + 1) / 10) * 10; if (de) u = de - 1;
+    for (const c of g === 'Canales de América y España' ? porPais(l) : g === 'Uruguay' ? [...l].sort((a, b) => lugar(a) - lugar(b)) : l) pone(c, g);
+    if (de) u = Math.max(u, de + TANDAS[g] - 1);
+  }
+  if (mia && !out.some((c) => c.key === mia.key)) out.push({ ...mia, g: catOf(mia), n: u + 1 });
+  return out;
 }
 // desfase de la programación de cada canal: depende del canal, no del número
 export const desfase = (c) => { let h = 7; for (const x of c.key) h = (h * 31 + x.charCodeAt(0)) % 1e6; return h; };
@@ -28,8 +42,10 @@ const DESC = { 'Cocina, hogar y salud': 'Para la casa y para vos', 'Política y 
 export const descOf = (c) => c.desc || DESC[c.g] || '';
 // lo ya visto en este aparato no vuelve a salir por dos meses (si el canal tiene con qué reemplazarlo)
 const SEEN = 'patotv:visto', DAY = 864e5;
+// el día cambia a las 5 de la mañana de acá, no a la medianoche de Londres (que eran las 21:00, en plena noche de tele)
+const hoyEs = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4 - 5 * 36e5) / DAY);
 const read = () => { try { return JSON.parse(localStorage.getItem(SEEN)) || {}; } catch { return {}; } };
-export function marcarVisto(id) { if (!id) return; const m = read(); m[id] = Math.floor(Date.now() / DAY); try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch {} }
+export function marcarVisto(id) { if (!id) return; const m = read(); m[id] = hoyEs(); try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch {} }
 // los que YouTube no deja ver (borrados, solo para miembros, bloqueados en el país) no vuelven a salir en este aparato
 const MALOS = 'patotv:malos';
 // Programación del día: los videos de estos días de cada canal de actualidad (la rehace GitHub cada dos horas, ver scripts/tv-actual.mjs)
@@ -67,15 +83,18 @@ const malos = () => { try { return JSON.parse(localStorage.getItem(MALOS) || '[]
 export function marcarMalo(id) { const l = malos(); if (!id || l.includes(id) || !navigator.onLine) return; try { localStorage.setItem(MALOS, JSON.stringify([...l, id].slice(-1500))); } catch {} }
 export function sinRepetir(list) {
   const mal = new Set(malos()); if (mal.size) list = list.map((c) => { if (c.live || c.mine) return c; const items = c.items.filter((i) => !mal.has(i.yt)); return items.length && items.length < c.items.length ? { ...c, items } : c; });
-  const m = read(), dia = Math.floor(Date.now() / DAY), min = dia - 60; let dirty = false;
+  const m = read(), dia = hoyEs(), min = dia - 60; let dirty = false;
   for (const k in m) if (m[k] < min) { delete m[k]; dirty = true; } if (dirty) try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch {}
-  return list.map((c) => { if (c.live || c.mine || c.items[0]?.cam) return c; const left = c.items.filter((i) => !(m[i.yt || i.iaId] < dia)); // lo visto hoy recién sale mañana: si no, al volver a entrar se correría toda la programación
+  // lo que quedó por la mitad no se saca: el canal tiene que seguir desde ahí
+  let va = {}; try { va = JSON.parse(localStorage.getItem('patotv:va')) || {}; } catch {}
+  return list.map((c) => { if (c.live || c.mine || c.items[0]?.cam) return c; const left = c.items.filter((i) => !(m[i.yt || i.iaId] < dia) || (va[c.key]?.id && va[c.key].id === (i.yt || i.url))); // lo visto hoy recién sale mañana: si no, al volver a entrar se correría toda la programación
     return left.length !== c.items.length && left.reduce((a, b) => a + b.dur, 0) > 4 * 3600 ? { ...c, items: left } : c; });
 }
 // Directos de Twitch: la miniatura pública existe solo mientras el canal está transmitiendo
 const TW = [['elmariana', 'ElMariana'], ['arigameplays', 'AriGameplays'], ['alondrissa', 'Alondrissa · Las Yeguas'], ['elded', 'ElDed'], ['robleis', 'Robleis'], ['missasinfonia', 'MissaSinfonía'], ['staryuuki', 'StarYuuki'], ['vegetta777', 'Vegetta777'], ['cristinini', 'Cristinini'], ['perxitaa', 'Perxitaa'], ['nimuvt', 'Nimu'], ['aldo_geo', 'Aldo Geo'], ['natalan', 'Natalan'], ['mayichi', 'Mayichi'], ['amablitz', 'Amablitz'], ['westcol', 'Westcol'], ['gemita', 'Gemita'], ['conterstine', 'Conterstine'], ['rickyedit', 'RickyEdit'], ['willyrex', 'Willyrex'], ['karchez', 'Karchez'], ['menostrece', 'Menos Trece'], ['alexelcapo', 'Alexelcapo'], ['reventxz', 'Reven'], ['tanizen', 'Tanizen'], ['orslok', 'Orslok'], ['werlyb', 'Werlyb'], ['zeling', 'Zeling'], ['ibai', 'Ibai'], ['rubius', 'Rubius'], ['illojuan', 'IlloJuan'], ['elxokas', 'El Xokas'], ['thegrefg', 'TheGrefg'], ['auronplay', 'AuronPlay'], ['juansguarnizo', 'Juan Guarnizo'], ['rivers_gg', 'Rivers'], ['quackity', 'Quackity'], ['spreen', 'Spreen'], ['coscu', 'Coscu'], ['lacobraaa', 'La Cobra'], ['davooxeneize', 'Davoo Xeneize'], ['goncho', 'Goncho'], ['unicornio', 'Unicornio'], ['carreraaa', 'Carrera'], ['papigavi', 'Papi Gavi'], ['djmariio', 'DjMaRiiO'], ['gerardromero', 'Gerard Romero'], ['kingsleague', 'Kings League'], ['xbuyer', 'xBuyer'], ['robertpg', 'Robert PG'], ['knekro', 'Knekro'], ['ernesto', 'Ernesto'], ['biyin_', 'Biyín'], ['roberto_cein', 'Roberto Cein'], ['mariana', 'Mariana'], ['axozer', 'Axozer'], ['luzu', 'Luzu'], ['reborn_live', 'Reborn']];
 // Kick: el estado público del canal dice si está transmitiendo; se ve con su reproductor oficial
 const KICK = [['westcol', 'Westcol'], ['alondrissa', 'Alondrissa · Las Yeguas'], ['elzeein', 'ElZeein'], ['lonche', 'Lonche'], ['robleis', 'Robleis'], ['cristorata7', 'Cristorata7'], ['thegrefg', 'TheGrefg'], ['natalan', 'Natalan'], ['pelicanger', 'Pelicanger'], ['daarick', 'Daarick'], ['shadoune666', 'Shadoune'], ['conterstine', 'Conterstine'], ['davooxeneize', 'Davoo Xeneize'], ['lacobraaa', 'La Cobra'], ['coscu', 'Coscu'], ['spreen', 'Spreen'], ['goncho', 'Goncho'], ['unicornio', 'Unicornio'], ['mernuel', 'Mernuel'], ['brunenger', 'Brunenger'], ['momoladinastia', 'Momo'], ['duendepablo', 'Duende Pablo'], ['frankkaster', 'Frankkaster'], ['juansguarnizo', 'Juan Guarnizo'], ['djmariio', 'DjMaRiiO'], ['luzutv', 'Luzu TV'], ['olgaenvivo', 'OLGA']];
+const CONOCIDOS = new Set([...TW.map(([x]) => 'tw-' + x), ...KICK.map(([x]) => 'kick-' + x)]);
 const canal = (key, name, donde, it) => ({ key, name: `${name} · en directo`, quien: name, desc: `${name} transmitiendo ahora en ${donde}`, es: 'audio', live: true, ads: true, cat: 'En directo ahora', items: [{ live: true, dur: 86400, ...it }] });
 // Los hispanos más vistos de Kick en este momento, sean quienes sean (sin apuestas ni contenido para adultos)
 const NO_KICK = /slots|casino|gambl|poker|betting|apuesta|roulette|hot tub|pools|asmr|body art|sleep/i, NO_TIT = /\+18|18\+|sexy|\bsexo|porn|casino|slots|apuesta|stake\b|\bnsfw/i;

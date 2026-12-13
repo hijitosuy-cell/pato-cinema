@@ -19,7 +19,7 @@ import SalaTele from '../components/SalaTele.jsx';
 import FuncionesTele from '../components/FuncionesTele.jsx';
 import { useNumero } from '../lib/numero.js';
 import { mudarCanales, useFavoritos, useLuzBaja, useReloj, falta, favoritos, useSoloFav, pasoFav, STYLES } from '../lib/funciones.js';
-import { numerar, descOf, marcarVisto, marcarMalo, sinRepetir, directos, programacionDelDia, agendaDeportes, delServidor, aplicarDelDia, siguienteDeHoy, marcarHoy, cuando, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
+import { numerar, tandaDe, descOf, marcarVisto, marcarMalo, sinRepetir, directos, programacionDelDia, agendaDeportes, delServidor, aplicarDelDia, siguienteDeHoy, marcarHoy, cuando, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { guardarCodigoCasa } from '../lib/casa.js';
 import { probarVivo } from '../lib/ytvivo.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, seedSpanish, twoLines } from '../lib/subs.js';
@@ -30,10 +30,24 @@ const EPOCH = Date.UTC(2026, 0, 1);
 const pad = (n) => String(n).padStart(2, '0');
 const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
+// Al volver a entrar, cada canal sigue desde lo que estaba pasando: si la lista de videos cambió mientras tanto
+// (una actualización, un video que se sacó, la medianoche), la programación no se corre
+const idDe = (it) => it.local || it.casa || it.yt || it.url;
+let va0 = null; const anclas = new Map();
+const reanclar = () => { va0 = null; anclas.clear(); };
+function ancla(ch, total) {
+  const g = anclas.get(ch.key); if (g?.items === ch.items) return g.ms;
+  va0 ||= vaLeer(); const v = va0[ch.key], now = Date.now(); let ms = 0;
+  if (v && !v.hoy && !ch.items[0]?.cam && now - v.ini < 12 * 36e5) {
+    let p = (now - v.ini) / 1000; const i = ch.items.findIndex((it) => idDe(it) === v.id);
+    if (i >= 0) { for (let k = 0; k < i; k++) p += ch.items[k].dur; ms = (p - (((now - EPOCH) / 1000 + desfase(ch)) % total)) * 1000; }
+  }
+  anclas.set(ch.key, { items: ch.items, ms }); return ms;
+}
 function onAir(ch, now = Date.now()) {
   const total = ch.items.reduce((a, b) => a + b.dur, 0);
   if (!total) return null;
-  let t = ((now - EPOCH) / 1000 + desfase(ch)) % total; // cada canal va desfasado
+  let t = (((now + ancla(ch, total) - EPOCH) / 1000 + desfase(ch)) % total + total) % total; // cada canal va desfasado
   for (let i = 0; i < ch.items.length; i++) {
     const it = ch.items[i];
     if (t < it.dur) {
@@ -267,7 +281,7 @@ function Epg({ channels, ci, now, onPick }) {
   const x = (t) => ((t - start) / 60000) * PX;
   const groups = useMemo(() => {
     const m = new Map();
-    channels.forEach((c, k) => { const g = catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push([c, k]); });
+    channels.forEach((c, k) => { const g = tandaDe(c) || catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push([c, k]); });
     return [...m].filter(([, l]) => l.length).sort((a, b) => ORDEN_GUIA.indexOf(a[0]) - ORDEN_GUIA.indexOf(b[0]));
   }, [channels]);
   const [cat, setCat] = useState(groups[0]?.[0]);
@@ -614,7 +628,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   const [placa, setPlaca] = useState(false); const placaT = useRef(); const antes = useRef({});
   useEffect(() => { const t = setTimeout(prepararCortina, 6000); return () => clearTimeout(t); }, []);
   const cortina = () => { setPlaca(Date.now()); clearTimeout(placaT.current); placaT.current = setTimeout(() => setPlaca(false), 5000); };
-  const [prog, setProg] = useState(0); // avanza al siguiente programa
+  useState(reanclar); const [prog, setProg] = useState(0); // avanza al siguiente programa
   // subtítulos de los programas de YouTube: apagados salvo que se pidan; el idioma se elige (español de entrada)
   const [ytCc, setYtCc] = useState(() => { try { const v = localStorage.getItem('patotv:ytcc'); return v === null ? null : v === '1'; } catch { return null; } });
   const [ccLang, setCcLang] = useState(() => { try { return localStorage.getItem('patotv:cclang') || 'es'; } catch { return 'es'; } });
@@ -746,7 +760,7 @@ function TvSet({ channels, onVivo, onApagar }) {
       if (d?.event === 'onError' && yt.vivo) { finVivo(); return; }
       // ya no es un directo sino su grabación: nunca se pasa un partido o relato viejo como si fuera en vivo
       if (yt.vivo && ytState.current === 1 && d?.info?.videoData?.video_id === yt.id && d.info.videoData.isLive === false && Date.now() - yt.k > 2500) { if (malVisto.current === yt.k) return; malVisto.current = yt.k; ytCmd('pauseVideo'); if (esAgenda(ch.key)) toast('Esa transmisión ya terminó', 'Tv'); finVivo(); return; }
-      if ((yt.hoy || yt.list || yt.suelto) && typeof d?.info?.currentTime === 'number') {
+      if (!yt.vivo && (yt.id || yt.list) && typeof d?.info?.currentTime === 'number') {
         const i = d.info, x = vaDe.current; if (x.k !== yt.k) vaDe.current = { k: yt.k, t: 0 }; const y = vaDe.current;
         if (i.videoData?.video_id) { if (y.id !== i.videoData.video_id) { y.dur = 0; y.t = 0; } y.id = i.videoData.video_id; y.vivo = i.videoData.isLive; } if (i.duration > 0) y.dur = i.duration;
         if (ytState.current === 1 && y.id && !y.vivo && y.dur > 30 && i.currentTime > 1 && (yt.list || y.id === yt.id) && Date.now() - y.t > 4000) { y.t = Date.now(); vaGuardar(ch.key, { id: y.id, ini: Math.round(Date.now() - i.currentTime * 1000), dur: Math.round(y.dur), ...(yt.hoy && { hoy: yt.hoy }) }); }
@@ -787,10 +801,11 @@ function TvSet({ channels, onVivo, onApagar }) {
   useEffect(() => { const t = setInterval(() => { setAir(onAir(chAhora.current, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ch.key]);
 
   // lo que se miró un buen rato no vuelve a salir en este aparato por dos meses
+  useEffect(() => { const it = air?.it; if (!it || it.live || it.cam || it.yt || it.enlazar || !idDe(it)) return; const t = setInterval(() => { const v = vref.current; if (v && !v.paused && v.currentTime > 1) vaGuardar(ch.key, { id: idDe(it), ini: Math.round(Date.now() - v.currentTime * 1000), dur: Math.round(it.dur) }); }, 4000); return () => clearInterval(t); }, [ch.key, air?.it]);
   useEffect(() => { const it = air?.it; if (!it || it.live || it.cam || !(it.yt || it.iaId)) return; const t = setTimeout(() => marcarVisto(it.yt || it.iaId), Math.min(600, it.dur * 0.4) * 1000); return () => clearTimeout(t); }, [ch.key, air?.it.yt, air?.it.iaId]);
   useEffect(() => { if (!yt?.hoy) return; const t = setTimeout(() => marcarHoy(yt.id), 240000); return () => clearTimeout(t); }, [yt?.k]);
   const enYt = !!yt && !yt.tw;
-  const ytCcOn = ytCc ?? ch.key === 'tv-yestheory';
+  const ytCcOn = ytCc ?? /^tv-(yestheory|cineia)$/.test(ch.key);
   const ccOn = enYt ? ytCcOn : cc;
   const toggleCc = () => {
     if (yt?.tw) { toast('Los subtítulos de este directo los maneja su plataforma', 'Subtitles'); return; }
