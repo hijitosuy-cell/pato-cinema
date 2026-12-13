@@ -2460,6 +2460,11 @@ html.can-on, html.can-on body { overflow: hidden; } html.can-on .tabbar, html.ca
 .tv-sigue div:only-child { padding: 3px 0 3px 7px; }
 .tv-sigue em, .tv-placa em { font-style: normal; font-weight: 500; font-size: clamp(8.5px, 1.05cqw, 12.5px); line-height: 1.25; color: rgba(255,255,255,.72); white-space: nowrap; }
 .tv-sigue b, .tv-placa-ya b { font-size: clamp(10.5px, 1.3cqw, 15.5px); line-height: 1.25; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* nada se sale del cartel: el canal se recorta con «…» y el título usa hasta dos renglones */
+.tv-sigue { box-sizing: border-box; overflow: hidden; }
+.tv-sigue div { flex: 1 1 auto; max-width: 100%; }
+.tv-sigue em { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tv-sigue b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 @keyframes tv-sigue-in { from { transform: translateY(18px) scale(.86); opacity: 0; } }
 .tv-placa { position: absolute; inset: 0; z-index: 22; background: #1553e0; pointer-events: none; overflow: hidden; animation: tv-placa 5s both; }
 .tv-placa video.tv-placa-video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; background: none; }

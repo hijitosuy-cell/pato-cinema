@@ -11,7 +11,7 @@ const pos = (g) => { const i = ORDER.indexOf(g); return i < 0 ? 99 : i; };
 const PAIS = ['uruguay', 'argentin|neuqu|fueguin', 'paraguay', 'chile', 'per[uú]', 'bolivia', 'm[eé]xico', 'colombia|telepac', 'ecuador|telerama', 'venezuela', 'panam', 'costa rica', 'honduras', 'guatemala', 'salvador', 'rep\\. dom', 'puerto rico', 'ee\\. uu'].map((x) => new RegExp(x, 'i'));
 const porPais = (l) => l.map((c) => [(PAIS.findIndex((r) => r.test(c.name)) + 100) % 100, c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 // Uruguay: primero lo que está en vivo y Salto, después lo del día y al final lo grabado
-const URU = ['vivo-canalmas-uy', 'tv-salto', 'no-canal4', 'no-canal10', 'no-teledoce', 'no-canal5', 'no-tvciudad', 'tv-uyactualidad', 'tv-uyprogramas'];
+const URU = ['vivo-canalmas-uy', 'tv-salto', 'no-canal4', 'no-canal10', 'no-teledoce', 'no-canal5', 'no-tvciudad', 'tv-uyactualidad', 'tv-ladiaria', 'tv-uyprogramas', 'tv-lacolumna'];
 const lugar = (c) => (URU.indexOf(c.key) + 99) % 99 + (URU.includes(c.key) ? 0 : 99);
 // los directos van repartidos en tandas entre los demás canales, para no tener setenta seguidos. Con lugar guardado para cada
 // tanda, que empiece o termine un directo no corre a los demás
