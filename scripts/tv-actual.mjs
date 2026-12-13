@@ -60,7 +60,7 @@ const { PROGRAMAS, SENALES } = await import('../src/lib/programas.js'); let p = 
 for (const [id, dir, nombre] of [...PROGRAMAS, ...SENALES]) {
   const h = await pag(`https://www.youtube.com/${encodeURIComponent(dir)}/streams`), m = h.match(/var ytInitialData = (\{.*?\});<\/script>/s); if (!m) { sinResp++; continue; } const l = [];
   JSON.stringify(JSON.parse(m[1]), (k, v) => { if (k === 'lockupViewModel' && v?.contentId && /BADGE_STYLE_LIVE/.test(JSON.stringify(v.contentImage || ''))) l.push([v.contentId, v.metadata?.lockupMetadataViewModel?.title?.content || nombre]); return v; });
-  for (const [v, t] of l.filter((x) => !BAD.test(x[1])).slice(0, 3)) { await espera(300); const o = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + v)}`, { signal: AbortSignal.timeout(10000) }).catch(() => null); if (o?.ok) { p.push([id, v, t.slice(0, 110)]); break; } }
+  for (const [v, t] of l.filter((x) => !BAD.test(x[1]) && !p.some((y) => y[2] === x[1].slice(0, 110))).slice(0, 3)) { await espera(300); const o = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + v)}`, { signal: AbortSignal.timeout(10000) }).catch(() => null); if (o?.ok) { p.push([id, v, t.slice(0, 110)]); break; } }
 }
 if (sinResp > 40) p = previas[0]?.p || []; console.log(`en directo ahora: ${p.length} (${sinResp} sin respuesta)`); for (const x of p) console.log(`   ${[...PROGRAMAS, ...SENALES].find((y) => y[0] === x[0])[2]}: ${x[2]}`);
 fs.writeFileSync(OUT, JSON.stringify({ t: antes ? antes.t : ya, t2: ya, c, d, p }));
