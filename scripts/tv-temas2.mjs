@@ -38,6 +38,7 @@ export const TEMAS3 = [
   ['tv-ladiaria', 'la diaria: en vivo, entrevistas y podcasts', 'Uruguay', 'la diaria Radio cuando está al aire; si no, sus entrevistas y podcasts', ['@ladiaria_'], { min: 8, no: /la diaria radio|sexual/i, vivos: ['UCu0rrtxKLExB_fNSAJ_SU9A'] }],
   ['tv-lacolumna', 'La Columna, con Mario Bellón', 'Uruguay', 'Arquitectura, vivienda y construcción en Uruguay', ['@MarioBellon-LaColumna'], { min: 8 }],
   // dibujos y series
+  ['tv-di-siempre', 'Picapiedra, Scooby-Doo, Rugrats y más', 'Dibujos clásicos', 'Los Supersónicos, Pinky y Cerebro, La Vaca y el Pollito, KND, Dexter, Coraje, Arnold y Rocket Power', ['@seldibujosretro'], { min: 0.8, max: 400, suelto: 1, en: 1 }],
   ['tv-di-espias', 'Tres Espías, Martin Mystery y Johnny Test', DI, 'Misiones, monstruos y experimentos: capítulos enteros', l('@TresEspiasSinLimite @MartinMysteryOficial @WildBrainParquedeAdrenalina @WildBrainCasaEmbrujada'), { libre: 1, min: 18, re: /esp[ií]as|t\d+ ?ep ?\d|martin mystery|johnny test|sabrina/i, no: /navid|season 01|lego|mr\.? bean/i }],
   ['tv-di-hadas', 'Winx, LoliRock, Ever After High y Monster High', DI, 'Magia, música y amistad', l('@LoliRockOficial @newwinxclubspain @EverAfterHighLatinoamerica @MonsterHighLatinoamerica'), { libre: 1, min: 4, no: /navid|howliday|m[uú]sica video|\(clip|\bclip\b/i }],
   ['tv-di-barbie', 'Barbie: películas y series', DI, 'Películas, Barbie Dreamtopia y la casa de los sueños', l('@BarbieenCastellano @barbielatinoamericano'), { libre: 1, min: 8, no: /navid|cascanueces|armario|htm|diy/i, suelto: 1 }],

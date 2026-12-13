@@ -24,20 +24,20 @@ const INGLES_FUERA = new Set(['fiesta-navidad-alf']);
 
 // ---- series y dibujos: de qué década es cada uno ------------------------------------------------
 // [nombre, D dibujos | S serie, década del estreno, marca, dónde buscar (cuentas oficiales o canales ya armados), título, lo que no]
-const WB = ['@WBKidsLatino', '@WBKidsEspaña', '@CartoonLA', '@DCKidsLatino', 'tv-looney', 'tv-tomyjerry', 'tv-scooby', 'yt-clasicos', 'yt-hanna', 'yt-tarde'];
+const WB = ['@GenWBLatino', '@WBKidsLatino', '@WBKidsEspaña', '@CartoonLA', '@DCKidsLatino', 'tv-looney', 'tv-tomyjerry', 'tv-scooby', 'yt-clasicos', 'yt-hanna', 'yt-tarde'];
 const NK = ['@NickEnEspañol', '@bobesponjaespanol', '@teennick', 'yt-tarde', 'tv-tortugas', 'tv-nickseries'], DS = ['@DisneyChannelLA', '@DisneyChannelES', '@DisneyXDLA', '@disneyjrla', '@DisneyReplayOficial', 'tv-disneyseries'];
-const CN = ['@CartoonLA', '@Ben10LA', '@LasChicasSuperpoderosasLA', '@WBKidsLatino', 'yt-tarde'], RT = ['@RTVEArchivo', '@RTVESeries_', 'tv-rtveseries'], TF = ['@Telefe', '@NovelasTelefe', 'tv-telefeseries'], TR = ['@eltrece', 'tv-eltreceseries'];
+const CN = ['@CartoonLA', '@cartoonnetworkes', '@Ben10LA', '@LasChicasSuperpoderosasLA', '@WBKidsLatino', 'yt-tarde'], RT = ['@RTVEArchivo', '@RTVESeries_', 'tv-rtveseries'], TF = ['@Telefe', '@NovelasTelefe', 'tv-telefeseries'], TR = ['@eltrece', 'tv-eltreceseries'];
 const CAP = /cap[ií]tulo|\bcap\b|episodio|\d+x\d+|t\d+\s*[·e/-]/i;
 export const OBRAS = [
   ['Tom y Jerry', 'D', 1940, 'boom', WB, /tom (y|&|and) jerry/i, /fren[eé]s[ií] oto|locura oto|vacaciones de verano|detectives|garrapatas|gokko|hora de tom|tom and jerry show|navi|snowman|tik ?tok|aprend|adivina|juegos? para|br[uú]jula/i],
   ['El show de Tom y Jerry', 'D', 2010, 'boom', WB, /tom y jerry.*(detectives|garrapatas)|(fren[eé]s[ií] oto|locura oto|vacaciones de verano).*tom y jerry/i, /gokko/i],
-  ['Looney Tunes', 'D', 1940, 'boom', WB, /looney.*cl[aá]sic|cl[aá]sic.*looney/i, /gokko|superestrella|builders|new looney|looney tunes cartoons|looney tunes show|baby looney|navi/i],
-  ['El show de los Looney Tunes', 'D', 2010, 'boom', WB, /looney tunes|bugs bunny|pato lucas|porky|silvestre|correcaminos/i, /cl[aá]sic|gokko|superestrella|builders|looney tunes cartoons|baby looney|beb[eé]|navi/i],
+  ['Looney Tunes', 'D', 1940, 'boom', WB, /looney.*cl[aá]sic|cl[aá]sic.*looney|looney.*@genwb/i, /loonatics|pel[ií]cula|temporada 20|gokko|superestrella|builders|new looney|looney tunes cartoons|looney tunes show|baby looney|navi/i],
+  ['El show de los Looney Tunes', 'D', 2010, 'boom', WB, /looney tunes|bugs bunny|pato lucas|porky|silvestre|correcaminos/i, /@genwb|cl[aá]sic|gokko|superestrella|builders|looney tunes cartoons|baby looney|beb[eé]|navi/i],
   ['El Pájaro Loco', 'D', 1940, 'boom', ['tv-pajaroloco', 'yt-garfield', '@ElPajaroLoco'], /cl[aá]sic/i, /pel[ií]cula|navid/i],
   ['El nuevo show del Pájaro Loco', 'D', 1990, '', ['tv-pajaroloco', '@ElPajaroLoco'], /pájaro loco|woody|chilly willy/i, /cl[aá]sic|pel[ií]cula|navid|marat[oó]n|\b7 episodios|tr[aá]iler/i],
   ['Popeye', 'D', 1960, '', ['@popeyeyamigos-espanol1854', 'tv-popeye', 'ytc-popeye'], /popeye/i, /nuevo popeye/i],
   ['El nuevo show de Popeye', 'D', 1970, '', ['@popeyeyamigos-espanol1854', 'tv-popeye'], /nuevo popeye/i, /navid/i],
-  ['Los Picapiedra', 'D', 1960, 'boom', WB, /picapiedra|pedro y vilma/i],
+  ['Los Picapiedra', 'D', 1960, 'boom', WB, /picapiedra|pedro y vilma|vilma y betty/i],
   ['Los Supersónicos', 'D', 1960, 'boom', WB, /supers[oó]nicos|jetsons/i],
   ['Don Gato, Yogui y Jonny Quest', 'D', 1960, 'boom', WB, /don gato|oso yogui|jonny quest|autos locos|magilla|pepe p[oó]tamo/i],
   ['La Pantera Rosa', 'D', 1960, '', ['@panterarosalatino5899', 'tv-panterarosa'], /pantera rosa.*(cap[ií]tulo|latino)/i, /documental|navid/i],
@@ -62,10 +62,10 @@ export const OBRAS = [
   ['La Pequeña Lulú', 'D', 1990, '', ['@LaPequenaLuluWildBrain'], /./],
   ['Caillou y Franklin', 'D', 1990, '', ['ytc-topo', '@CaillouEspanol', '@TreehouseDirectLatAm'], /caillou|franklin/i],
   ['Pokémon', 'D', 1990, '', ['ytc-pokemon'], /pok[eé]mon.*(johto|liga a[ñn]il|kanto|naranja)|(johto|liga a[ñn]il|kanto|naranja).*pok[eé]mon/i, /m[uú]sica/i],
-  ['Nicktoons de los 90', 'D', 1990, 'nick', NK, /rugrats|hey,? arnold|cat ?dog|thornberrys|rocko|castores|aventuras en pañales|rocket power/i, /2020|2021/],
+  ['Nicktoons de los 90', 'D', 1990, 'nick', NK, /rugrats|hey,? arnold|cat ?dog|thornberrys|rocko|castores|aventuras en pañales|rocket power/i, /2020|2021|demasiadas ang/i],
   ['Bob Esponja', 'D', 1990, 'nick', NK, /bob esponja/i, /kamp koral|tr[aá]iler|patricio estrella show/i],
   ['Las Chicas Superpoderosas', 'D', 2010, 'cn', CN, /superpoderosas/i],
-  ['Dexter, Johnny Bravo, Coraje y más', 'D', 1990, 'cn', CN, /dexter|johnny bravo|vaca y (el )?pollito|coraje.*(perro|cobarde)|ed,? edd/i],
+  ['Dexter, Johnny Bravo, Coraje y más', 'D', 1990, 'cn', CN, /laboratorio de dexter|johnny bravo|vaca y (el )?poll(ito|o)|coraje.*(perro|cobarde)|agallas, el perro|ed,? edd/i],
   ['Recreo y otros clásicos de Disney', 'D', 1990, 'disney', DS, /recreo|doug|timon y pumba|aladd[ií]n.*serie|hércules.*serie/i],
   ['Oggy y las Cucarachas', 'D', 1990, '', ['yt-sin-palabras', '@OggyandhisFriends'], /oggy/i, /zig|next gen|nueva generaci/i],
   ['Jóvenes Titanes y Liga de la Justicia', 'D', 2000, 'cn', ['@DCKidsLatino', 'tv-dckids', '@CartoonLA'], /j[oó]venes titanes|liga de la justicia|static/i, /titans go|\bgo!|navid/i],
