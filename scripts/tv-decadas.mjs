@@ -207,7 +207,7 @@ const UNIR = [
 // segunda pasada: los parecidos, en un solo canal más completo
 const UNIR2 = [
   ['tv-peliguerra', 'Películas de guerra, desastres y aventuras', ['tv-pelidesastre']], ['tv-cineuy', 'Cine uruguayo y argentino', ['cine-ar']], ['tv-peliculas', 'Películas variadas: de todo un poco', ['tv-diamond']],
-  ['tv-telefeseries', 'Series argentinas: Telefe y eltrece', ['tv-eltreceseries']], ['tv-casadosar', 'Casados con Hijos, La Niñera y más comedias', ['tv-sitcomsar']], ['tv-swat', 'Series de acción: S.W.A.T., Xena y Power Rangers', ['tv-xena', 'tv-powerrangers']],
+  ['tv-telefeseries', 'Series argentinas: Telefe y eltrece', ['tv-eltreceseries']], ['tv-swat', 'Series de acción: S.W.A.T., Xena y Power Rangers', ['tv-xena', 'tv-powerrangers']],
   ['tv-rtveseries', 'La tele de antes: RTVE y Archivo Prisma', ['tv-prisma']], ['tv-rosaguadalupe', 'Casos de la vida real: La Rosa de Guadalupe y más', ['tv-casocerrado', 'tv-meaculpa']], ['tv-chavo', 'El Chavo, Vecinos y La Familia P. Luche', ['tv-sitcoms']], ['tv-turcas', 'Novelas y series turcas', ['tv-ertugrul']],
   ['ytc-pokemon', 'Anime: Pokémon, Super Campeones y más', ['tv-supercampeones', 'tv-anime']], ['tv-ositos', 'Ositos Cariñositos y My Little Pony', ['tv-littlepony']], ['tv-sonic', 'Sonic y Super Mario', ['tv-mario']], ['tv-luckyluke', 'Lucky Luke, Condorito y Topo Gigio', ['tv-condorito', 'tv-topogigio']],
   ['tv-transformers', 'Transformers, He-Man y She-Ra', ['tv-heman']], ['tv-dckids', 'Batman, Jóvenes Titanes y Tortugas Ninja', ['tv-tortugas']], ['tv-tomyjerry', 'Tom y Jerry, Looney Tunes y Scooby-Doo', ['tv-looney', 'tv-scooby']], ['tv-popeye', 'Popeye y El Pájaro Loco', ['tv-pajaroloco']], ['tv-erase', 'Érase una vez, Willy Fog y D’Artacán', ['tv-yestertoons']],
