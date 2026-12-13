@@ -48,6 +48,12 @@ export default function Mando({ id: id0, local, app }) {
   const tecla = (d) => { marcar(d); vibrar(); };
   const destino = num && tele.lista?.find((c) => c[0] === +num)?.[1];
 
+  const [opc, setOpc] = useState(false); const [cpc, setCpc] = useState('');
+  // al entrar a un canal con lista (programas o partidos en vivo) la lista se abre sola en el celular
+  const abierta = useRef(null); useEffect(() => { setOpc(false); }, [tele.key]);
+  useEffect(() => { if (local || !tele.elegir?.length || tele.enLista || abierta.current === tele.key) return; abierta.current = tele.key; setOpc(true); }, [tele.key, tele.elegir, tele.enLista]);
+  useEffect(() => { if (tele.key && abierta.current !== tele.key) abierta.current = null; }, [tele.key]);
+
   if (!id) return (
     <div className="mando">
       <div className="mando-hola">
@@ -65,10 +71,8 @@ export default function Mando({ id: id0, local, app }) {
   const estadoTxt = { conectando: 'Conectando con la tele…', listo: null, perdido: 'Se cortó: reconectando…', 'no-esta': 'La tele no aparece: ¿está abierto Pato TV?', 'sin-red': 'Sin conexión a internet' }[st];
   const zf = tele.soloFav && (tele.favs || []).length > 1; // zapping solo entre favoritos
   // canales con opciones (partidos, programas en vivo, la PC de casa): se elige desde acá
-  const [opc, setOpc] = useState(false); const [cpc, setCpc] = useState('');
   const queElegir = num || tele.apagada ? null : tele.pideCod ? 'Escribir el código de la PC' : tele.enLista ? 'Volver a la lista' : tele.elegir?.length ? `Elegir qué ver · ${tele.elegir.length}` : null;
   const abrirOpc = () => { if (tele.enLista && !tele.elegir?.length) m({ c: 'lista' }); else vibrar(); setOpc(true); };
-  useEffect(() => setOpc(false), [tele.key]);
   const cambiarEstilo = () => { const e = estilo === 'real' ? 'digital' : 'real'; setEstilo(e); try { localStorage.setItem(ESTILO, e); } catch {} };
   return (
     <div className={'mando estilo-' + estilo + (local ? ' embebido' + (local.lado ? ' lado' : '') : '')}>
@@ -136,20 +140,20 @@ function InstalarControl() {
     <button className="mando-instalar" onClick={ir}><Ico name="Download" size={17} /> Instalar</button>
     {ab && <div className="fun-fondo" onClick={(e) => { if (e.target === e.currentTarget) setAb(false); }}><div className="fun" role="dialog" aria-label="Tener el control como app">
       <header><b>Pato Control en tu pantalla de inicio</b><button className="fun-x" onClick={() => setAb(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
-      <ol className="mando-pasos">{(ios ? ['Tocá el botón Compartir de Safari (el cuadrado con la flecha hacia arriba).', 'Elegí «Agregar a inicio» y tocá «Agregar».', 'Listo: abrila desde el ícono y ya queda conectada a tu tele.'] : ['Abrí el menú del navegador (los tres puntos).', 'Elegí «Instalar app» o «Agregar a pantalla principal».', 'Listo: abrila desde el ícono y ya queda conectada a tu tele.']).map((x) => <li key={x}>{x}</li>)}</ol>
+      <ol className="mando-pasos">{(ios ? ['Tocá el botón Compartir de Safari (el cuadrado con la flecha hacia arriba).', 'Elegí «Agregar a inicio» y tocá «Agregar».', 'Listo: abrila desde el ícono y ya queda conectada a tu tele.'] : ['Abrí el menú del navegador (los tres puntos).', 'Elegí «Instalar app» o «Agregar a pantalla principal».', 'Listo: abrila desde el ícono y ya queda conectada a tu tele.']).map((x) => <li key={x}>{x}</li>)}</ol>{!ios && <p className="mando-pasos-nota">¿Dice que ya está instalada? Mantené apretado el ícono de <b>Pato Cinema</b>, elegí «Control remoto» y arrastralo a la pantalla: queda como una app más.</p>}
     </div></div>}
   </>;
 }
 function Lista({ tele, onPick, onClose }) {
   const [q, setQ] = useState(''), [g, setG] = useState(null);
-  const todos = tele.lista || [];
-  const grupos = useMemo(() => [...new Set(todos.map((c) => c[2]))], [todos]);
+  const todos = tele.lista || []; const VIVO = 'En directo ahora', esVivo = (c) => c[4] || c[2] === VIVO, cuantos = todos.filter(esVivo).length;
+  const grupos = useMemo(() => [...new Set(todos.map((c) => c[2]))].filter((x) => x !== VIVO), [todos]);
   const n = q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const vis = todos.filter((c) => (n ? (c[1] + ' ' + c[2]).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(n) || String(c[0]) === n : !g || c[2] === g));
+  const vis = todos.filter((c) => (n ? (c[1] + ' ' + c[2]).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(n) || String(c[0]) === n : !g || (g === VIVO ? esVivo(c) : c[2] === g)));
   return (
     <div className="mando-lista">
       <header><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar canal o número" /><button onClick={onClose} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
-      {!n && <nav>{[null, ...grupos].map((x) => <button key={x || 'todos'} className={g === x ? 'on' : ''} onClick={() => setG(x)}>{x || 'Todos'}</button>)}</nav>}
+      {!n && <nav>{[null, ...(cuantos ? [VIVO] : []), ...grupos].map((x) => <button key={x || 'todos'} className={g === x ? 'on' : ''} onClick={() => setG(x)}>{x === VIVO ? `● En directo · ${cuantos}` : x || 'Todos'}</button>)}</nav>}
       <ul>{vis.map(([num, name, , key]) => <li key={key}><button className={key === tele.key ? 'on' : ''} onClick={() => onPick(key)}><b>{pad(num)}</b>{name}</button></li>)}</ul>
       {!todos.length && <p className="mando-vacio">La lista llega cuando se conecta la tele.</p>}
     </div>

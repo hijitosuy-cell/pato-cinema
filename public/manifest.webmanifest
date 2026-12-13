@@ -2,8 +2,8 @@
   "name": "Pato Cinema",
   "short_name": "Pato Cinema",
   "description": "Tu videoclub inmersivo para cinéfilos",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./index.html",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0a0614",
@@ -41,7 +41,7 @@
   "shortcuts": [
     {
       "name": "Pato TV",
-      "url": "./#/tv",
+      "url": "./index.html#/tv",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -51,7 +51,7 @@
     },
     {
       "name": "Control remoto",
-      "url": "./#/mando",
+      "url": "./index.html#/mando",
       "icons": [
         {
           "src": "icons/mando-192.png",

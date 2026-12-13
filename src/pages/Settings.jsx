@@ -143,7 +143,7 @@ function SharePanel() {
   useEffect(() => { const f = () => setCanInstall(true); addEventListener('pato-installable', f); return () => removeEventListener('pato-installable', f); }, []);
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
-  const link = location.origin + location.pathname;
+  const link = location.origin + location.pathname.replace(/index\.html$/, '');
   const install = async () => { const e = window.__patoInstall; if (!e) return; e.prompt(); const r = await e.userChoice.catch(() => null); if (r?.outcome === 'accepted') toast('¡Instalada! Ya la tienes como app', 'CheckCircle2'); window.__patoInstall = null; setCanInstall(false); };
   const share = async () => {
     if (navigator.share) { try { await navigator.share({ title: 'Pato Cinema', text: 'Mi videoclub: Pato Cinema', url: link }); } catch {} return; }

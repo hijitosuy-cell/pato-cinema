@@ -38,7 +38,8 @@ export default function AgendaDeportes({ onVer, programas = false, control, onLi
   const prox = (ag || []).filter((e) => e[3] > ahora && e[3] - ahora < 2880).slice(0, 45);
   // con el control: flechas para moverse y OK para ver. Al celular le llega la misma lista para elegir con el dedo
   const [sel, setSel] = useState(0); const caja = useRef(null); const elegir = (x) => x && onVer({ id: x.id, t: limpiar(x.t), canal: DE.get(x.c)?.n });
-  if (control) control.current = { mover: (d) => { if (!en.length) return false; setSel((i) => Math.min(en.length - 1, Math.max(0, i + d))); return true; }, ok: () => { if (!en.length) return false; elegir(en[Math.min(sel, en.length - 1)]); return true; }, ver: (id) => elegir(en.find((x) => x.id === id)) };
+  const mio = { mover: (d) => { if (!en.length) return false; setSel((i) => Math.min(en.length - 1, Math.max(0, i + d))); return true; }, ok: () => { if (!en.length) return false; elegir(en[Math.min(sel, en.length - 1)]); return true; }, ver: (id) => elegir(en.find((x) => x.id === id)) };
+  useEffect(() => { if (control) control.current = mio; }); // en cada cambio: al pasar de una lista a la otra, la que se va no deja al control sin dueño
   useEffect(() => { caja.current?.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }, [sel]);
   const firma = en.map((x) => x.id).join(); useEffect(() => { onLista?.(en.slice(0, 80).map((x) => [x.id, limpiar(x.t), DE.get(x.c)?.n || ''])); }, [firma]);
   useEffect(() => () => { if (control) control.current = null; onLista?.(null); }, []);

@@ -2994,3 +2994,5 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .mando-opc li span { min-width: 0; display: flex; flex-direction: column; gap: 3px; } .mando-opc li button b { width: auto; font: 600 14px/1.25 inherit; font-family: inherit; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .mando-opc li small { font-size: 12.5px; color: rgba(255,255,255,.7); }
 .mando-opc form { display: flex; gap: 8px; } .mando-opc form button { padding: 0 18px; border-radius: 14px; font-weight: 700; color: #2a1400; background: #ffb21a; }
 @media (orientation: landscape) and (max-height: 520px) { .mando-pantalla { flex-wrap: nowrap; } .mando .mando-elegir.mando-elegir { flex: none; min-height: 32px; font-size: 13px; padding: 4px 10px; } }
+
+.mando-pasos-nota { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; background: rgba(255,178,26,.12); }

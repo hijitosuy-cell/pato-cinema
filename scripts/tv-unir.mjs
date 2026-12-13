@@ -104,5 +104,7 @@ for (const c of l.filter(queda)) { const f = c.items?.[0]?.feed; if (f && !fuent
 const { decadas } = await import('./tv-decadas.mjs'); const todo = decadas([...made, ...l].map((c) => ({ ...c })), rep, fuentes);
 for (const k of Object.keys(fuentes)) if (!todo.some((c) => c.key === k)) delete fuentes[k];
 fs.writeFileSync('scripts/tv-actual-fuentes.json', JSON.stringify(fuentes, null, 1));
+// último filtro: ningún video excluido (borrado o solo para miembros) sale en ningún canal, venga de donde venga
+{ const no = fs.existsSync(D + '/cat/_no.json') ? rd(D + '/cat/_no.json') : {}; for (const c of todo) if (c.items?.length) { const q = c.items.filter((i) => !no[i.yt]); if (q.length) c.items = q; } }
 const out = [...todo, ...radios].filter(queda).map(({ v, n, ...c }) => ({ ...c, items: c.items.every((i) => i.yt && !i.feed) ? c.items.map((i) => [i.yt, i.title.slice(0, 95), i.dur]) : c.items }));
 fs.writeFileSync('public/seed/tv/channels.json', JSON.stringify(out)); console.log(rep.join('\n')); console.log(out.length, 'canales', (fs.statSync('public/seed/tv/channels.json').size / 1e6).toFixed(2), 'MB');
