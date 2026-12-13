@@ -2,8 +2,8 @@
 export const MUNDO = /^(dw|france 24|24 horas( rtve| \(españa\)|\b.*en vivo)|euronews|cnn|ntn24|cgtn|telesur|rt en|bbc|canal 26|milenio|t13|estrella news|prensa latina)/i;
 export const ESPANA = /españa|andaluc|canal sur|extremadura|pa[ií]s vasco|catalunya|canarias/i;
 // orden de las categorías: los canales van numerados de corrido, sin saltos. Lo que entra y sale (tu videoteca
-// y los directos) lleva los últimos números, así los demás no cambian nunca durante el día
-export const ORDER = ['Fiestas', 'Uruguay', 'Películas', 'Series', 'Nick, Disney, Cartoon y Boomerang', 'Dibujos animados', 'Infantil', 'Novelas', 'Noticias del mundo', 'Canales de América y España', 'Ídolos del fútbol', 'Fútbol', 'Deportes', 'Radios en vivo', 'Política y geopolítica', 'Streamers y youtubers', 'Podcasts y charlas', 'Humor y concursos', 'Documentales y ciencia', 'Épocas de la historia', 'Viajes y aventura', 'Ciudades del mundo', 'Cámaras en vivo', 'Animales', 'Misterio y terror', 'Conspiraciones y ovnis', 'Oficios y profesiones', 'Autos, motos y máquinas', 'Tribus urbanas y modas', 'Cultura y pensamiento', 'Cine por dentro', 'Videojuegos y colecciones', 'Cocina, hogar y salud', 'Música y relax', 'Cristianos', 'En inglés con subtítulos', 'Mi videoteca', 'En directo ahora'];
+// y los directos) tiene sus números reservados, así los demás no cambian nunca durante el día
+export const ORDER = ['Fiestas', 'Uruguay', 'En directo ahora', 'Películas', 'Series', 'Nick, Disney, Cartoon y Boomerang', 'Dibujos animados', 'Infantil', 'Novelas', 'Noticias del mundo', 'Canales de América y España', 'Ídolos del fútbol', 'Fútbol', 'Deportes', 'Radios en vivo', 'Política y geopolítica', 'Streamers y youtubers', 'Podcasts y charlas', 'Humor y concursos', 'Documentales y ciencia', 'Épocas de la historia', 'Viajes y aventura', 'Ciudades del mundo', 'Cámaras en vivo', 'Animales', 'Misterio y terror', 'Conspiraciones y ovnis', 'Oficios y profesiones', 'Autos, motos y máquinas', 'Tribus urbanas y modas', 'Cultura y pensamiento', 'Cine por dentro', 'Videojuegos y colecciones', 'Cocina, hogar y salud', 'Música y relax', 'Cristianos', 'En inglés con subtítulos', 'Mi videoteca'];
 // la guía va en el mismo orden que los números
 export const ORDEN_GUIA = ORDER;
 const pos = (g) => { const i = ORDER.indexOf(g); return i < 0 ? 99 : i; };
@@ -19,8 +19,8 @@ export function numerar(list, catOf) {
   // Mi videoteca (lo que subiste vos) va siempre en el canal 10, fácil de recordar
   const i = out.findIndex((c) => c.key === 'mi-videoteca');
   if (i >= 0) out.splice(Math.min(9, out.length - 1), 0, ...out.splice(i, 1));
-  // los directos tienen número fijo a partir del 600: que empiece o termine uno no corre a los demás
-  let u = 0; return out.map((c, j) => ({ ...c, n: (u = Math.max(u + 1, c.fijo || j + 1)) }));
+  // los directos van del 30 en adelante y lo que sigue arranca siempre en el 150: que empiece o termine uno no corre a los demás
+  const VIVO = pos('En directo ahora'); let u = 0; return out.map((c) => ({ ...c, n: (u = Math.max(u + 1, c.key === 'mi-videoteca' || pos(c.g) < VIVO ? 1 : pos(c.g) === VIVO ? 30 : 150)) }));
 }
 // desfase de la programación de cada canal: depende del canal, no del número
 export const desfase = (c) => { let h = 7; for (const x of c.key) h = (h * 31 + x.charCodeAt(0)) % 1e6; return h; };
