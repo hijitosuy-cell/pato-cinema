@@ -14,7 +14,7 @@ const mix = (ls, cap = 320) => { const out = [], seen = new Set(); for (let i = 
 const hs = (a) => a.reduce((x, v) => x + (v.dur ?? v[2]), 0) / 3600;
 const items = (a) => a.map(([yt, title, dur]) => ({ yt, title, dur }));
 // los que transmiten por YouTube: al sintonizar se prueba su directo
-const LIVE = { parenlamano: '@Parenlamano', tiempovideojuegos: '@TiempodeVideojuegos', matiasponce: '@matiponce', tn: '@todonoticias', c5n: '@c5n', lnmas: '@lanacion', a24ar: '@A24com', ntn24yt: '@ntn24', dwyt: '@dwespanol', neura: '@NeuraMedia', camaras: '@ExploreLiveNatureCams', lofi: '@LofiGirl', tierra: '@NASA', 412: '@programa412', azz: '@somosazz', tyc: '@tycsports', dsports: '@dsportsradio', chiringuito: '@ChiringuitoTvInside', luzu: '@luzutv', olga: '@olgaenvivo_', streaming: '@VorterixOficial', wild: 'x', lacobra: '@lacobraaa', davoo: '@DavooXeneizePlusX', picado: '@picadotvok', deportehoy: '@clarosports', uydeportes: '@Sport890ok', uyactualidad: '@EnPerspectiva', quemarropa: 'x', labase: 'x', enperspectiva: '@EnPerspectiva', futradio: '@TiempodeJuegoCOPE' };
+const LIVE = { parenlamano: '@Parenlamano', tiempovideojuegos: '@TiempodeVideojuegos', matiasponce: '@matiponce', tn: '@todonoticias', c5n: '@c5n', lnmas: '@lanacion', a24ar: '@A24com', ntn24yt: '@ntn24', dwyt: '@dwespanol', neura: '@NeuraMedia', camaras: '@ExploreLiveNatureCams', lofi: '@LofiGirl', tierra: '@NASA', 412: '@programa412', azz: '@somosazz', tyc: '@tycsports', dsports: '@dsportsradio', chiringuito: '@ChiringuitoTvInside', luzu: '@luzutv', olga: '@olgaenvivo_', streaming: '@VorterixOficial', wild: 'x', lacobra: '@lacobraaa', davoo: '@DavooXeneizePlusX', picado: '@picadotvok', deportehoy: '@clarosports', uydeportes: '@Sport890ok', quemarropa: 'x', labase: 'x', enperspectiva: '@EnPerspectiva', futradio: '@TiempodeJuegoCOPE' };
 const used = new Set(), made = [], rep = [], fuentes = {}; // fuentes: lo que lee scripts/tv-actual.mjs cada dos horas
 for (const [k, name, cat, ss, o = {}] of DEF) {
   const seen = new Set(), src = ss.flatMap((s) => { const c = cats(s); if (c.length && s.startsWith('cr:')) used.add(s.slice(3)); return c; }).filter((d) => !seen.has(d.h) && seen.add(d.h));
@@ -47,6 +47,33 @@ const SINVIDEO = /[([](official )?(cover )?audio( oficial)?[)\]]|\(audio|officia
 for (const [k, o] of DEEP) { const c = l.find((x) => x.key === k); if (!c) continue; const h0 = hs(c.items);
   const ls = cats('cr:' + k).filter((d) => k === 'yt-musica-salsa' ? SALSA.test(d.h) : !/^yt-musica-(rock|pop|trap|cumbia)$/.test(k) || !INGLES.test(d.h)).map((d) => d.items.filter((v) => good(v, o) && !(k.startsWith('yt-musica') && SINVIDEO.test(v[1]))).slice(0, o.per || 200)); if (!ls.length) continue;
   const have = new Set(c.items.map((i) => i.yt)); c.items = [...c.items, ...items(mix(ls, 300).filter((v) => !have.has(v[0])))]; rep.push(`+ ${c.name}: ${h0.toFixed(0)} → ${hs(c.items).toFixed(0)} h`); }
+// noticias de Uruguay: si hay un noticiero o programa al aire, entra en vivo solo; si no, lo último del día
+{ const t = made.find((x) => x.key === 'tv-uyactualidad'); if (t) { t.desc = 'El noticiero que esté al aire; si no hay, lo último del día'; t.vivos = ['UCMHQqhtbpxfcnPPYpryapHA', 'UCJI9kSwvvHX2CJeF8iZ6x8Q', 'UCzj1iuImjo-Eb8JMELC1Jwg', 'UCA4VRT895OOPPHq-pc2V2CQ', 'UCimPJKAbuM6z6b6DPZz86Mw', 'UCp6X5jzfmwbOeclRArOi18g', 'UCLvbVJDsVX4-qoyladIiVaQ', 'UC3QAqpAruUVvqKuWOzmkItg', 'UCu0rrtxKLExB_fNSAJ_SU9A']; } }
+// música: cada artista en su género. Se sacan los que no van y se suman los que faltaban (canales/musica-extra.json: género → artista → videos oficiales)
+const MUS_NO = {
+  rap: /paulo londra|\bduki\b|nicki nicole|bizarrap|asap|cazzu|khea|lit killah|maria becerra|emilia|tiago pzk|ysy a|neo pistea|bad bunny/i,
+  trap: /^trueno|nicki minaj|travis scott|^future\b|^50 cent|post malone|tyga|luck ra|natanael|peso pluma|lismar|sonr[ií]ele|p[aá]del|skincare|maletas|la postal|inolvidable|pitorro|turista|noches de latinaje|laliga|maluma|karaok|ozuna|pedro cap[oó]|becky g|chino|cnco|shakira|floyy|karol g|yng lvcas|daddy yankee|wisin|fonsi|natti|reik|sebasti[aá]n yatra|camilo|greeicy|lenny tav|zion|manuel turizo|piso 21|justin quiles|j balvin|carlos vives|cartel de santa|canserbero/i,
+  reggaeton: /dj premier|premio lo nuestro|premios lo nuestro|paulo londra|trueno|cazzu|karaok|pedro cap[oó]|neo pistea|\bkhea\b|cnco|chino (&|y) nacho|duki|cartel de santa|ysy a|lit killah|bizarrap|reik|carlos vives|marc anthony|dillom|\bwos\b|nicki nicole/i,
+  pop: /bad bunny|ozuna|marc anthony|romeo santos|prince royce|hoobastank|scorpions|madonna|bryan adams|roxette|elton john|gente de zona|j balvin|maluma|carlos vives|drake|caf[eé] ta[cv]|becky g|daddy yankee|anuel|karol g|nicky jam|wisin|bon jovi|evanescence|karaok|soundtrack of my/i,
+  rock: /melendi|lafourcade|grignani|lasso|oreja de van gogh|madonna|bon jovi|scorpions|c[oó]mo se hizo|nirvana|evanescence|ac\/?dc|hoobastank|karaok/i,
+  cumbia: /rusherking|cazzu|\brei\b|tini\b|camilo|emilia|luciano pereyra|miranda|chino (&|y) nacho|jesse (&|y) joy|ozuna|grupo frontera|tiago pzk|emanero|valentino merlo|fresto|vaca lola|karol g|maria becerra|duki|karaok|perro primo|bad bunny|j balvin/i,
+  salsa: /natti natasha|trueno|grado honoris|maluma|enrique iglesias|fonsi|ozuna|carlos vives|silvestre dangond|karol g|j balvin|becky g|demi lovato|karaok|daddy yankee/i,
+  regional: /rosal[ií]a|yng lvcas|yuridia|foster the people|marc anthony|enrique iglesias|bad bunny|maluma|becky g|chino (&|y) nacho|karol g|shakira|karaok|ozuna|anuel/i,
+  'rap-en': /karaok/i,
+};
+const MUS_F = D + '/musica-extra.json', MUS_MAS = fs.existsSync(MUS_F) ? rd(MUS_F) : {};
+const MUS_FUERA = { rap: ['Portavoz', 'Control Machete'], pop: ['Camila', 'Axel'], rock: ['Los Rodríguez', 'Luis Alberto Spinetta'], cumbia: ['Mario Silva cumbia uruguay', 'Chocolate cumbia Uruguay'], 'rap-en': ['Method Man'] };
+for (const [g, no] of Object.entries(MUS_NO)) {
+  const c = l.find((x) => x.key === 'yt-musica-' + g); if (!c) continue; const antes = c.items.length;
+  const art = (t) => nrm((t.split(/\s*[-–—|:]\s/)[0] || t).split(/,| x | & | ft| feat| y /i)[0]).slice(0, 18), grupos = new Map();
+  for (const i of c.items) { if (no.test(i.title)) continue; const a = art(i.title); if (!grupos.has(a)) grupos.set(a, []); if (grupos.get(a).length < 12) grupos.get(a).push(i); }
+  const viejos = [...grupos.values()].sort((a, b) => b.length - a.length), sueltos = viejos.filter((x) => x.length < 3).flat(), ya = viejos.filter((x) => x.length >= 3);
+  const nuevos = Object.entries(MUS_MAS[g] || {}).filter(([a]) => !(MUS_FUERA[g] || []).includes(a)).map(([, x]) => x.it.filter((v) => good(v, { min: 1.8, max: 9, no: new RegExp(no.source + '|entrevista|interview|podcast|reacci|preview|teaser|avance|behind the scenes|\\bBTS\\b|promo\\b|cap[ií]tulo|saludo|speaks|doctorado|documental|backstage|sesi[oó]n de fotos|presenta|unboxing|clips?\\b|cover\\b|challenge|en vivo desde mi casa', 'i') }) && !SINVIDEO.test(v[1])).slice(0, 12).map(([yt, title, dur]) => ({ yt, title, dur }))).filter((x) => x.length >= 3);
+  // intercalados: en cada vuelta un tema de cada artista, así no salen varios seguidos del mismo
+  const ls = [...nuevos, ...ya].sort((a, b) => (nrm(a[0].yt) < nrm(b[0].yt) ? -1 : 1)), seen = new Set(), out = []; for (let i = 0; i < 12; i++) for (const x of ls) if (x[i] && !seen.has(x[i].yt)) { seen.add(x[i].yt); out.push(x[i]); }
+  c.items = [...out, ...sueltos.filter((i) => !seen.has(i.yt))].slice(0, 620); rep.push(`♪ ${c.name}: ${antes} → ${c.items.length} (${nuevos.length} artistas nuevos)`);
+}
+{ const t = l.find((x) => x.key === 'yt-musica-trap'); if (t) { t.name = 'Trap: argentino y latino'; delete t.desc; } }
 // los mezclados viejos que ahora tienen reemplazo
 const R = { 'yt-golazos': 'golazos', 'yt-resumenes': 'resumenes', 'yt-futbol-clasicos': 'partidos', 'yt-viajes': 'viajesmundo', 'yt-viajeros': 'mochileros', 'yt-misterio': 'misterios', 'yt-misterios2': 'misterios', 'yt-terror': 'relatos', 'yt-retos': 'mrbeast', 'yt-docs': 'docs', 'yt-futbol': 'partidos' };
 // goles y resúmenes: lo que ya había se suma a lo nuevo
@@ -72,6 +99,8 @@ const radios = RADIOS.map(([k, name, dial, c1, c2, que, url]) => {
 });
 for (const c of [...made, ...l]) if (!queda(c)) delete fuentes[c.key];
 for (const c of l.filter(queda)) { const f = c.items?.[0]?.feed; if (f && !fuentes[c.key]) fuentes[c.key] = { dias: DIAS_NO, de: [[c.ytlive = f.replace(/^UU(LF)?/, 'UC'), c.name.replace(/:.*$/, '')]] }; }
+// programas y series bajados a mano de su cuenta oficial, en orden (Mirtha, Brigada Cola, Susana, La CQ)
+{ const pr = rd(D + '/propias.json'), no = fs.existsSync(D + '/cat/_no.json') ? rd(D + '/cat/_no.json') : {}; for (const c of pr) made.unshift({ ...c, es: 'audio', kids: false, ads: true, items: c.items.filter((v) => !no[v[0]]).map(([yt, title, dur]) => ({ yt, title, dur })) }); }
 const { decadas } = await import('./tv-decadas.mjs'); const todo = decadas([...made, ...l].map((c) => ({ ...c })), rep, fuentes);
 for (const k of Object.keys(fuentes)) if (!todo.some((c) => c.key === k)) delete fuentes[k];
 fs.writeFileSync('scripts/tv-actual-fuentes.json', JSON.stringify(fuentes, null, 1));

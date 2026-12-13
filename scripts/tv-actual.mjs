@@ -31,7 +31,7 @@ for (const [k, f] of antes ? [] : Object.entries(fuentes)) {
   const todo = f.de.map(([id, nombre, libre, reP, noP]) => (rss.get(id) || []).filter((v) => v[2] <= ya && !BAD.test(v[1]) && !no?.test(v[1]) && (!re || libre || re.test(v[1])) && (!reP || new RegExp(reP, 'i').test(v[1])) && !(noP && new RegExp(noP, 'i').test(v[1]))).map((v) => [...v, nombre]));
   // primero lo de estos días; si hay poco se estira, pero nunca más allá de cuatro veces el plazo
   let l = []; for (const m of [1, 2, 4]) { l = todo.flatMap((x) => x.filter((v) => ya - v[2] < f.dias * m * DIA)); if (l.length >= 6) break; }
-  l.sort((a, b) => b[2] - a[2]);
+  l.sort((a, b) => b[2] - a[2]); { const ya = new Set(); l = l.filter((v) => { const k = v[3] + '|' + v[1]; if (ya.has(k)) return false; ya.add(k); return true; }); } // transmisiones de todos los días con el mismo título: solo la última
   // que no salgan muchos seguidos de la misma fuente
   const out = []; while (l.length && out.length < 60) { const u = out.slice(-2).map((v) => v[3]); const i = u.length === 2 && u[0] === u[1] ? l.slice(0, 12).findIndex((v) => v[3] !== u[0]) : 0; out.push(l.splice(Math.max(0, i), 1)[0]); }
   c[k] = out.map((v) => [v[0], v[1].slice(0, 110), Math.round(v[2] / 60000), v[3]]);

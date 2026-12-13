@@ -516,6 +516,7 @@
  },
  "tv-uyactualidad": {
   "dias": 4,
+  "no": "gran hermano|got talent|masterchef|la voz uruguay|matrimonio por|\\bGH\\b|#shorts",
   "de": [
    [
     "UCu0rrtxKLExB_fNSAJ_SU9A",
@@ -526,8 +527,86 @@
     "En Perspectiva + VIDEO"
    ],
    [
-    "UC02NaRS0C67fp7uZZ2L23fw",
-    "subrayado"
+    "UCJI9kSwvvHX2CJeF8iZ6x8Q",
+    "Canal 10 Uruguay"
+   ],
+   [
+    "UCLvbVJDsVX4-qoyladIiVaQ",
+    "El Observador"
+   ],
+   [
+    "UC3QAqpAruUVvqKuWOzmkItg",
+    "El País Uruguay"
+   ],
+   [
+    "UCA4VRT895OOPPHq-pc2V2CQ",
+    "VTV Uruguay"
+   ],
+   [
+    "UCcH3aydyR7QygJ25-6EDeAg",
+    "Esta boca es mía"
+   ],
+   [
+    "UCYfmi4AKY-kMDkt7BtvOKxg",
+    "970Universal"
+   ]
+  ]
+ },
+ "tv-salto": {
+  "dias": 7,
+  "de": [
+   [
+    "UC4mcxxNbLPptkVlfBCaJSHA",
+    "Canal 4 HD Salto"
+   ],
+   [
+    "UCsIJ5Tn46am1ZhB6fTHWg2w",
+    "Canal 5 Salto"
+   ],
+   [
+    "UCVtlGkPDJY_fMp_2HBFghfA",
+    "Mi Salto Tevé"
+   ],
+   [
+    "UC-sBn9cfBBxFxLPz7mkSgHg",
+    "Diario EL PUEBLO"
+   ],
+   [
+    "UCkCiwVZnsMscCOXLO8X7m2A",
+    "Somos de acá"
+   ],
+   [
+    "UCPE_K1xPzQt3dI3A7-wtoMg",
+    "Gobierno Salto"
+   ],
+   [
+    "UCWC7WU0c4fFKqOEMLCnYaKA",
+    "Efusiva Tv / Canal 135 Telecable Paysandú"
+   ]
+  ]
+ },
+ "tv-uyprogramas": {
+  "dias": 5,
+  "de": [
+   [
+    "UCwxfiP2WBmLEblsrGgwWNMA",
+    "DelSol 99.5 FM"
+   ],
+   [
+    "UCTeOn-GRwnb0df7BB1EU4mQ",
+    "Trimax Live"
+   ],
+   [
+    "UCimyrqdnHKYjLwlkl_brWoQ",
+    "Malos Pensamientos"
+   ],
+   [
+    "UCSlUxzqTuLnnvhicqMurTdg",
+    "Todo Se Sabe"
+   ],
+   [
+    "UCqX-wBvNcOrF9XTNVez1NjA",
+    "Gran Hermano Uruguay"
    ]
   ]
  },
@@ -942,6 +1021,44 @@
    ]
   ]
  },
+ "tv-celeste": {
+  "dias": 21,
+  "re": "celeste|selecci[oó]n uruguaya|uruguay (vs|v|-|\\d)|bielsa|suárez|cavani|forl[aá]n|valverde|araujo|darwin|uruguay",
+  "de": [
+   [
+    "UC3ISYzbFlQ013Qxm2M_nhZQ",
+    "PUNTO PENAL URUGUAY"
+   ],
+   [
+    "UCXs3pz0KCF6-2fHXUqHBX3w",
+    "Damián y la pelota"
+   ],
+   [
+    "UCmk22CFuAq2QDq_5ZbxdeWQ",
+    "El Espectador Deportes"
+   ],
+   [
+    "UCIPQZmwkEG8uD4_wgM2V8FA",
+    "LAS VOCES DEL FÚTBOL"
+   ],
+   [
+    "UC0jQd1_qQAT4an-dDaG1Sww",
+    "AUFTV"
+   ],
+   [
+    "UCFWnsk_yHCIEHcPcFieZMbQ",
+    "FIPO"
+   ],
+   [
+    "UCJsK09_R-Ty4XTPYwOx4KKg",
+    "ESTACIÓN PEÑAROL"
+   ],
+   [
+    "UCDL3CoH-0Svr4nofrmbilSQ",
+    "Pasión Tricolor"
+   ]
+  ]
+ },
  "tv-uytele": {
   "dias": 14,
   "de": [
@@ -1112,39 +1229,89 @@
     0,
     "",
     ""
+   ],
+   [
+    "UCC1kfsMJko54AqxtcFECt-A",
+    "Urbana Play 104.3 FM",
+    0,
+    "",
+    ""
+   ],
+   [
+    "UCxDteokWBemJvLI_I0VUGdA",
+    "Radio Con Vos 89.9",
+    0,
+    "",
+    ""
    ]
   ]
  },
  "tv-clima": {
-  "dias": 4,
+  "dias": 2,
+  "re": "pron[oó]stico|tormenta|\\balertas?\\b.*(naranja|amarilla|roja|lluvia|tormenta|meteor|viento|calor|fuerte|sever)|lluvias?\\b|temporal\\b|inumet|meteor[oó]log|ola de calor|cicl[oó]n|el tiempo para|c[oó]mo estar[aá] el tiempo|granizo|crecida|inundaci",
+  "no": "pol[ií]tic|lluvia de (goles|cr[ií]ticas|memes|estrellas)|mundial|partido",
   "de": [
    [
     "UCRJuF3MHwrilm3coZcRRyIg",
-    "Ignacio Bergara"
+    "Ignacio Bergara",
+    1
+   ],
+   [
+    "UCvt8rnWan8GayfgcUwhx5yQ",
+    "Mati Mederos",
+    1
    ],
    [
     "UCqDb-p_KFvYWy6Oi4IEknAw",
-    "Instituto Uruguayo de Meteorología"
+    "Instituto Uruguayo de Meteorología",
+    1
    ],
    [
     "UCvCgJr5Agg5HCbHUF4Pak2g",
-    "Tormentas Argentinas"
+    "Tormentas Argentinas",
+    1
    ],
    [
     "UCHmbfl4-AUAFyrzaz6gsaLQ",
-    "Servicio Meteorológico Nacional Argentina"
+    "Servicio Meteorológico Nacional Argentina",
+    1
    ],
    [
     "UCeb98XzHDzBCRZGFlqYDXmQ",
-    "Meteored Argentina"
+    "Meteored Argentina",
+    1
    ],
    [
-    "UCCz4GyQ7M9hfGbTli8-enbw",
-    "Meteored España"
+    "UCJI9kSwvvHX2CJeF8iZ6x8Q",
+    "Canal 10 Uruguay"
    ],
    [
-    "UCPE9p7dtNAXjJmp3OpqEjAw",
-    "smnmexico"
+    "UCMHQqhtbpxfcnPPYpryapHA",
+    "Canal 5 Uruguay"
+   ],
+   [
+    "UCp6X5jzfmwbOeclRArOi18g",
+    "Canal 4"
+   ],
+   [
+    "UCimPJKAbuM6z6b6DPZz86Mw",
+    "Teledoce"
+   ],
+   [
+    "UCLvbVJDsVX4-qoyladIiVaQ",
+    "El Observador"
+   ],
+   [
+    "UC3QAqpAruUVvqKuWOzmkItg",
+    "El País Uruguay"
+   ],
+   [
+    "UCA4VRT895OOPPHq-pc2V2CQ",
+    "VTV Uruguay"
+   ],
+   [
+    "UCsIJ5Tn46am1ZhB6fTHWg2w",
+    "Canal 5 Salto"
    ]
   ]
  },

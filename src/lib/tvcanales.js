@@ -16,7 +16,8 @@ export function numerar(list, catOf) {
   // Mi videoteca (lo que subiste vos) va siempre en el canal 10, fácil de recordar
   const i = out.findIndex((c) => c.key === 'mi-videoteca');
   if (i >= 0) out.splice(Math.min(9, out.length - 1), 0, ...out.splice(i, 1));
-  return out.map((c, j) => ({ ...c, n: j + 1 }));
+  // los directos tienen número fijo a partir del 400: que empiece o termine uno no corre a los demás
+  let u = 0; return out.map((c, j) => ({ ...c, n: (u = Math.max(u + 1, c.fijo || j + 1)) }));
 }
 // desfase de la programación de cada canal: depende del canal, no del número
 export const desfase = (c) => { let h = 7; for (const x of c.key) h = (h * 31 + x.charCodeAt(0)) % 1e6; return h; };

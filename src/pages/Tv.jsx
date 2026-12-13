@@ -126,8 +126,9 @@ const firma = (l) => l.map((i) => i.local || i.casa).join();
 const videosDeAca = () => import('../lib/videoteca.js').then((m) => m.listVideos()).then((l) => l.filter((v) => isFinite(v.dur) && v.dur > 20).map((v) => ({ ...filaVt(v), local: v.id, de: v.casa || null }))).catch(() => []);
 const PARTIDOS = { key: CANAL_DEPORTES, name: 'Partidos y deportes en directo', desc: 'Lo que se juega ahora y lo que viene, gratis y oficial', es: 'audio', cat: 'Deportes', items: [{ enlazar: 'agenda', title: 'Qué se juega ahora y qué viene', dur: 86400, img: 'https://i.ytimg.com/vi/TXnQThRtjHk/mqdefault.jpg' }] };
 const PROGRAMAS_VIVO = { key: CANAL_PROGRAMAS, name: 'Programas en vivo: Luzu, OLGA, Vorterix y más', desc: 'Los que están al aire ahora mismo, en su transmisión oficial', es: 'audio', cat: 'Streamers y streaming', items: [{ enlazar: 'programas', title: 'Qué programas están en vivo ahora', dur: 86400, img: 'https://i.ytimg.com/vi/eYt0ZZPx_IA/mqdefault.jpg' }] };
+const orden = new Map([...QUIEN.keys()].map((k, i) => [k, i]));
 // cada programa que está al aire es también un canal, en «En directo ahora», hasta que termina
-const canalPrograma = (id, v) => { const p = QUIEN.get(id) || [id, '', v.canal, 'Deporte']; return { key: 'env-' + id, name: `${p[2]} · en directo`, quien: p[2], desc: `${p[2]} transmitiendo ahora · ${p[3]}`, es: 'audio', live: true, ads: true, cat: 'En directo ahora', vivo: v, items: [{ live: true, feed: 'UULV' + id.slice(2), title: v.title || p[2], img: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, dur: 86400 }] }; };
+const canalPrograma = (id, v) => { const p = QUIEN.get(id) || [id, '', v.canal, 'Deporte']; return { key: 'env-' + id, name: `${p[2]} · en directo`, quien: p[2], desc: `${p[2]} transmitiendo ahora · ${p[3]}`, es: 'audio', live: true, ads: true, cat: 'En directo ahora', fijo: 400 + (orden.get(id) ?? 110), vivo: v, items: [{ live: true, feed: 'UULV' + id.slice(2), title: v.title || p[2], img: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, dur: 86400 }] }; };
 // un canal que pasó al directo no se repite en «En directo ahora» si ese mismo directo ya tiene su canal
 const conVivo = (l) => { const p = new Set(l.filter((c) => c.key.startsWith('env-')).map((c) => c.vivo.id)); return (c) => !!c.vivo && c.cat !== 'En directo ahora' && !p.has(c.vivo.id); };
 const esAgenda = (k) => k === CANAL_DEPORTES || k === CANAL_PROGRAMAS;
@@ -372,7 +373,7 @@ export default function Tv() {
   const [vivos, setVivos] = useState({}); // canales de YouTube que están transmitiendo ahora
   const [alAire, setAlAire] = useState(() => new Map()); const [juegos, setJuegos] = useState(() => new Map()); // partidos que se están jugando: cada uno es un canal
   const onVivo = useCallback((k, v) => setVivos((m) => (m[k]?.id === v?.id ? m : { ...m, [k]: v || undefined })), []);
-  const channels = useMemo(() => cargado && numerar([PARTIDOS, PROGRAMAS_VIVO, ...aplicarDelDia(cargado.base, hoy || cargado.hoy).filter((c) => !c.flojo || vivos[c.key]), canal10, ...[...QUIEN.keys()].filter((k) => alAire.has(k)).map((k) => canalPrograma(k, alAire.get(k))), ...[...juegos].filter(([k, v]) => ![...alAire.values()].some((x) => x.id === v.id)).map(([k, v]) => canalPrograma(k, v)), ...(on || cargado.on)], catOf).map((c) => (vivos[c.key] ? { ...c, vivo: vivos[c.key] } : c)), [cargado, canal10, on, hoy, vivos, alAire, juegos]);
+  const channels = useMemo(() => cargado && numerar(unSolo([PARTIDOS, PROGRAMAS_VIVO, ...aplicarDelDia(cargado.base, hoy || cargado.hoy).filter((c) => !c.flojo || vivos[c.key]), canal10, ...[...QUIEN.keys()].filter((k) => alAire.has(k)).map((k) => canalPrograma(k, alAire.get(k))), ...[...juegos].filter(([k, v]) => ![...alAire.values()].some((x) => x.id === v.id)).map(([k, v]) => canalPrograma(k, v)), ...(on || cargado.on)].map((c) => (vivos[c.key] ? { ...c, vivo: vivos[c.key] } : c))), catOf), [cargado, canal10, on, hoy, vivos, alAire, juegos]);
   useEffect(() => { if (delServidor) ponerDelServidor(delServidor.p, delServidor.t); }, [cargado, hoy]);
   useEffect(() => {
     if (!cargado) return; let stop = false;
@@ -438,7 +439,10 @@ const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform 
 const gestured = () => !!(window.__ptvGesture || navigator.userActivation?.hasBeenActive);
 const ytDe = (c) => c.ytlive || c.items[0]?.ytlive;
 // todas las cuentas de un canal que hacen programas en directo: alcanza con que una esté al aire
-const vivosDe = (c) => [...new Set([ytDe(c), ...(c.vivos || []), ...(c.items[0]?.feeds || []).map((f) => f.replace(/^UU(LF|LV)?/, 'UC')).filter((id) => EN_VIVO.has(id))].filter(Boolean))];
+// (los que solo juntan videos de varias cuentas no pasan al directo: cada directo ya tiene su canal y se vería repetido)
+const vivosDe = (c) => [...new Set([ytDe(c), ...(c.vivos || [])].filter(Boolean))];
+// cada directo se ve en un solo canal; la excepción son los que buscan «lo que haya en vivo» (c.vivos)
+const unSolo = (l) => { const s = new Set(); return l.map((c) => { if (!c.vivo || c.vivos || c.cat === 'En directo ahora') return c; if (s.has(c.vivo.id)) return { ...c, vivo: undefined }; s.add(c.vivo.id); return c; }).filter((c, _, a) => c.cat !== 'En directo ahora' || !c.vivo || !s.has(c.vivo.id)); };
 const probarVarios = async (l, parar = () => false) => { let sin = false; for (const y of l) { const v = await probarVivo(y); if (v) return v; if (v === undefined) sin = true; if (parar()) return undefined; } return sin ? undefined : null; };
 function useCelular() {
   const q = '(max-width: 640px)'; const [si, set] = useState(() => matchMedia(q).matches);
