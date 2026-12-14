@@ -115,5 +115,7 @@ for (const k of Object.keys(fuentes)) if (!todo.some((c) => c.key === k)) delete
 fs.writeFileSync('scripts/tv-actual-fuentes.json', JSON.stringify(fuentes, null, 1));
 // último filtro: ningún video excluido (borrado o solo para miembros) sale en ningún canal, venga de donde venga
 { const no = fs.existsSync(D + '/cat/_no.json') ? rd(D + '/cat/_no.json') : {}; for (const c of todo) if (c.items?.length) { const q = c.items.filter((i) => !no[i.yt]); if (q.length) c.items = q; } }
+// hablados en inglés con el título traducido por YouTube: fuera de los canales en español (scripts/canales/ingles.json)
+{ const en = new Set(rd('scripts/canales/ingles.json')); for (const c of todo) if (c.items?.length && c.es === 'audio' && c.cat !== 'Subtitulados') { const q = c.items.filter((i) => !en.has(i.yt)); if (q.length > 2) c.items = q; } }
 const out = [...todo, ...radios].filter(queda).map(({ v, n, ...c }) => ({ ...c, items: c.items.every((i) => i.yt && !i.feed && !i.cam) ? c.items.map((i) => [i.yt, i.title.slice(0, 95), i.dur]) : c.items }));
 fs.writeFileSync('public/seed/tv/channels.json', JSON.stringify(out)); console.log(rep.join('\n')); console.log(out.length, 'canales', (fs.statSync('public/seed/tv/channels.json').size / 1e6).toFixed(2), 'MB');
