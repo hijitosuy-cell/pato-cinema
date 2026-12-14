@@ -16,6 +16,10 @@ import Mando from './Mando.jsx';
 import { abrirTele, miCodigo, oirMando, reintentarMando, soltarTele, contarALosCelulares, codigoGuardado } from '../lib/mando.js';
 import Mosca from '../components/Mosca.jsx';
 import SalaTele from '../components/SalaTele.jsx';
+import Mosaico from '../components/Mosaico.jsx';
+import Perfiles, { Cara } from '../components/Perfiles.jsx';
+import { actual, permitidos } from '../lib/perfiles.js';
+import { alternarAviso, avisado, useAvisos } from '../lib/avisos.js';
 import FuncionesTele from '../components/FuncionesTele.jsx';
 import { useNumero } from '../lib/numero.js';
 import { mudarCanales, useFavoritos, useLuzBaja, useReloj, falta, favoritos, useSoloFav, pasoFav, STYLES } from '../lib/funciones.js';
@@ -305,6 +309,8 @@ function Epg({ channels, ci, now, onPick }) {
     }
     return out;
   };
+  const avs = useAvisos(); const idAv = (c, bk) => `${c.key}@${Math.round(bk.a / 300000)}`;
+  const avisar = (c, bk) => toast(alternarAviso({ id: idAv(c, bk), t: bk.t, c: shortName(c.name), ini: bk.a, key: c.key }) ? `Te aviso a las ${hm(new Date(bk.a))}: ${bk.t}` : 'Aviso quitado', 'BellRing');
   const left = (bk) => { const m = Math.max(1, Math.round((bk.b - now) / 60000)); return m > 59 ? `quedan ${Math.floor(m / 60)} h ${m % 60} min` : `quedan ${m} min`; };
   return (
     <div className="epg">
@@ -326,10 +332,10 @@ function Epg({ channels, ci, now, onPick }) {
                     <div className="epg-line">
                       {blocks(c).map((bk, j) => {
                         const l0 = Math.max(0, x(bk.a)), r = Math.min(W, x(bk.b)); if (r - l0 < 2) return null;
-                        const nowOn = bk.a <= now && now < bk.b;
+                        const nowOn = bk.a <= now && now < bk.b, luego = bk.a > now + 60000, si = luego && avisado(avs, idAv(c, bk));
                         return (
-                          <button key={j} className={'epg-prog' + (nowOn ? ' now' : '') + (bk.live ? ' live' : '')} style={{ left: l0, width: r - l0 - 2 }} onClick={() => onPick(k)} title={bk.t}>
-                            <b>{bk.t}</b><small>{bk.nota ? bk.nota : bk.hoy ? `Lo más nuevo · ${bk.hoy}` : bk.live ? '● En vivo · señal oficial' : nowOn ? `Ahora · ${left(bk)}` : `${hm(new Date(bk.a))} – ${hm(new Date(bk.b))}${bk.y ? ` · ${bk.y}` : ''}`}</small>
+                          <button key={j} className={'epg-prog' + (nowOn ? ' now' : '') + (bk.live ? ' live' : '')} style={{ left: l0, width: r - l0 - 2 }} onClick={() => (luego ? avisar(c, bk) : onPick(k))} title={luego ? `${bk.t} · ${si ? 'quitar el aviso' : 'avisame cuando empiece'}` : bk.t}>
+                            <b>{luego && r - l0 > 90 && <Ico name="BellRing" size={13} className={'epg-av' + (si ? ' on' : '')} />}{bk.t}</b><small>{bk.nota ? bk.nota : bk.hoy ? `Lo más nuevo · ${bk.hoy}` : bk.live ? '● En vivo · señal oficial' : nowOn ? `Ahora · ${left(bk)}` : `${hm(new Date(bk.a))} – ${hm(new Date(bk.b))}${bk.y ? ` · ${bk.y}` : ''}`}</small>
                             {nowOn && !bk.live && !bk.hoy && !bk.nota ? <i style={{ width: `${((now - bk.a) / (bk.b - bk.a)) * 100}%` }} /> : null}
                           </button>
                         );
@@ -437,10 +443,11 @@ export default function Tv() {
     const t0 = setTimeout(ver, 4000), t = setInterval(ver, 60000); return () => { stop = true; clearTimeout(t0); clearInterval(t); };
   }, [cargado]);
   const [apagada, setApagada] = useState(false);
+  const [yo, setYo] = useState(actual); const suyos = useMemo(() => permitidos(channels, yo.m), [channels, yo.m]); // cada persona de la casa ve lo suyo
   if (loading) return <div className="ptv"><div className="ptv-center"><Loader text="Encendiendo la tele…" /></div></div>;
   if (error || !channels?.length) return <div className="ptv"><div className="ptv-center"><Ico name="Tv" size={44} /><p>No hay programación disponible ahora.</p><a className="btn" href="#/">Volver</a></div></div>;
   if (apagada) return <Apagada onPrender={() => setApagada(false)} />;
-  return <TvSet channels={channels} onVivo={onVivo} onApagar={() => setApagada(true)} />;
+  return <TvSet key={yo.id + yo.m} yo={yo} onPerfil={() => setYo(actual())} channels={suyos} onVivo={onVivo} onApagar={() => setApagada(true)} />;
 }
 // la tele apagada: no queda nada sonando ni cargando; con un toque, cualquier botón o el celular se prende en el mismo canal
 function Apagada({ onPrender }) {
@@ -564,7 +571,8 @@ function GuiaCel({ channels, onCat }) {
     </div>
   );
 }
-function TvSet({ channels, onVivo, onApagar }) {
+const faltaPara = (f) => { const m = Math.max(1, Math.round((f - Date.now()) / 60000)); return m === 1 ? 'Falta 1 min' : m < 60 ? `Faltan ${m} min` : `Faltan ${Math.floor(m / 60)} h ${m % 60} min`; };
+function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const [look, setLook] = useState(estiloGuardado); const [con3d, setCon3d] = useState(null); // null: preparando la sala
   const [salas, setSalas] = useState(false); const ponerLook = (k) => { setLook(k); try { localStorage.setItem('patotv:look', k); } catch {} };
   const nextLook = () => { const i = STYLES.findIndex(([k]) => k === look); const n = STYLES[(i + 1) % STYLES.length]; setLook(n[0]); try { localStorage.setItem('patotv:look', n[0]); } catch {} toast(`Tele: ${n[1]}`, 'Tv'); };
@@ -615,7 +623,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     const medir = () => { const e = document.querySelector('.crt-screen'); if (e) document.documentElement.style.setProperty('--can-top', Math.round(Math.min(e.getBoundingClientRect().bottom + 10, innerHeight * 0.52)) + 'px'); };
     medir(); document.documentElement.classList.add('can-on'); return () => document.documentElement.classList.remove('can-on');
   }, [!!dock, cel]);
- const toque = useRef(null);
+ const toque = useRef(null); const mosRef = useRef(() => {});
   const [teclas, setTeclas] = useState(false);
   const [cc, setCc] = useState(() => { try { return localStorage.getItem('patotv:cc') !== '0'; } catch { return true; } });
   const [sub, setSub] = useState(null); // { url, label }
@@ -905,6 +913,7 @@ function TvSet({ channels, onVivo, onApagar }) {
       else if (b === 'arriba' || b === 'abajo') { e.preventDefault(); tune(ci + (b === 'arriba' ? 1 : -1)); }
       else if (b === 'izq' || b === 'der') { e.preventDefault(); tune(ci + (b === 'der' ? 1 : -1)); }
       else if (b === 'anterior' || e.key === 'r') { e.preventDefault(); volverRef.current(); }
+      else if (e.key === 'o') { e.preventDefault(); mosRef.current(); }
       else if (b === 'funciones' || e.key === 's') { e.preventDefault(); setFun((x) => !x); }
       else if (b === 'celular' || e.key === 'q') { e.preventDefault(); abrirMandoRef.current?.(true); }
       else if (b === 'ok') { e.preventDefault(); if (hayNum()) irNum(); else if (needTapRef.current) unmuteRef.current?.(); else if (ES_TV && !fs) full('screen'); else setDock(true); }
@@ -941,7 +950,9 @@ function TvSet({ channels, onVivo, onApagar }) {
     return () => { clearTimeout(mueveT.current); removeEventListener('pointermove', mov); removeEventListener('pointerdown', ver); removeEventListener('wheel', rueda); };
   }, [fs, pf]);
   const tuneRef = useRef(); tuneRef.current = (d) => { paso(d); showOsd(); };
-  const telon = !!(air && (placa || yt && !yt.tw && (ante === yt.k || !ytOn && !staticOn) && !ytWait || !yt && staticOn && air.it.live && !air.it.enlazar && !air.it.feed));
+  // una señal en vivo que entra enseguida no necesita cortina: alcanza con la nieve del cambio de canal. Si tarda, baja la cortina
+  const [lerdo, setLerdo] = useState(false); useEffect(() => { setLerdo(false); if (!staticOn) return; const t = setTimeout(() => setLerdo(true), 1500); return () => clearTimeout(t); }, [staticOn, ch.key]);
+  const telon = !!(air && (placa || yt && !yt.tw && (ante === yt.k || !ytOn && !staticOn) && !ytWait || !yt && staticOn && lerdo && air.it.live && !air.it.enlazar && !air.it.feed));
   // la cortina viene con su musiquita; mientras suena, el canal baja el volumen
   useEffect(() => {
     if (!telon) return; let baja = false, fin = false; const nivel = (x) => { const v = vref.current; if (v) v.volume = x; ytCmd('setVolume', [Math.round(x * 100)]); };
@@ -983,7 +994,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     if (d?.c === 'ch') tune(ci + (d.d > 0 ? 1 : -1)); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
     else if (d?.c === 'mute') { if (needTap || muted) unmute(); else setMuted(true); showOsd(); } else if (d?.c === 'cc') toggleCc();
     else if (d?.c === 'full') fullDeLejos(); else if (d?.c === 'guia') setDock((x) => !x); else if (d?.c === 'pick') { let j = channels.findIndex((c) => c.key === d.key); if (j < 0 && d.name) j = channels.findIndex((c) => c.name === d.name); if (j === ci) contarALosCelulares({ key: ch.key }); else if (j >= 0) tune(j); }
-    else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
+    else if (d?.c === 'mosaico') (mos ? cerrarMos : abrirMos)(); else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
   };
   const listaCel = () => channels.map((c) => [c.n, c.vivo && c.cat !== 'En directo ahora' ? `${c.name} · en vivo` : c.name, c.g, c.key, c.vivo || c.cat === 'En directo ahora' ? 1 : 0]);
   const abrirMando = (mostrar) => { if (mostrar) { setMandoQR(miCodigo()); reintentarMando(); } abrirTele((d) => cmdRef.current(d)).then((id) => { setCodPC(id); contarALosCelulares({ lista: listaCel() }); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };
@@ -1021,7 +1032,20 @@ function TvSet({ channels, onVivo, onApagar }) {
     <button className={'rk' + (hasta ? ' on' : '')} onClick={() => { setRemoteOpen(false); setFun(true); }} aria-label="Temporizador: apagar sola la tele, favoritos y más" title="Temporizador y más (S)"><Ico name="Timer" size={17} /><small>{hasta ? falta(hasta) : cel ? 'Dormir' : 'Temporizador'}</small></button>
     {cel && <button className={'rk' + (salas ? ' on' : '')} onClick={() => { setRemoteOpen(false); setDock(false); if (!salas) window.scrollTo({ top: 0, behavior: 'smooth' }); setSalas(!salas); }} aria-label="Cambiar el estilo de la sala" aria-expanded={salas}><Ico name="Palette" size={17} /><small>Sala</small></button>}
   </>;
-  const funciones = fun && <FuncionesTele {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
+  // mosaico: mientras está abierto, el canal que se estaba viendo queda callado
+  const [mos, setMos] = useState(false); const [perf, setPerf] = useState(false); const mosMudo = useRef(false);
+  const abrirMos = () => { setFun(false); setDock(false); setRemoteOpen(false); mosMudo.current = muted || needTap; window.__ptvGesture = true; setMuted(true); setMos(true); };
+  mosRef.current = abrirMos;
+  const cerrarMos = () => { setMos(false); if (!mosMudo.current) unmute(); };
+  const dentro = fs ? document.fullscreenElement || screenRef.current : null;
+  const carteles = <>{mos && <Mosaico {...{ channels, favs, onAir, dentro }} cel={tel} Foto={Portada} onPick={(k) => { const j = channels.findIndex((c) => c.key === k); cerrarMos(); if (j >= 0) tune(j); }} onClose={cerrarMos} />}{perf && <Perfiles dentro={dentro} onCambio={onPerfil} onClose={() => setPerf(false)} />}</>;
+  // «Ver» en un aviso: va al canal y, si es un partido, derecho a su transmisión
+  const irRef = useRef(); irRef.current = () => {
+    let a; try { a = JSON.parse(sessionStorage.getItem('patotv:ir')); sessionStorage.removeItem('patotv:ir'); } catch {} if (!a) return;
+    const j = channels.findIndex((c) => c.key === a.key); if (j < 0) return; tune(j); if (a.yt) setTimeout(() => { gestured() || setNeedTap(true); setYt({ id: a.yt, vivo: a.yt, t: a.t, canal: a.c, k: Date.now() }); }, 900);
+  };
+  useEffect(() => { irRef.current(); const f = () => irRef.current(); addEventListener('patotv:ir', f); return () => removeEventListener('patotv:ir', f); }, []);
+  const funciones = fun && <FuncionesTele onMosaico={abrirMos} onPerfiles={() => { setFun(false); setPerf(true); }} yo={yo.n} {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
   useEffect(() => { contarALosCelulares({ n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap }); }, [ch.key, air?.it.title, muted, needTap]);
   const [volVe, setVolVe] = useState(false); const volT = useRef();
   const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted || needTap) unmute(); setVolVe(true); clearTimeout(volT.current); volT.current = setTimeout(() => setVolVe(false), 2000); if (pf) showOsd(); };
@@ -1033,11 +1057,14 @@ function TvSet({ channels, onVivo, onApagar }) {
 
   return (
     <div className={`ptv look-${look}${suave ? ' con-suave' : ''}${con3d ? ' con-3d' : con3d === null ? ' armando' : ''}`}>
+      {carteles}
       <SalaTele look={look} onLista={setCon3d} />
       <header className="ptv-top">
         <a className="pe-ib" href="#/" aria-label="Volver al vestíbulo"><Ico name="ChevronLeft" size={20} /></a>
         <div className="ptv-brand"><b>Pato TV</b><span className="ptv-live"><i /> EN VIVO</span></div>
         {!cel && <IrACanal channels={channels} onPick={(i) => { tune(i); showOsd(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
+        <button className="ptv-yo ptv-mos" onClick={abrirMos} aria-label="Mosaico: varios canales a la vez" title="Mosaico: varios canales a la vez (O)"><Ico name="LayoutGrid" size={20} /><span>Mosaico</span></button>
+        <button className="ptv-yo" onClick={() => setPerf(true)} aria-label={`Perfil: ${yo.n}. Cambiar`} title="Perfiles de la casa"><Cara p={yo} /><span>{yo.n}</span></button>
         <span className="ptv-clock">{hm(new Date(now))}</span>
       </header>
 
@@ -1073,7 +1100,7 @@ function TvSet({ channels, onVivo, onApagar }) {
                 {porApagar && <div className="crt-duerme" onClick={(e) => e.stopPropagation()}><span>La tele se apaga en {falta(hasta)}</span><button onClick={() => dormir(0)}>Seguir viendo</button></div>}
                 {fs && funciones}
                 {(osd || digits) && air && <div className="crt-osd"><span className="ch">{digits ? digits.padEnd(3, '-') : `CH ${pad(ch.n)}`}</span><span>{(digits ? channels.find((c) => c.n === +digits)?.name || 'Seguí marcando…' : ch.name).toUpperCase()}</span>{zf && !digits && <span className="osd-fav">♥ SOLO FAVORITOS</span>}{!muted && <span className="vol">VOL {Math.round(vol * 100)}</span>}</div>}
-                {osd && air && !air.it.enlazar && <div className="crt-info">{descOf(ch) && <em>{descOf(ch)}</em>}<b>{yt?.hoy ? yt.hoy[1] : air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.cam ? '● EN VIVO · cámaras del mundo' : yt?.hoy ? `${yt.hoy[3]} · ${cuando(yt.hoy[2])}` : air.it.feed ? 'Lo último, siempre actualizado' : air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small><i style={{ width: `${pct}%` }} /></div>}
+                {osd && air && !air.it.enlazar && <div className="crt-info">{descOf(ch) && <em>{descOf(ch)}</em>}<b>{yt?.hoy ? yt.hoy[1] : air.it.title}{air.it.year ? ` (${air.it.year})` : ''}</b><small>{air.it.cam ? '● EN VIVO · cámaras del mundo' : yt?.hoy ? `${yt.hoy[3]} · ${cuando(yt.hoy[2])}` : air.it.feed ? 'Lo último, siempre actualizado' : air.it.live ? '● EN VIVO · señal oficial' : `${hm(air.startedAt)} – ${hm(air.endsAt)} · minuto ${mins}`}{sub ? ` · Subtítulos: ${sub.label}` : ''}</small>{!air.it.live && !air.it.feed && !yt?.hoy && !yt?.vivo && air.next && <span className="crt-sigue"><u>{faltaPara(air.endsAt)}</u><span>Después, {hm(air.nextAt)} · <b>{tituloCorto(air.next.title)}</b></span></span>}<i style={{ width: `${pct}%` }} /></div>}
                 {copias?.sonido && copias.faltan.includes(air?.it.local) && !yt && <div className="crt-sonido" role="status"><Ico name="VolumeX" size={20} /><span><b>{copias.id === air.it.local ? `Arreglando el sonido: ${Math.round(copias.p * 100)} %` : 'En un rato va a tener sonido'}</b><small>{copias.id === air.it.local ? 'Vino en Dolby. Cuando termine se escucha solo: no cierres Pato Cinema' : `Antes se arregla «${copias.nombre}»: ${Math.round(copias.p * 100)} %`}</small></span></div>}
                 {volVe && <div className="crt-volumen" role="status">{IOS || yt?.tw ? <><Ico name="Volume2" size={20} /><span>{IOS ? 'Usá los botones de volumen del celular' : 'El volumen de este directo se maneja desde el aparato'}</span></> : <><Ico name={vol ? 'Volume2' : 'VolumeX'} size={22} /><i><u style={{ width: `${vol * 100}%` }} /></i><b>{Math.round(vol * 100)}</b></>}</div>}
                 {ytWait && <div className="crt-ythint"><Ico name="Play" size={16} /> Tocá ▶ en la pantalla para empezar</div>}
@@ -1100,6 +1127,7 @@ function TvSet({ channels, onVivo, onApagar }) {
                   <button onClick={() => paso(1)} aria-label="Canal siguiente"><Ico name="ChevronUp" size={20} /></button>
                   {tel && <button className="b123" onClick={() => { setDock(false); setTeclas((x) => !x); }} aria-label="Elegir canal por número">123</button>}
                   {!tel && <IrACanal channels={channels} onPick={(i) => { tune(i); showOsd(); }} />}
+                  {!tel && <button onClick={abrirMos} aria-label="Mosaico de canales" title="Mosaico: varios canales a la vez (O)"><Ico name="LayoutGrid" size={19} /></button>}
                   {!tel && <button onClick={volver} aria-label="Volver al último canal" title={chAnt ? `Volver al ${chAnt.n} · ${chAnt.name} (R)` : 'Volver al último canal (R)'}><Ico name="Undo2" size={19} /></button>}
                   <button onClick={() => { setDock(false); setTeclas(false); setFun(true); }} className={hasta ? 'on' : ''} aria-label={tel ? 'Más opciones' : 'Temporizador'} title="Temporizador, favoritos y más (S)"><Ico name={tel ? 'SlidersHorizontal' : 'Timer'} size={19} /></button>
                   <button onClick={() => setDock(true)} aria-label="Ver los canales" title="Canales"><Ico name="Rows3" size={19} /></button>

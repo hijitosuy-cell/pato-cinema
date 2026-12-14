@@ -1035,6 +1035,24 @@
    ]
   ]
  },
+ "tv-futbolitos": {
+  "dias": 10,
+  "de": [
+   [
+    "UCrMWLPjcY8jQ2KT9WC6PBtw",
+    "Los Futbolitos"
+   ]
+  ]
+ },
+ "tv-fabriuy": {
+  "dias": 10,
+  "de": [
+   [
+    "UCcj2bO6OSvlBRtfkP4hURAw",
+    "Fabriuruguayo"
+   ]
+  ]
+ },
  "tv-river": {
   "dias": 7,
   "no": "entren[ao]|entrenamiento|training|(rueda|conferencia) de prensa|press conf|simeone \\||madrile[ñn]o|castilla|juvenil|inferiores|reserva\\b|sub[- ]?\\d\\d|masia|f[uú]tbol sala|futsal|b[aá]squet|basket|handbol|hockey|v[oó]ley|modelos|\\bkits?\\b|camiseta|s[oó]ci[oa]s?\\b|asociate|playa|preview|previa\\b|tienda|sorteo|experiencia|ea sports|making of|the making|desde 19\\d\\d|aniversario|efem[eé]ride|un d[ií]a como hoy|#?shorts\\b",

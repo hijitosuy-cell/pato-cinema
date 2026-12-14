@@ -17,6 +17,8 @@ export const PROGRAMAS = [
   ['UC9ghrLcpy0FxDFssie-siwQ', '@picadotvok', 'Picado TV', 'Fútbol · Argentina'],
   ['UC0nvWiBrtyoZ0iBmYGRjJ6g', '@DavooXeneizePlusX', 'Davoo Xeneize', 'Streamer · Argentina'],
   ['UCCfPkh8osJPC2pPq283kKXg', '@lacobraaa', 'La Cobra', 'Streamer · Argentina'],
+  ['UCrMWLPjcY8jQ2KT9WC6PBtw', '@losfutbolitos', 'Los Futbolitos', 'Reacciones de fútbol en directo'],
+  ['UCcj2bO6OSvlBRtfkP4hURAw', '@Fabriuruguayo', 'Fabri Uruguayo', 'Debate de fútbol · Uruguay'],
   ['UCC1kfsMJko54AqxtcFECt-A', '@UrbanaPlayFM', 'Urbana Play', 'Radio con cámaras · Argentina'],
   ['UCxDteokWBemJvLI_I0VUGdA', '@RadioConVos89.9', 'Radio Con Vos', 'Radio con cámaras · Argentina'],
   ['UC5wAqJ9NF0fpGH9dVf3h6HA', '@ElDestapeTV', 'El Destape', 'Actualidad · Argentina'],

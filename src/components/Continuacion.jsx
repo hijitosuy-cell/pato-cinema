@@ -54,21 +54,23 @@ export function EstasViendo({ air, titulo, canal, vivo, sinAviso, faltan, oculto
 // los primeros segundos de cada video: la foto del programa, desenfocada, con el nombre; después se va y queda solo el video
 
 // placa que tapa el cambio de programa
-// la cortina se baja una vez, con calma, para que arranque al instante cuando haga falta
-let cortina = 'mascot/cortina.mp4', pedida = false;
-export const prepararCortina = () => { if (pedida) return; pedida = true; fetch(cortina).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => { cortina = URL.createObjectURL(b); }).catch(() => { pedida = false; }); };
-const arrancar = (v) => { if (v) { v.muted = true; v.play().catch(() => { v.poster = 'mascot/cortina.webp'; }); } };
+// La misma cortina con seis fondos que se turnan (la dibuja scripts/mosca3d.html). La próxima se baja con calma, para que arranque al instante cuando haga falta
+const ESTILOS = ['azul', 'violeta', 'verde', 'dorada', 'turquesa', 'noche']; const listas = new Map();
+let turno = (() => { try { return (+localStorage.getItem('patotv:telon') || 0) % ESTILOS.length; } catch { return 0; } })();
+export const prepararCortina = () => { const m = ESTILOS[turno]; if (listas.has(m)) return; listas.set(m, null); fetch(`mascot/cortina-${m}.mp4`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => listas.set(m, URL.createObjectURL(b))).catch(() => listas.delete(m)); };
+const otraCortina = () => { const m = ESTILOS[turno]; turno = (turno + 1) % ESTILOS.length; try { localStorage.setItem('patotv:telon', turno); } catch {} setTimeout(prepararCortina, 6000); return { m, src: listas.get(m) || `mascot/cortina-${m}.mp4` }; };
+const arrancar = (v) => { if (v) { v.muted = true; v.play().catch(() => { v.poster = v.dataset.foto; }); } };
 // La cortina del canal. Tapa el paso de un programa a otro y también los primeros segundos de cada video de YouTube,
 // cuando su reproductor muestra el título y los botones. `abierta` la baja; al soltarla se cierra sola.
 export function Cortina({ abierta, cargando, air, titulo, vivo, callado, quieta }) {
   const [esta, setEsta] = useState(abierta); const de = useRef(null);
   useEffect(() => { if (abierta) { setEsta(true); return; } const t = setTimeout(() => setEsta(false), 480); return () => clearTimeout(t); }, [abierta]);
-  if (abierta && !esta || !de.current) de.current = { cargando }; if (abierta) Object.assign(de.current, { it: air?.it, titulo, vivo });
+  if (abierta && !esta || !de.current) de.current = { cargando, ...otraCortina() }; if (abierta) Object.assign(de.current, { it: air?.it, titulo, vivo });
   const x = de.current; if (!abierta && !esta) { de.current = null; return null; }
   return (
     <div className={'tv-placa' + (x.cargando ? ' ya' : '') + (abierta ? '' : ' sale')} aria-hidden="true">
-      {/* la dibuja scripts/mosca3d.html. En las teles queda el logo quieto: muchas no pueden pasar dos videos a la vez */}
-      {quieta ? <img className="tv-placa-video" src="mascot/cortina.webp" alt="" /> : <video className="tv-placa-video" src={cortina} autoPlay muted playsInline preload="auto" disablePictureInPicture ref={arrancar} />}
+      {/* En las teles queda el logo quieto: muchas no pueden pasar dos videos a la vez */}
+      {quieta ? <img className="tv-placa-video" src={`mascot/cortina-${x.m}.webp`} alt="" /> : <video className="tv-placa-video" src={x.src} data-foto={`mascot/cortina-${x.m}.webp`} autoPlay muted playsInline preload="auto" disablePictureInPicture ref={arrancar} />}
       {!(x.cargando && callado) && x.it && <div className="tv-placa-ya"><Foto it={x.it} /><div><em>{x.vivo ? 'En vivo' : x.cargando ? 'Ahora' : 'Comienza ahora'}</em><b>{corto(x.titulo)}</b></div></div>}
     </div>
   );

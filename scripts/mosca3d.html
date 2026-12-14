@@ -46,22 +46,22 @@ add(tele, ESF, naranja, [0, 1.14, -.1], [.42, .18, .3]);
 for (const s of [-1, 1]) add(tele, new THREE.CylinderGeometry(.15, .1, .26, 24), noche, [s * .85, -1.26, .05], [1, 1, 1], [0, 0, s * .25]);
 
 // ---- el pato (la ilustración de la app), inflado en 3D
-const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/mascot/pato-taquillero.png'; });
-const CW = 400, CH = 466, K = 2;
+const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = '/scripts/pato/taquillero.webp'; }); // la ilustración original (1024×1536)
+const CW = 400, CH = 466, K = 4, U = img.naturalWidth / 600;
 const base = document.createElement('canvas'); base.width = CW * K; base.height = CH * K; const bx = base.getContext('2d', { willReadFrequently: true });
-bx.translate(CW * K, 0); bx.scale(-1, 1); bx.imageSmoothingQuality = 'high'; bx.drawImage(img, 60, 0, CW, CH, 0, 0, CW * K, CH * K); bx.setTransform(1, 0, 0, 1, 0, 0);
-{ const d = bx.getImageData(0, 0, CW * K, CH * K), a = d.data; for (let y = 0; y < CH * K; y++) for (let x = 0; x < CW * K; x++) { const i = (y * CW * K + x) * 4, ox = CW - x / K, oy = y / K; const fuera = ox > 366 && oy > 292 || oy > 400 && (ox < 92 + (466 - oy) * .0 || ox > 366); a[i + 3] = fuera ? 0 : a[i + 3] > 215 ? 255 : 0; } bx.putImageData(d, 0, 0); }
+bx.translate(CW * K, 0); bx.scale(-1, 1); bx.imageSmoothingQuality = 'high'; bx.drawImage(img, 60 * U, 0, CW * U, CH * U, 0, 0, CW * K, CH * K); bx.setTransform(1, 0, 0, 1, 0, 0);
+{ const d = bx.getImageData(0, 0, CW * K, CH * K), a = d.data; for (let y = 0; y < CH * K; y++) for (let x = 0; x < CW * K; x++) { const i = (y * CW * K + x) * 4, ox = CW - x / K, oy = y / K; const fuera = ox > 366 && oy > 292 || oy > 400 && (ox < 92 + (466 - oy) * .0 || ox > 366); a[i + 3] = fuera ? 0 : Math.max(0, Math.min(255, (a[i + 3] - 150) * 2.6)); } bx.putImageData(d, 0, 0); }
 const masc = document.createElement('canvas'); masc.width = CW; masc.height = CH + 120; const mx = masc.getContext('2d', { willReadFrequently: true });
 const sombra = document.createElement('canvas'); sombra.width = CW; sombra.height = CH; { const c = sombra.getContext('2d'); c.drawImage(base, 0, 0, CW, CH); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, CW, CH); }
 const altura = (px) => { mx.clearRect(0, 0, CW, CH + 120); mx.fillStyle = '#000'; mx.fillRect(0, 0, CW, CH + 120); mx.filter = `blur(${px}px)`; mx.drawImage(sombra, 0, 0); mx.drawImage(sombra, 0, CH - 30, CW, 30, 0, CH - 2, CW, 120); mx.filter = 'none'; return mx.getImageData(0, 0, CW, CH + 120).data; };
 const h1 = altura(9), h2 = altura(30);
 const alto = (u, v) => { const x = Math.min(CW - 1, Math.round(u * CW)), y = Math.min(CH - 1, Math.round((1 - v) * CH)), i = (y * CW + x) * 4; const f = (q) => Math.sqrt(Math.max(0, (q / 255 - .5) * 2)); return f(h1[i]) * .13 + f(h2[i]) * .3; };
-const tPato = new THREE.CanvasTexture(base); tPato.colorSpace = THREE.SRGBColorSpace; tPato.anisotropy = 8;
+const tPato = new THREE.CanvasTexture(base); tPato.colorSpace = THREE.SRGBColorSpace; tPato.anisotropy = 16;
 const pato = new THREE.Group(); pato.position.set(0, -PH / 2 + .03, .62); tele.add(pato);
 const PA = 2.12, PALTO = PA * CH / CW;
 const gp = new THREE.PlaneGeometry(PA, PALTO, 150, 175); gp.translate(0, PALTO / 2, 0);
 { const p = gp.attributes.position, u = gp.attributes.uv; for (let i = 0; i < p.count; i++) p.setZ(i, alto(u.getX(i), u.getY(i)) + .16); gp.computeVertexNormals(); }
-const mPato = M({ map: tPato, alphaTest: .5, roughness: .42, clearcoat: .55, clearcoatRoughness: .25, envMapIntensity: .55, emissive: 0xffffff, emissiveMap: tPato, emissiveIntensity: .16 });
+const mPato = M({ map: tPato, alphaTest: .3, alphaToCoverage: true, roughness: .34, clearcoat: .55, clearcoatRoughness: .25, envMapIntensity: .55, emissive: 0xffffff, emissiveMap: tPato, emissiveIntensity: .16 });
 const cara = new THREE.Mesh(gp, mPato); cara.castShadow = true; pato.add(cara);
 const plana = new THREE.PlaneGeometry(PA, PALTO); plana.translate(0, PALTO / 2, 0); const borde = new THREE.MeshStandardMaterial({ map: tPato, color: 0x1b0a3c, alphaTest: .5, side: THREE.DoubleSide, roughness: .5 });
 for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(plana, borde); m.position.z = i * .014; pato.add(m); }
@@ -121,29 +121,49 @@ function pose(f) {
   const b = tr(f, 44, 58); brillo.position.set(-4.5 + b * 9, .6, 2.1); brillo.intensity = arco(b) * 26;
 }
 window.pose = pose; window.ver = (f) => { pose(f); r.render(sc, cam); };
-// ---- cortina entre programas: pantalla completa, en alta definición y con fondo propio. Va en 4:3 con lo importante en la franja del medio:
-// llena las teles cuadradas y, recortada arriba y abajo, también las anchas
-const CW2 = 1280, CH2 = 960, FPS2 = 30, TOT = 144, SS2 = 2;
-window.cortina = () => {
-  r.setSize(CW2 * SS2, CH2 * SS2, false); cam.aspect = CW2 / CH2; cam.fov = 2 * Math.atan(Math.tan(Math.PI / 18) * CH2 / 720) * 180 / Math.PI; cam.updateProjectionMatrix();
-  const k = document.createElement('canvas'); k.width = CW2; k.height = CH2; const c = k.getContext('2d'); c.imageSmoothingQuality = 'high'; k.style.cssText = 'width:900px;display:block'; document.body.prepend(k);
-  const papeles = [...Array(46)].map((_, i) => ({ a: i * 2.399, v: .55 + (i * 7 % 11) / 14, g: i * 1.7, w: 9 + (i * 5 % 9), col: ['#ffc400', '#ffffff', '#f0182d', '#7fe3ff'][i % 4] }));
-  return k.dibujar = (n) => {
-    const s = n / FPS2, f = s < .75 ? s / .75 * 2 : Math.min(58, 2 + (s - .75) * 27), giro = suave(tr(f, 9, 34)), fin = tr(s, 2.8, 4.8);
-    pose(f); const z = mez(13.2, 18.6, giro) - fin * .7 - tr(s, 0, .75) * .5, x = mez(HX, -.02, giro), y = mez(.1, -.42, giro);
-    cam.position.set(x, y + .5, z); cam.lookAt(x, y, 0);
-    const cx = CW2 / 2, cy = CH2 / 2 - 50;
-    const g = c.createRadialGradient(cx, cy, 30, cx, cy, CW2 * .68); g.addColorStop(0, '#5fdcff'); g.addColorStop(.32, '#1f9bff'); g.addColorStop(.68, '#1553e0'); g.addColorStop(1, '#0b1a78'); c.fillStyle = g; c.fillRect(0, 0, CW2, CH2);
-    c.save(); c.translate(cx, cy); c.rotate(s * .16); const rg = c.createRadialGradient(0, 0, 60, 0, 0, CW2 * .62); rg.addColorStop(0, 'rgba(255,255,255,.34)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = rg; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, CW2, a, a + Math.PI / 14); c.fill(); } c.restore();
-    // puntitos de imprenta en los bordes
-    c.fillStyle = 'rgba(255,255,255,.13)'; for (let yy = 10; yy < CH2; yy += 22) for (let xx = (yy / 22 | 0) % 2 * 11; xx < CW2; xx += 22) { const d = Math.hypot((xx - cx) / (CW2 * .5), (yy - cy) / (CH2 * .56)), q = Math.max(0, d - .62) * 8; if (q > .4) { c.beginPath(); c.arc(xx, yy, Math.min(6, q), 0, 7); c.fill(); } }
-    // aros y papelitos cuando la tele cae en su lugar
-    const s0 = .75 + 31 / 27; for (const dem of [0, .16]) { const t = (s - s0 - dem) / .8; if (t > 0 && t < 1) { c.strokeStyle = `rgba(255,255,255,${.75 * (1 - t)})`; c.lineWidth = 34 * (1 - t) + 2; c.beginPath(); c.arc(cx, cy, 120 + (1 - Math.pow(1 - t, 3)) * 720, 0, 7); c.stroke(); } }
-    const tp = s - s0; if (tp > 0) for (const o of papeles) { const e = 1 - Math.exp(-tp * 2.6), px = cx + Math.cos(o.a) * e * 640 * o.v, py = cy + Math.sin(o.a) * e * 400 * o.v + tp * tp * 46 + tp * 10; c.save(); c.translate(px, py); c.rotate(o.g + tp * 3); c.scale(1, Math.cos(o.g + tp * 6)); c.fillStyle = o.col; c.globalAlpha = Math.min(1, tp * 5); c.fillRect(-o.w / 2, -o.w / 3, o.w, o.w * .66); c.restore(); }
-    r.render(sc, cam); c.save(); c.shadowColor = 'rgba(5,10,60,.55)'; c.shadowBlur = 26; c.shadowOffsetY = 16; c.drawImage(r.domElement, 0, 0, CW2, CH2); c.restore();
-  };
+// ---- cortinas: seis fondos, a pantalla completa y con fondo propio. Van en 4:3 con lo importante en la franja del medio:
+// llenan las teles cuadradas y, recortadas arriba y abajo, también las anchas
+const CW2 = 1440, CH2 = 1080, FPS2 = 30, TOT = 144, SS2 = 2;
+const sal3 = (t) => 1 - Math.pow(1 - cl(t), 3);
+const azar = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+// La animación es siempre la misma (la tele con el pato que se abre en «PATO TV»); de una a otra cambia solo el fondo
+const FONDOS = {
+  azul: { col: ['#5fdcff', '#1f9bff', '#1553e0', '#0b1a78'], dib: 'rayos' },
+  violeta: { col: ['#f0a8ff', '#a64dff', '#6420d8', '#260a70'], dib: 'remolino' },
+  verde: { col: ['#c8ff8a', '#3fd47a', '#0b9a6a', '#04493f'], dib: 'circulos' },
+  dorada: { col: ['#fff3a0', '#ffc833', '#f5941d', '#a8480c'], dib: 'rayos', n: 22 },
+  turquesa: { col: ['#c4fff4', '#35dccb', '#0c9db0', '#074b6b'], dib: 'rombos' },
+  noche: { col: ['#4a63c8', '#23307f', '#111a52', '#060a26'], dib: 'estrellas' },
 };
-window.filmar = async () => { const d = window.cortina(), k = document.querySelector('canvas'); for (let n = 0; n < TOT; n++) { d(n); const b = await new Promise((f) => k.toBlob(f, 'image/png')); await fetch('http://localhost:5199/' + n, { method: 'POST', mode: 'no-cors', body: b }); } return TOT; };
+const DIBUJOS = {
+  rayos: (c, s, u, o) => u.rayos(s * .16, o.n || 14, 'rgba(255,255,255,.34)'),
+  remolino: (c, s, u) => { c.save(); c.translate(u.cx, u.cy); c.rotate(s * .22); const g = c.createRadialGradient(0, 0, 50, 0, 0, CW2 * .62); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; for (let i = 0; i < 12; i++) { c.save(); c.rotate(i / 12 * Math.PI * 2); c.beginPath(); for (let k = 0; k <= 40; k++) { const R = k / 40 * CW2, a = R / 900; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } for (let k = 40; k >= 0; k--) { const R = k / 40 * CW2, a = R / 900 + Math.PI / 12; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } c.fill(); c.restore(); } c.restore(); },
+  circulos: (c, s, u) => { for (let i = 8; i >= 0; i--) { const R = ((i + (s * .5) % 1) * 125); c.fillStyle = `rgba(255,255,255,${.15 * (1 - R / 1150)})`; c.beginPath(); c.arc(u.cx, u.cy, R, 0, 7); c.fill(); } },
+  rombos: (c, s, u) => { c.save(); c.translate(u.cx, u.cy); c.rotate(Math.PI / 4); const P = 120, d = (s * 26) % (P * 2); for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) { if ((i + j) & 1) continue; const x = i * P + d, y = j * P, q = Math.max(0, 1 - Math.hypot(x + P / 2, y + P / 2) / 980); c.fillStyle = `rgba(255,255,255,${.2 * q})`; c.fillRect(x, y, P, P); } c.restore(); },
+  estrellas: (c, s, u) => { u.rayos(s * .1, 14, 'rgba(120,160,255,.3)'); for (let i = 0; i < 80; i++) { const x = azar(i) * CW2, y = azar(i + 90) * CH2, R = (3 + azar(i + 30) * 9) * (.7 + .3 * Math.sin(s * 4 + i * 2)); c.fillStyle = i % 4 ? '#ffffff' : '#ffd24a'; c.globalAlpha = .75; c.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, r0 = k % 2 ? R * .32 : R; c.lineTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); } c.fill(); } c.globalAlpha = 1; },
+};
+const CORTINAS = Object.fromEntries(Object.entries(FONDOS).map(([k, o]) => [k, (c, s, u) => {
+  const f = s < .9 ? s / .9 * 2 : Math.min(58, 2 + (s - .9) * 29), giro = suave(tr(f, 9, 34)), fin = tr(s, 2.8, 4.8);
+  pose(f); const z = mez(12.4, 18.6, giro) - fin * .7 - tr(s, 0, .9) * .6, x = mez(HX, -.02, giro), y = mez(.1, -.42, giro); u.camara(x, y + .5, z, x, y);
+  const g = c.createRadialGradient(u.cx, u.cy, 30, u.cx, u.cy, CW2 * .68); o.col.forEach((q, i) => g.addColorStop([0, .32, .68, 1][i], q)); u.fondo(g); DIBUJOS[o.dib](c, s, u, o); u.puntos('rgba(255,255,255,.13)');
+  const s0 = .9 + 31 / 29; u.aros(s - s0, '255,255,255'); u.papeles(s - s0, ['#ffc400', '#ffffff', '#f0182d', '#7fe3ff']); u.tres();
+}]));
+window.cortina = (cual = 'azul') => {
+  r.setSize(CW2 * SS2, CH2 * SS2, false); cam.aspect = CW2 / CH2; cam.fov = 2 * Math.atan(Math.tan(Math.PI / 18) * 960 / 720) * 180 / Math.PI; cam.updateProjectionMatrix();
+  const k = document.createElement('canvas'); k.id = 'cortina'; k.width = CW2; k.height = CH2; const c = k.getContext('2d'); c.imageSmoothingQuality = 'high'; k.style.cssText = 'width:900px;display:block'; document.querySelector('#cortina')?.remove(); document.body.prepend(k);
+  const u = {
+    cx: CW2 / 2, cy: CH2 / 2 - 56, fondo: (f) => { c.fillStyle = f; c.fillRect(0, 0, CW2, CH2); }, camara: (x, y, z, a, b) => { cam.position.set(x, y, z); cam.lookAt(a, b, 0); },
+    rayos: (giro, n, col) => { c.save(); c.translate(u.cx, u.cy); c.rotate(giro); const g = c.createRadialGradient(0, 0, 60, 0, 0, CW2 * .62); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, CW2, a, a + Math.PI / n); c.fill(); } c.restore(); },
+    puntos: (col) => { c.fillStyle = col; for (let y = 10; y < CH2; y += 24) for (let x = (y / 24 | 0) % 2 * 12; x < CW2; x += 24) { const d = Math.hypot((x - u.cx) / (CW2 * .5), (y - u.cy) / (CH2 * .56)), q = Math.max(0, d - .62) * 9; if (q > .4) { c.beginPath(); c.arc(x, y, Math.min(7, q), 0, 7); c.fill(); } } },
+    aros: (t0, col) => { for (const dem of [0, .16]) { const t = (t0 - dem) / .8; if (t > 0 && t < 1) { c.strokeStyle = `rgba(${col},${.75 * (1 - t)})`; c.lineWidth = 38 * (1 - t) + 2; c.beginPath(); c.arc(u.cx, u.cy, 130 + sal3(t) * 800, 0, 7); c.stroke(); } } },
+    papeles: (tp, col) => { if (tp > 0) for (let i = 0; i < 52; i++) { const e = 1 - Math.exp(-tp * 2.6), a = i * 2.399, v = .55 + (i * 7 % 11) / 14, g = i * 1.7, w = 10 + (i * 5 % 10); c.save(); c.translate(u.cx + Math.cos(a) * e * 720 * v, u.cy + Math.sin(a) * e * 450 * v + tp * tp * 52 + tp * 10); c.rotate(g + tp * 3); c.scale(1, Math.cos(g + tp * 6)); c.fillStyle = col[i % col.length]; c.globalAlpha = Math.min(1, tp * 5); c.fillRect(-w / 2, -w / 3, w, w * .66); c.restore(); } },
+    tres: (col = 'rgba(5,10,60,.55)', bl = 28, dy = 18) => { r.render(sc, cam); c.save(); c.shadowColor = col; c.shadowBlur = bl; c.shadowOffsetY = dy; c.drawImage(r.domElement, 0, 0, CW2, CH2); c.restore(); },
+  };
+  return k.dibujar = (n) => { c.globalAlpha = 1; CORTINAS[cual](c, n / FPS2, u); };
+};
+// hoja de prueba con un cuadro de cada cortina, y la filmación: cada cuadro va a scripts/cortinas.mjs, que arma el video
+window.prueba = (cuadros = [12, 45, 110]) => { const h = document.createElement('canvas'), q = Object.keys(CORTINAS), w = 400, al = 300; h.width = w * cuadros.length * 2; h.height = al * Math.ceil(q.length / 2); const x = h.getContext('2d'); q.forEach((m, i) => { const d = window.cortina(m), k = document.querySelector('#cortina'); cuadros.forEach((n, j) => { d(n); x.drawImage(k, (j + (i % 2) * cuadros.length) * w, Math.floor(i / 2) * al, w, al); }); }); return new Promise((ok) => h.toBlob((b) => fetch('http://localhost:5199/prueba', { method: 'POST', mode: 'no-cors', body: b }).then(() => ok(1)), 'image/png')); };
+window.filmar = async (cuales = Object.keys(CORTINAS)) => { for (const m of cuales) { const d = window.cortina(m), k = document.querySelector('#cortina'); for (let n = 0; n < TOT; n++) { d(n); const b = await new Promise((f) => k.toBlob(f, 'image/jpeg', .98)); await fetch(`http://localhost:5199/${m}/${n}`, { method: 'POST', mode: 'no-cors', body: b }); window.va = `${m} ${n}`; } await fetch(`http://localhost:5199/${m}/fin`, { method: 'POST', mode: 'no-cors', body: 'x' }); } return window.va = 'listo'; };
 const hoja = document.createElement('canvas'); hoja.width = W * COL; hoja.height = H * Math.ceil(N / COL); const c = hoja.getContext('2d'); c.imageSmoothingQuality = 'high';
 if (!new URLSearchParams(location.search).has('rapido')) for (let i = 0; i < N; i++) { pose(i); r.render(sc, cam); c.drawImage(r.domElement, (i % COL) * W, Math.floor(i / COL) * H, W, H); }
 ver(+(new URLSearchParams(location.search).get('f') || 0)); document.body.append(r.domElement); r.domElement.style.cssText = `width:${W}px;display:inline-block`;

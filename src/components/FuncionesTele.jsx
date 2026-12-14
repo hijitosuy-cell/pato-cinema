@@ -4,7 +4,7 @@ import { boton } from '../lib/tvcanales.js';
 import { MINUTOS, falta, useReloj } from '../lib/funciones.js';
 
 // Las funciones de la tele, todas juntas: apagado programado, favoritos, luz baja y apagar
-export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose, solo }) {
+export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose, solo, onMosaico, onPerfiles, yo }) {
   const caja = useRef(); useReloj(hasta);
   useEffect(() => {
     caja.current?.querySelector('button.on, button')?.focus({ preventScroll: true });
@@ -38,6 +38,7 @@ export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs,
           {lista.length > 1 && <button className={'fun-fav fun-solo' + (soloFav ? ' on' : '')} role="switch" aria-checked={!!soloFav} onClick={onSoloFav}><span>Zapping solo en favoritos</span><i /></button>}
           {lista.length > 0 && <div className="fun-l">{lista.map((c) => <button key={c.key} className={c.key === ch.key ? 'on' : ''} onClick={() => onIr(c.n)}><b>{c.n}</b><span>{c.name}</span></button>)}</div>}
         </section>}
+        {onMosaico && <div className="fun-dos fun-mas"><button onClick={onMosaico}><Ico name="LayoutGrid" size={18} /><span>Mosaico</span></button><button onClick={onPerfiles}><Ico name="User" size={18} /><span>{yo || 'Perfiles'}</span></button></div>}
         {solo !== 'fav' && <footer>
           {ant && <button onClick={() => onIr(ant.n)}><Ico name="Undo2" size={18} /><span>Volver</span></button>}
           <button className={suave ? 'on' : ''} onClick={onSuave}><Ico name="Moon" size={18} /><span>Luz baja</span></button>

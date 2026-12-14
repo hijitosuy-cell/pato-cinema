@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useRoute } from './lib/router.js';
+import AvisosTele from './components/AvisosTele.jsx';
 import { Toasts, toast, Loader } from './components/ui.jsx';
 import { Ico } from './components/icons.jsx';
 import { getState, subscribe, unlock } from './lib/store.js';
@@ -109,7 +110,7 @@ export default function App() {
         <Boundary k={parts.join('/')}>{immersive ? view : <main className="main">{view}</main>}</Boundary>
       </Suspense>
       {!online && page !== 'ver' && <div className="offline-pill" role="status"><Ico name="WifiOff" size={15} /> Sin internet · <a href="#/club/descargas">tus cintas en casa</a></div>}
-      <Toasts />
+      <Toasts /><AvisosTele />
     </div>
   );
 }

@@ -79,7 +79,7 @@ export default function Mando({ id: id0, local, app }) {
       {!local && <header className={'mando-top' + (app ? ' de-app' : '')}>
         {!app && <a href="#/tv" aria-label="Volver a Pato TV"><Ico name="ChevronLeft" size={22} /></a>}
         <button className="mando-estilo" onClick={cambiarEstilo} aria-label="Cambiar el estilo del control"><span className={estilo === 'digital' ? 'on' : ''}>Digital</span><span className={estilo === 'real' ? 'on' : ''}>Realista</span></button>
-        {app ? !instalada && <InstalarControl /> : !instalada ? <a href={`mando.html#/mando/${id}`} aria-label="Tener el control como app"><Ico name="Download" size={18} /></a> : <a href="#/tv" aria-label="Cerrar el control"><Ico name="X" size={18} /></a>}
+        {app ? !instalada && <InstalarControl id={id} /> : <span className="mando-der">{/Android/.test(navigator.userAgent) && instalada ? <a href={enNavegador(id)} aria-label="Tener el control como app aparte"><Ico name="Download" size={18} /></a> : !instalada && <a href={`mando.html#/mando/${id}`} aria-label="Tener el control como app aparte"><Ico name="Download" size={18} /></a>}{instalada && <a href="#/tv" aria-label="Cerrar el control"><Ico name="X" size={18} /></a>}</span>}
       </header>}
       {!local && fam.length > 1 && <nav className="mando-fam" aria-label="Qué aparato controlar">{fam.map((x, i) => <button key={x.id} className={x.id === id ? 'on' : ''} onClick={() => ir(x.id)}>{x.n}{fam.filter((y) => y.n === x.n).length > 1 ? ` ${i + 1}` : ''}</button>)}</nav>}
       <div className="mando-cuerpo">
@@ -132,16 +132,25 @@ export default function Mando({ id: id0, local, app }) {
   );
 }
 
-// cómo tener el control como una app más del celular
-function InstalarControl() {
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent); const [ab, setAb] = useState(false); const [, tic] = useState(0);
-  useEffect(() => { const f = () => tic((x) => x + 1); addEventListener('pato-installable', f); return () => removeEventListener('pato-installable', f); }, []);
-  const ir = async () => { const p = window.__patoInstall; if (!p) return setAb(true); p.prompt(); await p.userChoice.catch(() => {}); window.__patoInstall = null; tic((x) => x + 1); };
+// Cómo tener el control como una app más del celular. Desde adentro de Pato Cinema ya instalada, Android abre la página en una
+// ventanita que no deja instalar nada: por eso este enlace la abre en Chrome de verdad, que sí puede
+const enNavegador = (id) => { const u = new URL('mando.html', location.href); return `intent://${u.host}${u.pathname}?t=${id || ''}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.origin + u.pathname + '?t=' + (id || ''))};end`; };
+function InstalarControl({ id }) {
+  const ua = navigator.userAgent, ios = /iP(hone|ad|od)/.test(ua), sam = /SamsungBrowser/.test(ua), andr = /Android/.test(ua);
+  const [ab, setAb] = useState(false); const [listo, setListo] = useState(false); const [, tic] = useState(0);
+  useEffect(() => { const f = () => tic((x) => x + 1), g = () => { setListo(true); setAb(true); }; addEventListener('pato-installable', f); addEventListener('appinstalled', g); return () => { removeEventListener('pato-installable', f); removeEventListener('appinstalled', g); }; }, []);
+  const ir = async () => { const p = window.__patoInstall; if (!p) return setAb(true); p.prompt(); const r = await p.userChoice.catch(() => null); window.__patoInstall = null; if (r?.outcome === 'accepted') { setListo(true); setAb(true); } tic((x) => x + 1); };
+  const pasos = ios ? ['Tocá el botón Compartir de Safari (el cuadrado con la flecha hacia arriba).', 'Elegí «Agregar a inicio» y tocá «Agregar».', 'Abrila desde el ícono: ya queda conectada a tu tele.']
+    : sam ? ['Tocá las tres rayitas de abajo a la derecha.', 'Elegí «Agregar página a» y después «Pantalla de inicio» (o «Pantalla de aplicaciones»).', 'Tocá «Agregar». Queda el ícono del control.']
+      : ['Tocá los tres puntos de arriba a la derecha.', 'Elegí «Agregar a la pantalla principal» y después «Instalar».', 'Abrila desde el ícono «Pato Control»: ya queda conectada a tu tele.'];
   return <>
     <button className="mando-instalar" onClick={ir}><Ico name="Download" size={17} /> Instalar</button>
     {ab && <div className="fun-fondo" onClick={(e) => { if (e.target === e.currentTarget) setAb(false); }}><div className="fun" role="dialog" aria-label="Tener el control como app">
-      <header><b>Pato Control en tu pantalla de inicio</b><button className="fun-x" onClick={() => setAb(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
-      <ol className="mando-pasos">{(ios ? ['Tocá el botón Compartir de Safari (el cuadrado con la flecha hacia arriba).', 'Elegí «Agregar a inicio» y tocá «Agregar».', 'Listo: abrila desde el ícono y ya queda conectada a tu tele.'] : ['Abrí el menú del navegador (los tres puntos).', 'Elegí «Instalar app» o «Agregar a pantalla principal».', 'Listo: abrila desde el ícono y ya queda conectada a tu tele.']).map((x) => <li key={x}>{x}</li>)}</ol>{!ios && <p className="mando-pasos-nota">¿Dice que ya está instalada? Mantené apretado el ícono de <b>Pato Cinema</b>, elegí «Control remoto» y arrastralo a la pantalla: queda como una app más.</p>}
+      <header><b>{listo ? 'Pato Control ya está instalada' : 'Pato Control como app aparte'}</b><button className="fun-x" onClick={() => setAb(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
+      {listo ? <p className="mando-pasos-nota">En unos segundos aparece el ícono <b>Pato Control</b>. En los Samsung suele quedar en la lista de todas las apps (deslizá hacia arriba): mantenelo apretado y elegí «Añadir a Inicio».</p> : <>
+        <ol className="mando-pasos">{pasos.map((x) => <li key={x}>{x}</li>)}</ol>
+        {andr && <p className="mando-pasos-nota">¿No ves el ícono? En los Samsung queda en la lista de todas las apps: deslizá hacia arriba y buscá «Pato Control».</p>}
+        {andr && <a className="mando-chrome" href={enNavegador(id)}><Ico name="Globe" size={18} /> {sam ? 'Abrir en Chrome para instalarla' : 'No aparece: abrir de nuevo en Chrome'}</a>}</>}
     </div></div>}
   </>;
 }
