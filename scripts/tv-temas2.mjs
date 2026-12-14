@@ -7,6 +7,8 @@ const TODAS = [...FAM, ...l('@filmplusactionespanol @PelisParaTi @suspensochanne
 // nada subido de tono, ni clips, ni lo que no está en español
 const NP = /seduc|infiel|infidel|pecad|porno|er[oó]tic|amantes?\b|fantas[ií]as con|prostit|bailarinas|zayas|desnud|sexo|sexual|placer|tr[aá]iler|avance|sub[- ]?ita|subt[ií]tul|escena|clip\b|parte \d|episodio|cap[ií]tulo|temporada|\(T\d|telenovela|dance moms|full movie|\bthe\b.*\b(of|and|in)\b|christmas|maldici[oó]n del deseo|stripper|burdel|virgen|tentaci[oó]n|lujuria|caliente|escort|swinger/i;
 const p = { libre: 1, min: 62, no: NP };
+const MAS = l('@NetMovies-PelículasEnEspañol @NetMoviesComediaPelículas @FilmPlusEspañol @filmplusfamilyespanol @PelisDeEstrella @PelisParaTi @MovieCentralEspanol @PeliculasCompletasEspanol @lanochedepeliculas @SwenFilms @suspensochannel @filmplusactionespanol @CINETELMULTIMEDIA @ElArchivo @centraldepeliculas @CDPenespañol @BigtimePeliculasGratis');
+const PM = { ...p, min: 65, entero: 1, max: 300 }, sin = (x = 'zzz') => new RegExp(NP.source + '|subtitulad|subt[ií]tulos|navid|noel|santa claus|relato sexo|vagina|prepago|milf|sumisi[oó]n|top 10|jaimito|vitali|derni[eè]re|dublado|la plage|kiss them|castelo|loucuras|charla|reseña|' + x, 'i');
 export const TEMAS3 = [
   // filósofos con canal propio
   ['tv-escohotado', 'Antonio Escohotado', 'Arte y pensamiento', 'Conferencias, entrevistas y charlas, en su cuenta oficial', ['@antonioescohotadoespinosa'], { min: 3 }],
@@ -69,6 +71,13 @@ export const TEMAS3 = [
   ['tv-pe-nuevas', 'Películas nuevas: de 2020 para acá', CI, 'Lo más reciente de cada distribuidora', TODAS, { ...p, re: /\b202[0-6]\b/, no: new RegExp(NP.source + '|navid', 'i') }],
   ['tv-pe-accion', 'Acción total: doble función', CI, 'Persecuciones, peleas y rescates', l('@CineDeAccionTotal @filmplusactionespanol @lanochedepeliculas @NetMovies-PelículasEnEspañol @MovieCentralEspanol @PelisParaTi'), { ...p, re: /acci[oó]n|mercenari|agente|hitman|venganza|polic[ií]a|francotirador|guerrer|fbi|cia\b|ataque|rescate|asesin/i, no: new RegExp(NP.source + '|navid', 'i') }],
   ['tv-pe-suspenso', 'Suspenso: noches de misterio', CI, 'Secretos, desapariciones y vecinos raros', l('@suspensochannel @lanochedepeliculas @milifetime @centraldepeliculas @PelisParaTi @FilmPlusEspañol @BigtimePeliculasGratis'), { ...p, re: /suspens|misteri|secret|thriller|caso real|desapar|vigila|peligr|oscur/i, no: new RegExp(NP.source + '|navid', 'i') }],
+  ['tv-pe-oeste', 'Duelo al sol: pistoleros y forajidos', CI, 'Westerns doblados, uno atrás de otro', MAS, { ...PM, re: /oeste|western|vaquer|pistoler|forajid|cowboy/i, no: sin(), suelto: 1 }],
+  ['tv-pe-miedo', 'Trasnoche de terror', CI, 'Casas embrujadas, zombis, vampiros y criaturas', MAS, { ...PM, re: /\bterror\b|horror|zombi|vampir|maldici|pose[ií]d|fantasma|criatura|exorcis/i, no: sin('comedia|infantil') }],
+  ['tv-pe-risas', 'Noche de risas', CI, 'Comedias dobladas para ver con amigos', MAS, { ...PM, re: /comedia|risas|divertid/i, no: sin('terror') }],
+  ['tv-pe-aventura', 'Aventuras: tesoros, reinos y mundos perdidos', CI, 'Selvas, piratas, romanos y expediciones', MAS, { ...PM, re: /aventura|tesoro|selva|pirata|peplum|fantas[ií]a|reino|expedici/i, no: sin('terror') }],
+  ['tv-pe-thriller', 'Nada es lo que parece: thrillers', CI, 'Secretos, engaños y finales inesperados', MAS, { ...PM, re: /suspens|thriller|misteri|secuestr|desapar|asesin/i, no: sin() }],
+  ['tv-pe-adrenalina', 'Adrenalina: mafias, venganzas y rescates', CI, 'Peleas, tiros y persecuciones', MAS, { ...PM, re: /acci[oó]n|mercenari|artes marciales|mafia|venganza|agente|polic[ií]a/i, no: sin() }],
+  ['tv-pe-corazon', 'Historias del corazón', CI, 'Dramas y romances doblados', MAS, { ...PM, re: /drama|rom[aá]n|amor|coraz[oó]n/i, no: sin('terror|asesin') }],
   ['tv-pe-tarde', 'Cine de la tarde', CI, 'Romance, familia, caballos y segundas oportunidades', FAM, { ...p, no: new RegExp(NP.source + '|navid|terror|suspens|thriller|acci[oó]n|asesin|zombi|sangr|matar|muerte|mortal|fatal|guerra|enemigo|crimen|corrup|polic|narco|borrar|secuestr', 'i') }],
 ];
 // Navidad: [clave, nombre, cuentas, {min, max, re}]

@@ -586,7 +586,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   const [staticOn, setStatic] = useState(true);
   const [osd, setOsd] = useState(true);
   const [muted, setMuted] = useState(false);
-  const [vol, setVol] = useState(0.9); const volRef = useRef(0.9); volRef.current = vol; const reintentosSonido = useRef(0);
+  const [vol, setVol] = useState(0.9); const volRef = useRef(0.9); volRef.current = vol; const reintentosSonido = useRef(0); const pedidoSonido = useRef(0);
   const [needTap, setNeedTap] = useState(false);
   const [ytWait, setYtWait] = useState(false); // YouTube no arrancó solo: hay que tocar su ▶
   const [ante, setAnte] = useState(0); const anteDe = useRef(0); // presentación del canal mientras YouTube muestra su título y sus botones (los primeros segundos de cada video)
@@ -651,7 +651,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   const otroDeHoy = (fallo) => {
     const l = ch.items[0]?.hoy; if (!l) return; if (fallasHoy.current.k !== ch.key) fallasHoy.current = { k: ch.key, ids: [] };
     if (fallo) { fallasHoy.current.ids.push(yt.id); if (fallasHoy.current.ids.length > 10) { fallasHoy.current.ids = []; toast(`${ch.name} no tiene videos disponibles ahora`, 'Tv'); paso(1); return; } } else marcarHoy(yt.id);
-    const n = deHoy(l, [yt.id, ...fallasHoy.current.ids]); setStatic(true); if (!n) { paso(1); return; } if (!fallo) cortina(); setYt(n);
+    const n = deHoy(l, [yt.id, ...fallasHoy.current.ids]); setStatic(true); if (!n) { paso(1); return; } if (!fallo) cortina(); setYt(fallo && yt.entra ? { ...n, entra: 1 } : n);
   };
   const now2 = () => Date.now() + (shift.current.ci === ch.key ? shift.current.ms : shifts.current[ch.key] || 0);
   useEffect(() => {
@@ -664,7 +664,7 @@ function TvSet({ channels, onVivo, onApagar }) {
     if (a.it.enlazar) { v.pause(); v.removeAttribute('src'); v.load(); setYt(null); setYtWait(false); setStatic(false); setNeedTap(false); setOsd(false); return; }
     if (a.it.twitch || a.it.kick || a.it.feed) {
       v.pause(); v.removeAttribute('src'); v.load(); setYtOn(false); setYtWait(false);
-      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : vaPor(ch.key) || (a.it.hoy && deHoy(a.it.hoy)) || listaDe(a.it));
+      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : vaPor(ch.key) || { ...((a.it.hoy && deHoy(a.it.hoy)) || listaDe(a.it)), entra: 1 });
       if (!gestured()) setNeedTap(true);
       const s = setTimeout(() => setStatic(false), a.it.feed ? 9000 : 2500);
       return () => clearTimeout(s);
@@ -725,7 +725,7 @@ function TvSet({ channels, onVivo, onApagar }) {
   }, [ci]);
   useEffect(() => () => pre.current.forEach((v) => { v.removeAttribute('src'); v.load(); }), []);
   // ¿el canal está transmitiendo en YouTube? Se averigua al sintonizarlo y cada tres minutos; si empieza, la tele pasa sola al directo
-  const vaDe = useRef({}); const malVisto = useRef(0); const listaMal = useRef({ t: 0 });
+  const vaDe = useRef({}); const malVisto = useRef(0); const entro = useRef(0); const listaMal = useRef({ t: 0 });
   // una cámara que se cortó: se pasa a la siguiente
   const otraCam = () => { if (malVisto.current === 'c' + yt.k) return; malVisto.current = 'c' + yt.k; setStatic(true); const a = onAir(ch, now2()); shifts.current[ch.key] = shift.current.ms += ((a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); };
   const finVivo = () => { if (yt?.cam) { otraCam(); return; } if (esAgenda(ch.key)) { setProg((x) => x + 1); return; } if (ch.key.startsWith('env-')) { quitarPrograma(ch.key.slice(4)); setJuegos((m) => { if (!m.has(ch.key.slice(4))) return m; const x = new Map(m); x.delete(ch.key.slice(4)); return x; }); return; } liveNo.current[ch.key] = Date.now(); ytLiveOn.current = false; onVivo(ch.key, null); };
@@ -763,14 +763,16 @@ function TvSet({ channels, onVivo, onApagar }) {
       { const c = d?.info?.captions; if (c?.tracklist?.length) ytTracks.current = c.tracklist; else if (c?.track?.languageCode && !ytTracks.current.length) ytTracks.current = [c.track]; }
       if (st === 1) { if (anteDe.current !== yt.k) { anteDe.current = yt.k; setAnte(yt.k); } setYtOn(true); setYtWait(false); setStatic(false); if (ytNuevo.current && Date.now() - ytNuevo.current > 900) { ytNuevo.current = 0; ytStart.current?.(); } ytCmd('setPlaybackQuality', ['hd1080']); }
       if (d?.info && typeof d.info.muted === 'boolean') { ytMuted.current = d.info.muted; if (!d.info.muted) { sonando.current = true; setNeedTap(false); }
-        // si YouTube se silencia solo justo después de activar el sonido, se lo vuelve a pedir (2 veces como mucho)
-        else if (!mutedRef.current && gestured() && reintentosSonido.current < 2) { reintentosSonido.current++; ytCmd('unMute'); } }
+        // si YouTube se silencia solo justo después de activar el sonido, se lo vuelve a pedir (hasta 4 veces por video, espaciadas: un canal que arranca lento quedaba mudo para siempre)
+        else if (!mutedRef.current && gestured() && ytState.current === 1 && reintentosSonido.current < 4 && Date.now() - pedidoSonido.current > 900 * (reintentosSonido.current + 1)) { reintentosSonido.current++; pedidoSonido.current = Date.now(); ytCmd('unMute'); ytCmd('setVolume', [Math.round(volRef.current * 100)]); } }
       if (d?.event === 'onError' && yt.vivo) { finVivo(); return; }
       // ya no es un directo sino su grabación: nunca se pasa un partido o relato viejo como si fuera en vivo
       if (yt.vivo && ytState.current === 1 && d?.info?.videoData?.video_id === yt.id && d.info.videoData.isLive === false && Date.now() - yt.k > 2500) { if (malVisto.current === yt.k) return; malVisto.current = yt.k; ytCmd('pauseVideo'); if (esAgenda(ch.key)) toast('Esa transmisión ya terminó', 'Tv'); finVivo(); return; }
       if (!yt.vivo && (yt.id || yt.list) && typeof d?.info?.currentTime === 'number') {
         const i = d.info, x = vaDe.current; if (x.k !== yt.k) vaDe.current = { k: yt.k, t: 0 }; const y = vaDe.current;
         if (i.videoData?.video_id) { if (y.id !== i.videoData.video_id) { if (y.id) setAnte(yt.k); y.dur = 0; y.t = 0; } y.id = i.videoData.video_id; y.vivo = i.videoData.isLive; } if (i.duration > 0) y.dur = i.duration;
+        // al poner el canal se engancha lo que ya va pasando, como en la tele (la hora manda: en todos los aparatos va por el mismo lado)
+        if (yt.entra && entro.current !== yt.k && y.dur > 0 && (yt.list ? ytState.current === 1 && Date.now() - yt.k > 800 : y.id === yt.id)) { entro.current = yt.k; const va = Math.floor(Date.now() / 1000 % (y.dur * 0.85)); if (!y.vivo && y.dur > 90 && va > i.currentTime + 5) { ytCmd('seekTo', [va, true]); return; } }
         if (ytState.current === 1 && y.id && !y.vivo && y.dur > 30 && i.currentTime > 1 && (yt.list || y.id === yt.id) && Date.now() - y.t > 4000) { y.t = Date.now(); vaGuardar(ch.key, { id: y.id, ini: Math.round(Date.now() - i.currentTime * 1000), dur: Math.round(y.dur), ...(yt.hoy && { hoy: yt.hoy }) }); }
       }
       const vd = d?.info?.videoData; const roto = d?.event === 'onError' || (vd?.errorCode && vd.video_id !== 'live_stream');
@@ -787,7 +789,7 @@ function TvSet({ channels, onVivo, onApagar }) {
       if (malo && malVisto.current !== yt.k) { malVisto.current = yt.k; setStatic(true); if (yt.id && ![2, 5].includes(d?.info)) marcarMalo(yt.id); const a = onAir(ch, now2()); shifts.current[ch.key] = shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
     };
     window.addEventListener('message', onMsg);
-    ytState.current = -1; ytLiveOn.current = !!yt.vivo; ytTracks.current = [];
+    reintentosSonido.current = 0; pedidoSonido.current = 0; ytState.current = -1; ytLiveOn.current = !!yt.vivo; ytTracks.current = [];
     // arranque automático: si no empezó, se le vuelve a dar play (sin sonido, que los navegadores siempre permiten)
     const kick = setInterval(() => {
       const st = ytState.current; if (st === 1 || st === 3) { tries = 0; return; }
@@ -943,9 +945,9 @@ function TvSet({ channels, onVivo, onApagar }) {
   // la cortina viene con su musiquita; mientras suena, el canal baja el volumen
   useEffect(() => {
     if (!telon) return; let baja = false, fin = false; const nivel = (x) => { const v = vref.current; if (v) v.volume = x; ytCmd('setVolume', [Math.round(x * 100)]); };
-    if (!mutedRef.current && !needTapRef.current && gestured()) sonarMusica(volRef.current, !!placa).then((si) => { if (!si) return; if (fin) { callarMusica(); return; } baja = true; nivel(volRef.current * .15); });
+    if (!mutedRef.current && !needTapRef.current && gestured()) sonarMusica(volRef.current).then((si) => { if (!si) return; if (fin) { callarMusica(); return; } baja = true; nivel(volRef.current * .15); });
     const t = setInterval(() => { if (baja) nivel(volRef.current * .15); }, 700); // al cargar otro video, YouTube vuelve solo al volumen de siempre
-    return () => { fin = true; clearInterval(t); if (baja) { nivel(volRef.current); callarMusica(); } };
+    return () => { fin = true; clearInterval(t); if (baja) { nivel(volRef.current); setTimeout(() => nivel(volRef.current), 900); callarMusica(); } };
   }, [telon]);
   useEffect(() => { if (muted) callarMusica(.1); }, [muted]);
   // mientras el canal carga, las averiguaciones de quién está en vivo esperan su turno

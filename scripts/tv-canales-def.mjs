@@ -23,6 +23,8 @@ const HISTORIA = {
 };
 // filósofos españoles, de antes y de ahora, con cuenta propia
 const FILOSOFOS = ['@JesúsGMaestro', '@fgbuenotv', '@ErnestoCastro', '@antonioescohotadoespinosa', '@LaEmboscadura', '@UnboxingPhilosophy'];
+// de los clubes solo interesa lo actual: partidos, goles, resúmenes y notas; ni entrenamientos, ni relleno, ni juveniles
+const CLUB_NO = /entren[ao]|entrenamiento|training|(rueda|conferencia) de prensa|press conf|simeone \||madrile[ñn]o|castilla|juvenil|inferiores|reserva\b|sub[- ]?\d\d|masia|f[uú]tbol sala|futsal|b[aá]squet|basket|handbol|hockey|v[oó]ley|modelos|\bkits?\b|camiseta|s[oó]ci[oa]s?\b|asociate|playa|preview|previa\b|tienda|sorteo|experiencia|ea sports|making of|the making|desde 19\d\d|aniversario|efem[eé]ride|un d[ií]a como hoy|#?shorts\b/i;
 export const DEF = [
   ['momentos', 'Momentos que hicieron historia', 'Deportes', Object.keys(HISTORIA), { min: 1.5, max: 50, qx: HISTORIA, soloq: 1, re: /maradona|pel[eé]\b|cruyff|di st[eé]fano|eus[eé]bio|platini|ronaldinho|zidane|figo\b|riquelme|palermo|batistuta|francescoli|recoba|forl[aá]n|totti|cantona|beckham|kak[aá]\b|debut|first (ever )?goal|primer gol|legend|leyenda|hist[oó]ric|ic[oó]nic|classic|unforgettable|inolvidable|remontada|descenso|maracan|mano de dios|intercontinental|hat.?trick|\b19[3-9]\d\b|\b200\d\b|\b201\d\b|final.*2022|2022.*final/i, no: /sub-?\d|u-?17|u-?20|femen|women|futsal|playa|beach|rueda de prensa|press conf|entrevista|training|entrenamiento|fase de grupos.*2026|women|camiseta|jersey|podcast|conferencia|programa \d|reacci|react |rassegna|habl[oó]|aplauso|reunion|guetta|pol[eé]mica|bench cam|invitados|despedida de #|clasificaci[oó]n|previa|^["“]|: ["“]|: \W?["“]|#(river|riquelme|boca|ruggeri|pelotaparada|passarella|beto|hdf|maradona|nada|auftv|l[oó]pez|batistuta)|eliminatoria|behind the|r[eé]cord de|top \d+ (home )?goals against|paliza|\b2026\b/i }],
   ['matiasponce', 'Matías Ponce', 'Youtubers', ['@matiponce', '@PDBR11'], { min: 4, q: ['anécdota', 'historia', 'me pasó', 'colegio', 'ex novia', 'trabajo'] }],
@@ -79,10 +81,9 @@ export const DEF = [
   ['humorcl', 'Humor chileno: Stefan Kramer', 'Humor', ['@StefanKramer'], { min: 2 }],
   ['sketchs', 'Sketches: Enchufe TV, Backdoor y Guille Aquino', 'Humor', ['@enchufetv', '@enchufeplus', '@backdoor', '@GuilleAquino'], { min: 1.5, max: 40 }],
   ['curiocine', 'Curiosidades y errores de películas y series', 'Cine por dentro', ['@CuriosidadesDeSeriesyCine', '@ToniCine', '@CineCuriosofilm', '@watchmojoespanol', '@ZEPFILMS', '@Lacienciadelcine', '@ElPlanoOficial'], { min: 4, re: /pel[ií]cula|serie|cine|marvel|disney|pixar|star wars|harry potter|simpson|error|curios|secreto|final|actor|personaje|villan|escena/i }],
-  ['cantos', 'Cánticos de hinchadas', 'Hinchadas y clubes', ['@CAPenarol', '@nacional', '@RiverPlate', '@BocaJuniors', '@Libertadores', '@Sudamericana', '@sanlorenzo', '@RacingClub', '@Independiente', '@RosarioCentral'], { min: 1, max: 90, q: ['hinchada', 'canción hinchada', 'recibimiento', 'cánticos'], soloq: 1, re: /hinchad|canci[oó]n|canto|c[aá]ntic|recibimiento|aliento|fiesta en|tribuna|banderazo|himno/i }],
+  ['cantos', 'Cánticos de hinchadas', 'Hinchadas y clubes', ['@CAPenarol', '@nacional', '@RiverPlate', '@BocaJuniors', '@Libertadores', '@Sudamericana', '@martinpenarol3968'], { min: 1, max: 90, q: ['hinchada', 'canción hinchada', 'recibimiento', 'cánticos'], soloq: 1, re: /hinchad|canci[oó]n|canto|c[aá]ntic|recibimiento|aliento|fiesta en|tribuna|banderazo|himno/i }],
   ['gym', 'Entrenamiento: rutinas en casa', 'Vida y hogar', ['@gymvirtual', '@robertasgymespanol3270', '@PauFitYT', '@MoveWithNicoleEnEspanol', '@XuanLanYoga'], { min: 8, no: /\b(with|workout|english)\b/i }],
   ['musculo', 'Gimnasio: cómo entrenar y ganar músculo', 'Vida y hogar', ['@powerexplosive', '@BuffAcademy', '@FitnessRevolucionario', '@SiempreFuertes', 'Fausto Murillo'], { min: 5, no: /review|opini[oó]n personal|unboxing|amazfit/i }],
-  ['entrenafut', 'Entrenamiento de los equipos', 'Hinchadas y clubes', ['@FCBarcelona', '@realmadrid', '@RiverPlate', '@BocaJuniors', '@CAPenarol', '@afa'], { min: 2, q: ['entrenamiento', 'training'], soloq: 1, re: /entren|training|pr[aá]ctica/i }],
   ['remates', 'Remates, casas de empeño y tesoros', 'Documentales', ['@HistoryLA', '@DiscoveryLAT', '@tlclatinoamerica'], { min: 3, q: ['el precio de la historia', 'casa de empeño', 'subasta', 'cazadores de tesoros', '¿quién da más?'], soloq: 1, re: /precio de la historia|empe[ñn]|subast|remat|tesoro|qui[eé]n da m[aá]s|rick|antig[uü]edad|chumlee/i }],
   ['talleres', 'Taller: restauración y reparaciones', 'Vida y hogar', ['@DiscoveryTurboLAT', '@ladbrestoration', '@BrothersGarageGu', '@MIMRestauraciones', '@DiscoveryLAT', '@HistoryLA'], { min: 4, q: ['restauración', 'mecánicos rebeldes', 'reparación'], soloq: 1, re: /restaur|repar|mec[aá]nic|taller|motor|autos?\b|camion/i, all: ['@MIMRestauraciones', '@DiscoveryTurboLAT', '@ladbrestoration', '@BrothersGarageGu'] }],
   ['talleresobra', 'Construcción y carpintería paso a paso', 'Vida y hogar', ['@lucasalarcon1788', '@ConstruyendoCasas', '@AlejandroLuis', '@Enredandonogaraxe', '@IdeasCarpinteria'], { min: 4 }],
@@ -328,9 +329,9 @@ export const DEF = [
   ['retosfut', 'Retos de fútbol', C, ['xBuyer', 'TheDonato', 'Robert PG', 'DELANTERO09', 'Koko DC'], { min: 5 }],
   ['histfut', 'Historias del fútbol', C, ['Fut Crunch', 'Los Futbolitos', 'Futbol Ilustrado', 'El Contraataque', 'Papi Gavi', '@Fabriuruguayo'], { min: 5 }],
   ['argentina', 'Selección Argentina', P, ['@SeleccionArgentina'], { min: 2 }],
-  ['boca', 'Boca Juniors', P, ['@BocaJuniors'], { min: 2 }], ['river', 'River Plate', P, ['River Plate'], { min: 2 }],
-  ['grandesarg', 'Racing, Independiente y San Lorenzo', P, ['Racing Club', 'Club Atlético Independiente', 'San Lorenzo de Almagro'], { min: 2 }],
-  ['barcamadrid', 'Barça, Real Madrid y Atleti', P, ['FC Barcelona', 'Real Madrid', 'Atlético de Madrid'], { min: 3, re: /[ñáéíóú¿¡]|\b(el|los|las|del|con|gol|goles|partido|resumen)\b/i }],
+  ['river', 'Boca y River: lo último', P, ['@ElCanaldeBoca', 'River Plate'], { min: 2, no: CLUB_NO }],
+  ['grandesuy', 'Peñarol y Nacional: lo último', P, ['@ClubNacionalDeFootball', '@PasionTricolorPlay', '@elespectador810', '@dalequevadeportes', '@Sport890ok', '@TirandoParedes', ...UY, '@PrensaAUF'], { min: 2, re: /pe[ñn]arol|manya|carbonero|aurinegr|\bnacional\b(?! b\b)|bolso|tricolor/i, all: ['@ClubNacionalDeFootball', '@PasionTricolorPlay'], no: CLUB_NO }],
+  ['barcamadrid', 'Barça, Real Madrid y Atleti', P, ['FC Barcelona', 'Real Madrid', 'Atlético de Madrid'], { min: 3, no: CLUB_NO }],
   ['liga', 'Liga Profesional Argentina', P, ['Liga Profesional de Fútbol de AFA'], { min: 3 }],
   ['liberta', 'Copa Libertadores y Sudamericana', P, ['@Libertadores', '@Sudamericana'], { min: 2 }],
   ['rubius', 'Rubius', S, ['@elrubius', '@elrubiusOMG', '@elrubiusVODS'], { min: 4 }],
@@ -453,7 +454,7 @@ export const ACTUAL = new Map(Object.entries({
   tn: 2, c5n: 2, lnmas: 2, a24ar: 2, ntn24yt: 2, dwyt: 4, mundohoy: 2, uyactualidad: 4,
   ruzzarin: 14, geopolitica: 10, visualpolitik: 14, enperspectiva: 7, politicaar: 4, coronel: 14, jalife: 10, quemarropa: 7, labase: 5,
   tyc: 4, espn: 4, dsports: 4, 412: 7, picado: 5, futradio: 4, futespana: 4, futmexico: 4, futlatino: 5, azz: 5, chiringuito: 3, futanalisis: 14, deportehoy: 2, uydeportes: 7, uyfutbol: 7,
-  basquet: 7, mma: 14, boxeo: 14, lucha: 7, kings: 14, liberta: 14, river: 7, grandesarg: 7, tenis: 14, motores: 14, autos: 21, rugby: 21, resumenes: 14,
+  basquet: 7, mma: 14, boxeo: 14, lucha: 7, kings: 14, liberta: 14, river: 7, barcamadrid: 7, grandesuy: 10, tenis: 14, motores: 14, autos: 21, rugby: 21, resumenes: 14,
   luzu: 4, olga: 4, streaming: 4, streaming2: 4, neura: 4, lacobra: 10, davoo: 10, yeguas: 30, uytele: 14,
   clima: 2, salto: 7, uyprogramas: 5, celeste: 21,
   podtop: 45, poddeporte: 30, musicaprog: 30, trailers: 45, criticas: 45, ia: 30,

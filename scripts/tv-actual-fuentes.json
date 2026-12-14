@@ -265,13 +265,6 @@
     0,
     "",
     ""
-   ],
-   [
-    "UClfxfOThZDPL_c0Ld7psDsw",
-    "RADAR GEOPOLÍTICO con Alfredo Jalife",
-    0,
-    "",
-    ""
    ]
   ]
  },
@@ -1042,42 +1035,92 @@
    ]
   ]
  },
- "tv-kings": {
-  "dias": 14,
+ "tv-river": {
+  "dias": 7,
+  "no": "entren[ao]|entrenamiento|training|(rueda|conferencia) de prensa|press conf|simeone \\||madrile[ñn]o|castilla|juvenil|inferiores|reserva\\b|sub[- ]?\\d\\d|masia|f[uú]tbol sala|futsal|b[aá]squet|basket|handbol|hockey|v[oó]ley|modelos|\\bkits?\\b|camiseta|s[oó]ci[oa]s?\\b|asociate|playa|preview|previa\\b|tienda|sorteo|experiencia|ea sports|making of|the making|desde 19\\d\\d|aniversario|efem[eé]ride|un d[ií]a como hoy|#?shorts\\b",
   "de": [
    [
-    "UCtwslQPB_xJfaFuZv0OETNw",
-    "Kings League Spain"
+    "UCPlRurmY1Vn_lfwn-vKX6BQ",
+    "El Canal de Boca"
    ],
    [
-    "UCxM85D1ioH-_iVvEOBjXOSQ",
-    "Kings League Openbank Mexico"
+    "UCXq6nwzvf5x4QKxA3CjHXbg",
+    "River Plate"
    ]
   ]
  },
- "tv-river": {
-  "dias": 7,
+ "tv-grandesuy": {
+  "dias": 10,
+  "re": "pe[ñn]arol|manya|carbonero|aurinegr|\\bnacional\\b(?! b\\b)|bolso|tricolor",
+  "no": "entren[ao]|entrenamiento|training|(rueda|conferencia) de prensa|press conf|simeone \\||madrile[ñn]o|castilla|juvenil|inferiores|reserva\\b|sub[- ]?\\d\\d|masia|f[uú]tbol sala|futsal|b[aá]squet|basket|handbol|hockey|v[oó]ley|modelos|\\bkits?\\b|camiseta|s[oó]ci[oa]s?\\b|asociate|playa|preview|previa\\b|tienda|sorteo|experiencia|ea sports|making of|the making|desde 19\\d\\d|aniversario|efem[eé]ride|un d[ií]a como hoy|#?shorts\\b",
   "de": [
    [
-    "UCXq6nwzvf5x4QKxA3CjHXbg",
-    "River Plate",
-    0,
-    "",
-    ""
+    "UCN4JBah1YUV9Qd8iQmjNq3Q",
+    "Club Nacional de Football Oficial",
+    1
    ],
    [
-    "UCvjX3jBp_iLCZCpKqlXhHDw",
-    "Club Atlético Independiente",
-    0,
-    "",
-    ""
+    "UCDL3CoH-0Svr4nofrmbilSQ",
+    "Pasión Tricolor",
+    1
    ],
    [
-    "UCNhDco1_PVftR640EwklMAA",
-    "San Lorenzo",
-    0,
-    "",
-    ""
+    "UCmk22CFuAq2QDq_5ZbxdeWQ",
+    "El Espectador Deportes"
+   ],
+   [
+    "UCr3NFtU_zan5gZrgk5otaRA",
+    "DaleQueVa Deportes"
+   ],
+   [
+    "UCm7HSve9w3PA7_C0VS_OeDw",
+    "Sport890"
+   ],
+   [
+    "UCTenWZAd3kN3VdRWnqBblPA",
+    "Tirando Paredes"
+   ],
+   [
+    "UC3ISYzbFlQ013Qxm2M_nhZQ",
+    "PUNTO PENAL URUGUAY"
+   ],
+   [
+    "UCXs3pz0KCF6-2fHXUqHBX3w",
+    "Damián y la pelota"
+   ],
+   [
+    "UCIPQZmwkEG8uD4_wgM2V8FA",
+    "LAS VOCES DEL FÚTBOL"
+   ],
+   [
+    "UC0jQd1_qQAT4an-dDaG1Sww",
+    "AUFTV"
+   ],
+   [
+    "UCFWnsk_yHCIEHcPcFieZMbQ",
+    "FIPO"
+   ],
+   [
+    "UCJsK09_R-Ty4XTPYwOx4KKg",
+    "ESTACIÓN PEÑAROL"
+   ]
+  ]
+ },
+ "tv-barcamadrid": {
+  "dias": 7,
+  "no": "entren[ao]|entrenamiento|training|(rueda|conferencia) de prensa|press conf|simeone \\||madrile[ñn]o|castilla|juvenil|inferiores|reserva\\b|sub[- ]?\\d\\d|masia|f[uú]tbol sala|futsal|b[aá]squet|basket|handbol|hockey|v[oó]ley|modelos|\\bkits?\\b|camiseta|s[oó]ci[oa]s?\\b|asociate|playa|preview|previa\\b|tienda|sorteo|experiencia|ea sports|making of|the making|desde 19\\d\\d|aniversario|efem[eé]ride|un d[ií]a como hoy|#?shorts\\b",
+  "de": [
+   [
+    "UC14UlmYlSNiQCBe9Eookf_A",
+    "FC Barcelona"
+   ],
+   [
+    "UCWV3obpZVGgJ3j9FVhEjF2Q",
+    "Real Madrid C.F"
+   ],
+   [
+    "UCuzKFwdh7z2GHcIOX_tXgxA",
+    "Atlético de Madrid"
    ]
   ]
  },
