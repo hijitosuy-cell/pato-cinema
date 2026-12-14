@@ -55,7 +55,7 @@ export function epocas(todo, rep = []) {
   const ci = todo.find((c) => c.key === 'tv-cineia'); if (ci && E.ia) { const ya = new Set(ci.items.map((i) => i.yt)), n = E.ia.filter((v) => !ya.has(v[0]) && !no[v[0]]).map(([yt, title, dur]) => ({ yt, title, dur })), l = []; for (let i = 0; i < Math.max(n.length, ci.items.length); i++) { if (ci.items[i]) l.push(ci.items[i]); if (n[i]) l.push(n[i]); } ci.items = l; ci.name = 'Cine hecho con IA: cortos y películas'; rep.push(`✓ ${ci.name}: ${l.length}`); }
   // temas sueltos (ídolos, F1, golf, batallas de rap, hip hop, streetwear, reggae, blues, jazz) y deportes en vivo oficiales: scripts/canales/temas.json
   const X = lee('scripts/canales/temas.json') || {};
-  for (const t of X.temas || []) { const v = t.suma ? [...new Map(turnos([t.items, viejo(t.key)], 600).map((i) => [i[0], i])).values()] : t.items; add(t.key, t.name, t.cat, t.desc, v, t.kids ? { kids: true } : {}, t.min); }
+  for (const t of X.temas || []) { const v = t.suma ? [...new Map(turnos([t.items, viejo(t.key)], 600).map((i) => [i[0], i])).values()] : t.items; add(t.key, t.name, t.cat, t.desc, v, { ...(t.kids && { kids: true }), ...(t.ytlive && { ytlive: t.ytlive }) }, t.min); }
   // Willy Fog tiene canal propio: sale del que compartía
   const er = todo.find((c) => c.key === 'tv-erase'); if (er && X.temas?.some((t) => t.key === 'tv-willyfog')) { er.items = er.items.filter((i) => !/willy fog/i.test(i.title)); er.name = 'Érase una vez y D’Artacán'; }
   for (const c of X.vivos || []) { sale.push(c); rep.push(`✓ ${c.name}: en vivo`); }

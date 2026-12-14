@@ -6,7 +6,7 @@ import { COLORES, MODOS, actual, borrarPerfil, cambiarPerfil, claveBien, perfile
 
 const B = import.meta.env.BASE_URL, TVM = 'https://static.tvmaze.com/uploads/images/medium_portrait/';
 // la foto del perfil: «pato:…» (de la casa), «tvm:…» (personaje de una serie) o la foto propia, achicada y guardada en este aparato
-const ruta = (f) => (f.startsWith('l:') ? `${B}seed/caras/${f.slice(2)}.webp` : f.startsWith('pato:') ? B + f.slice(5) : f.startsWith('tvm:') ? TVM + f.slice(4) : f);
+const ruta = (f) => (f.startsWith('l:') ? `${B}seed/caras/${f.slice(2)}.webp?2` : f.startsWith('pato:') ? B + f.slice(5) : f.startsWith('tvm:') ? TVM + f.slice(4) : f);
 const PATOS = [['Pato', 'icons/pato.webp'], ['En casa', 'mascot/pato-casa.webp'], ['En el sillón', 'mascot/pato-sillon.webp'], ['Taquillero', 'mascot/pato-taquillero.webp']];
 // fondos de color para los personajes recortados
 export const FONDOS = ['#e6007e', '#e0a526', '#1467e0', '#2bb673', '#1f5f72', '#e01b24', '#7a1fe0'];

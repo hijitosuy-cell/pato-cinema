@@ -708,7 +708,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
       else import('hls.js').then(({ default: Hls }) => { if (vref.current !== v) return; let vueltas = 0; hls = new Hls({ enableWorker: true, lowLatencyMode: false, startLevel: 0, testBandwidth: false, startFragPrefetch: true, capLevelToPlayerSize: true, maxBufferLength: 20, backBufferLength: 30, manifestLoadPolicy: RAPIDO, playlistLoadPolicy: RAPIDO }); hls.loadSource(a.it.url); hls.attachMedia(v); hls.on(Hls.Events.MANIFEST_PARSED, go); hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { if (vueltas++ < 2) { if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; } if (v.currentTime > 0 || vueltas === 1 && d.response?.code !== 403 && d.response?.code !== 404) { hls.loadSource(a.it.url); hls.startLoad(); return; } } toast('Esta señal en vivo no está disponible ahora. Cambiando…', 'Tv'); setTimeout(() => paso(1), 1500); } }); });
       const onPlayingL = () => setStatic(false);
       v.addEventListener('playing', onPlayingL);
-      const stallL = setTimeout(() => { if (v.readyState < 2) { toast('Esta señal en vivo tarda en cargar. Cambiando…', 'Tv'); paso(1); } }, 14000);
+      const stallL = setTimeout(() => { if (v.readyState < 2) { toast('Esta señal en vivo tarda en cargar. Cambiando…', 'Tv'); paso(1); } }, 20000);
       return () => { clearTimeout(stallL); v.removeEventListener('playing', onPlayingL); hls?.destroy(); v.removeAttribute('src'); v.load(); };
     }
     // tu videoteca: el archivo guardado en este dispositivo
