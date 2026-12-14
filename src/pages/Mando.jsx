@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Ico } from '../components/icons.jsx';
 import { conectarCelular } from '../lib/mando.js';
 import { familia, olvidar } from '../lib/familia.js';
 import { useNumero } from '../lib/numero.js';
+import GuiaMando from '../components/GuiaMando.jsx';
 import FuncionesTele from '../components/FuncionesTele.jsx';
 import { falta, STYLES, useReloj } from '../lib/funciones.js';
 
@@ -18,6 +19,9 @@ export default function Mando({ id: id0, local, app }) {
   const [codigo, setCodigo] = useState('');
   const [st, setSt] = useState(local ? 'listo' : 'conectando');
   const [tele0, setTele] = useState({}); const tele = local?.tele || tele0;
+  const [prog, setProg] = useState({}); // lo que da cada canal: lo manda la tele cuando se abre la guía
+  const masProg = (l) => setProg((p) => ({ ...p, ...Object.fromEntries(l.map((x) => [x[0], x])) }));
+  const pedirProg = () => { if (local) masProg(local.programas()); else cx.current?.mandar({ c: 'programas' }); };
   const [fam, setFam] = useState(familia);
   useEffect(() => { const f = () => setFam(familia()); addEventListener('patotv:familia', f); return () => removeEventListener('patotv:familia', f); }, []);
   const ir = (x) => { if (x === id) return; setTele({}); setSt('conectando'); setId(x); };
@@ -36,7 +40,7 @@ export default function Mando({ id: id0, local, app }) {
   useEffect(() => {
     if (!id || local) return; try { localStorage.setItem(CLAVE, id); } catch {}
     let vivo = true, h = null;
-    conectarCelular(id, { onEstado: (d) => vivo && setTele((t) => ({ ...t, ...d })), onCambio: (s) => vivo && setSt(s) }).then((x) => { if (vivo) { h = x; cx.current = x; } else x.cerrar(); }).catch(() => setSt('sin-red'));
+    conectarCelular(id, { onEstado: (d) => { if (!vivo) return; if (d.prog) masProg(d.prog); else setTele((t) => ({ ...t, ...d })); }, onCambio: (s) => vivo && setSt(s) }).then((x) => { if (vivo) { h = x; cx.current = x; } else x.cerrar(); }).catch(() => setSt('sin-red'));
     return () => { vivo = false; h?.cerrar(); cx.current = null; };
   }, [id]);
   const m = (d) => { vibrar(); setLed(true); clearTimeout(ledT.current); ledT.current = setTimeout(() => setLed(false), 140); if (local) return local.mandar(d); if (!cx.current?.mandar(d)) setSt((s) => (s === 'listo' ? 'perdido' : s)); };
@@ -108,7 +112,7 @@ export default function Mando({ id: id0, local, app }) {
           </div>
           <div className={'mando-rocker ch' + (zf ? ' con-fav' : '')}><button onClick={() => m({ c: 'ch', d: 1 })} aria-label="Canal siguiente"><Ico name="ChevronUp" size={30} /></button><span>{zf ? <Ico name="Heart" size={20} /> : 'CH'}</span><button onClick={() => m({ c: 'ch', d: -1 })} aria-label="Canal anterior"><Ico name="ChevronDown" size={30} /></button></div>
         </div>
-        <div className="mando-numeros">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => <button key={d} onClick={() => tecla(String(d))}>{d}</button>)}<button className="mando-guia" onClick={() => { vibrar(); setLista(true); }}><Ico name="Rows3" size={20} /><small>Canales</small></button><button onClick={() => tecla('0')}>0</button>{local ? <button className="mando-guia" onClick={local.pantalla}><Ico name="Maximize" size={20} /><small>Pantalla</small></button> : <button className="mando-guia" onClick={() => m({ c: 'guia' })}><Ico name="LayoutGrid" size={20} /><small>Guía</small></button>}</div>
+        <div className="mando-numeros">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => <button key={d} onClick={() => tecla(String(d))}>{d}</button>)}<button className="mando-guia" onClick={() => { vibrar(); setLista('canales'); }}><Ico name="Rows3" size={20} /><small>Canales</small></button><button onClick={() => tecla('0')}>0</button>{local ? <button className="mando-guia" onClick={local.pantalla}><Ico name="Maximize" size={20} /><small>Pantalla</small></button> : <button className="mando-guia" onClick={() => { vibrar(); setLista('guia'); }}><Ico name="LayoutGrid" size={20} /><small>Guía</small></button>}</div>
         <span className="mando-marca">PATO<b>TV</b></span>
       </div>
       {st === 'listo' && enSafari && id0 && !app && <p className="mando-nota">¿Usás Pato Cinema desde el ícono de la pantalla de inicio? Abrila ahí, tocá <b>A la tele</b> y escribí <b>{id.toUpperCase()}</b>. Es una sola vez.</p>}
@@ -127,7 +131,7 @@ export default function Mando({ id: id0, local, app }) {
           : tele.elegir?.length ? <ul>{tele.elegir.map(([v, t, c]) => <li key={v}><button onClick={() => { m({ c: 'ver', id: v }); setOpc(false); }}><img src={`https://i.ytimg.com/vi/${v}/mqdefault.jpg`} alt="" /><span><b>{t}</b><small>{c}</small></span></button></li>)}</ul>
             : <p>Buscando qué está en vivo…</p>}
       </div>}
-      {lista && <Lista tele={tele} onPick={(k) => { m({ c: 'pick', key: k }); setLista(false); }} onClose={() => setLista(false)} />}
+      {lista && <GuiaMando modo={lista} prog={prog} pedir={pedirProg} tele={tele} onPick={(k) => { m({ c: 'pick', key: k }); setLista(false); }} onClose={() => setLista(false)} />}
     </div>
   );
 }
@@ -153,19 +157,4 @@ function InstalarControl({ id }) {
         {andr && <a className="mando-chrome" href={enNavegador(id)}><Ico name="Globe" size={18} /> {sam ? 'Abrir en Chrome para instalarla' : 'No aparece: abrir de nuevo en Chrome'}</a>}</>}
     </div></div>}
   </>;
-}
-function Lista({ tele, onPick, onClose }) {
-  const [q, setQ] = useState(''), [g, setG] = useState(null);
-  const todos = tele.lista || []; const VIVO = 'En directo ahora', esVivo = (c) => c[4] || c[2] === VIVO, cuantos = todos.filter(esVivo).length;
-  const grupos = useMemo(() => [...new Set(todos.map((c) => c[2]))].filter((x) => x !== VIVO), [todos]);
-  const n = q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const vis = todos.filter((c) => (n ? (c[1] + ' ' + c[2]).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(n) || String(c[0]) === n : !g || (g === VIVO ? esVivo(c) : c[2] === g)));
-  return (
-    <div className="mando-lista">
-      <header><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar canal o número" /><button onClick={onClose} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
-      {!n && <nav>{[null, ...(cuantos ? [VIVO] : []), ...grupos].map((x) => <button key={x || 'todos'} className={g === x ? 'on' : ''} onClick={() => setG(x)}>{x === VIVO ? `● En directo · ${cuantos}` : x || 'Todos'}</button>)}</nav>}
-      <ul>{vis.map(([num, name, , key]) => <li key={key}><button className={key === tele.key ? 'on' : ''} onClick={() => onPick(key)}><b>{pad(num)}</b>{name}</button></li>)}</ul>
-      {!todos.length && <p className="mando-vacio">La lista llega cuando se conecta la tele.</p>}
-    </div>
-  );
 }

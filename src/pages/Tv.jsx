@@ -13,7 +13,7 @@ import { AContinuacion, EstasViendo, Cortina, prepararCortina } from '../compone
 import Radio from '../components/Radio.jsx';
 import qrcode from 'qrcode-generator';
 import Mando from './Mando.jsx';
-import { abrirTele, miCodigo, oirMando, reintentarMando, soltarTele, contarALosCelulares, codigoGuardado } from '../lib/mando.js';
+import { abrirTele, miCodigo, oirMando, reintentarMando, soltarTele, contarALosCelulares, decirALosCelulares, codigoGuardado } from '../lib/mando.js';
 import Mosca from '../components/Mosca.jsx';
 import SalaTele from '../components/SalaTele.jsx';
 import Perfiles, { Cara } from '../components/Perfiles.jsx';
@@ -168,6 +168,12 @@ const VA = 'patotv:va'; const vaLeer = () => { try { return JSON.parse(localStor
 const vaGuardar = (k, v) => { const m = vaLeer(); delete m[k]; m[k] = v; for (const x of Object.keys(m).slice(0, -80)) delete m[x]; try { localStorage.setItem(VA, JSON.stringify(m)); } catch {} };
 const vaPor = (k) => { const v = vaLeer()[k]; if (!v) return null; const s = (Date.now() - v.ini) / 1000; if (s < v.dur - 8) return { id: v.id, start: Math.max(0, Math.floor(s)), ...(v.hoy ? { hoy: v.hoy } : { suelto: true }), k: Date.now() }; if (v.hoy) marcarHoy(v.id); return null; };
 const listaDe = (it) => { const f = it.feeds || [it.feed], n = Math.floor(Date.now() / 12e5); return { list: f[n % f.length], desde: it.feeds ? Math.floor(n / f.length) % 5 : 0, k: Date.now() }; };
+// lo que da cada canal, en chico, para la guía del celular: [clave, portadas, título, empezó, termina, el que sigue, termina, el otro]
+const corta = (u) => { const y = u?.match(/^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\/mqdefault\.jpg$/); return y ? 'y:' + y[1] : u; };
+const paraCel = (l) => l.map((c) => {
+  const a = onAir(c), tapas = [...new Set([thumb(a?.it || c.items[0]), !c.live && thumb(c.items[1]), c.logo && 'l:' + c.logo].filter(Boolean))].slice(0, 3).map(corta), t = (it) => String(it?.title || '').slice(0, 90);
+  return !a || c.live || a.it.live || a.it.feed ? [c.key, tapas, t(a?.it)] : [c.key, tapas, t(a.it), +a.startedAt, +a.endsAt, t(a.next), +a.afterAt, t(a.after)];
+});
 const hue = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 const CC_LANGS = { es: 'Español', en: 'Inglés', pt: 'Portugués', fr: 'Francés', it: 'Italiano' };
 const shortName = (n) => n.replace(/\s*[—–-]\s*(en vivo|subtitulado|en inglés|dibujos|series)\s*$/i, '');
@@ -990,6 +996,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   useEffect(() => { contarALosCelulares({ pideCod, enLista }); }, [pideCod, enLista]);
   const [mandoQR, setMandoQR] = useState(null); const [codPC, setCodPC] = useState(codigoGuardado); const [enviar, setEnviar] = useState(false); const antCanal = useRef(null);
   const cmdRef = useRef(); cmdRef.current = (d) => {
+    if (d?.c === 'programas') { const l = paraCel(channels); for (let i = 0; i < l.length; i += 120) decirALosCelulares({ prog: l.slice(i, i + 120) }); return; }
     if (d?.c === 'ver') { agRef.current?.ver(d.id); return; } if (d?.c === 'lista') { setProg((x) => x + 1); return; } if (d?.c === 'codigopc') { guardarCodigoCasa(d.v); return; }
     if (d?.c === 'ch') tune(ci + (d.d > 0 ? 1 : -1)); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
     else if (d?.c === 'mute') { if (needTap || muted) unmute(); else setMuted(true); showOsd(); } else if (d?.c === 'cc') toggleCc();
@@ -1193,7 +1200,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
             </div>
           )}
 
-          {remoteOpen && matchMedia('(max-width: 1020px)').matches ? createPortal(<Mando local={{ lado: rmLado,
+          {remoteOpen && matchMedia('(max-width: 1020px)').matches ? createPortal(<Mando local={{ lado: rmLado, programas: () => paraCel(channels),
             tele: { n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap, lista: listaCel(), ant: chAnt ? [chAnt.n, chAnt.name] : null, dormir: hasta, favs, suave, soloFav, look, fin: !!finProg, elegir, pideCod, enLista },
             mandar: (d) => (d.c === 'ch' ? paso(d.d > 0 ? 1 : -1) : cmdRef.current(d)), cerrar: () => setRemoteOpen(false), pantalla: () => { setRemoteOpen(false); full('screen'); } }} />, document.body) : ((mando) => remoteOpen && matchMedia('(max-width: 1020px)').matches ? createPortal(mando, document.body) : mando)(
           <div className={'remote' + (remoteOpen ? ' open' + (rmLado ? ' lado' : '') : '')} role="group" aria-label="Mando a distancia" onClick={(e) => { if (e.target.closest('.rm-close')) setRemoteOpen(false); }}>

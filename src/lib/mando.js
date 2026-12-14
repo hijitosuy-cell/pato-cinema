@@ -74,6 +74,9 @@ export const reintentarMando = () => otraVez?.();
 export const celularesConectados = () => conns.size;
 export function contarALosCelulares(s) { estado = { ...estado, ...s }; for (const c of conns) if (c.open) try { c.send(s); } catch {} }
 
+/** Les manda algo de una sola vez, sin guardarlo como estado (la programación de la guía, en partes) */
+export function decirALosCelulares(s) { for (const c of conns) if (c.open) try { c.send(s); } catch {} }
+
 // el celular: se conecta a la tele con su código y se queda conectado. Si la conexión muere (el teléfono se bloqueó,
 // cambió de red, la tele se reinició) se vuelve a armar sola, sin tocar nada
 export async function conectarCelular(id, { onEstado, onCambio }) {
