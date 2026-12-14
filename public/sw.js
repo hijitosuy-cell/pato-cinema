@@ -44,6 +44,15 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
+  // La lista de canales pesa mucho: se abre al instante con la guardada y la nueva queda lista para la próxima vez
+  if (url.origin === self.location.origin && url.pathname.endsWith('/seed/tv/channels.json')) {
+    e.respondWith((async () => {
+      const c = await caches.open(SHELL); const hit = await c.match(req, { ignoreSearch: true });
+      const red = fetch(req).then(async (res) => { if (res.ok) await c.put(req, res.clone()); return res; });
+      if (!hit) return red; e.waitUntil(red.catch(() => {})); return hit;
+    })());
+    return;
+  }
   // La propia app: red primero y, sin conexión, lo guardado
   if (url.origin === self.location.origin) {
     e.respondWith(fetch(req).then((res) => {

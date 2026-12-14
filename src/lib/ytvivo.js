@@ -1,6 +1,16 @@
 // ¿Este canal de YouTube está transmitiendo ahora? Se le pregunta al reproductor oficial incrustado, escondido y en silencio.
 // Devuelve { id, title } si está en vivo, null si no, o undefined si no respondió.
-function preguntar(canal, arrancar, ms) {
+// Cada pregunta abre un reproductor escondido, y en un celular varios juntos traban el canal que se está mirando:
+// van de a pocos y, mientras un canal está cargando, esperan.
+const CUPO = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) <= 4 ? 1 : 3;
+let usados = 0, cargaHasta = 0; const fila = [];
+const seguir = () => { while (fila.length && usados < CUPO) { const d = cargaHasta - Date.now(); if (d > 0) { setTimeout(seguir, d + 50); return; } usados++; fila.shift()(); } };
+/** La tele avisa que está cargando un canal (y cuando ya arrancó): nunca frena las preguntas más de 12 segundos */
+export function cargando(si) { cargaHasta = si ? Date.now() + 12000 : Math.min(cargaHasta, Date.now() + 1500); if (!si) setTimeout(seguir, 1600); }
+const conTurno = async (f) => { await new Promise((ok) => { fila.push(ok); seguir(); }); try { return await f(); } finally { usados--; seguir(); } };
+const preguntar = (...a) => conTurno(() => preguntarYa(...a));
+const listaDeVivos = (...a) => conTurno(() => listaYa(...a));
+function preguntarYa(canal, arrancar, ms) {
   return new Promise((ok) => {
     const f = document.createElement('iframe'); f.allow = 'autoplay'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'position:fixed;left:0;bottom:0;width:200px;height:120px;border:0;opacity:.01;pointer-events:none;z-index:-1';
@@ -23,7 +33,7 @@ function preguntar(canal, arrancar, ms) {
 }
 // Los directos de una cuenta, del más nuevo al más viejo (arriba pueden estar los programados). Preguntar por la cuenta sola no alcanza:
 // cuando tiene dos transmisiones cargadas YouTube contesta que no hay nada
-function listaDeVivos(canal, ms = 8000) {
+function listaYa(canal, ms = 8000) {
   return new Promise((ok) => {
     const f = document.createElement('iframe'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'position:fixed;left:0;bottom:0;width:200px;height:120px;border:0;opacity:.01;pointer-events:none;z-index:-1';

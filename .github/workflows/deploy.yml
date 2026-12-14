@@ -45,4 +45,11 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-        with: { timeout: 1800000 } # el sitio es grande: a veces GitHub tarda más de los 10 minutos de siempre
+        continue-on-error: true
+      # GitHub a veces se queda esperando y corta a los 10 minutos (no deja esperar más): se prueba de nuevo, hasta tres veces
+      - id: segunda
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure' && steps.segunda.outcome == 'failure'
+        uses: actions/deploy-pages@v4

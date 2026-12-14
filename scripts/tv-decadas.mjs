@@ -55,7 +55,7 @@ export const OBRAS = [
   ['Super Campeones', 'D', 1980, '', ['tv-supercampeones'], /./],
   ['Super Mario', 'D', 1980, '', ['tv-mario'], /./],
   ['Lucky Luke', 'D', 1980, '', ['tv-luckyluke', 'yt-tarde'], /lucky luke/i, /navidad|nuevas aventuras|rantanplan/i],
-  ['Las Tortugas Ninja de 1987', 'D', 1980, '', ['tv-tortugas', '@tmnt'], /1987/],
+  ['Las Tortugas Ninja de 1987', 'D', 1980, '', ['tv-tortugas', '@tmnt', '@NickEnEspañol'], /1987/],
   ['Sonic', 'D', 1990, '', ['tv-sonic', 'ytc-popeye', '@SonicelErizoCastellano'], /sonic|robotnik|tails/i, /boom|prime/i],
   ['Batman y Superman, las series animadas', 'D', 1990, '', ['@DCKidsLatino', 'tv-dckids', '@WBKidsLatino'], /(batman|superman).*(la serie animada|temporadas? 1-5)|caricaturasbatman|batman del futuro/i],
   ['Animaniacs y Pinky y Cerebro', 'D', 1990, 'boom', WB, /animaniacs|pinky y cerebro|tiny toon|\btaz\b/i, /looniversity|plucky y buster/i],

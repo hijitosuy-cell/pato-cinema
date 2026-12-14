@@ -3018,3 +3018,8 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .crt-volumen svg { flex: none; } .crt-volumen i { width: clamp(80px, 17cqw, 240px); height: clamp(5px, .7cqw, 9px); border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.24); } .crt-volumen u { display: block; height: 100%; border-radius: inherit; background: #ffb627; transition: width .15s; }
 .crt-volumen b { min-width: 2.1em; text-align: right; font-size: clamp(18px, 2.7cqw, 38px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; } .crt-volumen span { font-size: clamp(12px, 1.6cqw, 18px); font-weight: 600; }
 .mando .mando-fun.mando-fun.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .mando.mando .mando-fun.cinco button { font-size: clamp(10px, 2.85vw, 11.5px); padding: 0 2px; }
+
+/* salir de pantalla completa en el celular: siempre a la vista, en la esquina, aparte de las demás opciones */
+.crt-salir { position: absolute; z-index: 27; top: calc(10px + env(safe-area-inset-right)); left: calc(12px + env(safe-area-inset-top)); height: 46px; min-width: 46px; padding: 0 13px; display: flex; align-items: center; gap: 7px; border: 0; border-radius: 99px; color: #fff; background: rgba(0,0,0,.6); font: 700 15px/1 Figtree, system-ui, sans-serif; opacity: .6; transition: opacity .25s; cursor: pointer; touch-action: manipulation; }
+.crt-salir span { display: none; } .crt-salir.ve { opacity: 1; background: rgba(0,0,0,.78); } .crt-salir.ve span { display: inline; }
+.tel-h .crt-salir { height: 60px; min-width: 60px; padding: 0 18px; font-size: 20px; }
