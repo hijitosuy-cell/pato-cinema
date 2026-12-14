@@ -16,7 +16,6 @@ import Mando from './Mando.jsx';
 import { abrirTele, miCodigo, oirMando, reintentarMando, soltarTele, contarALosCelulares, codigoGuardado } from '../lib/mando.js';
 import Mosca from '../components/Mosca.jsx';
 import SalaTele from '../components/SalaTele.jsx';
-import Mosaico from '../components/Mosaico.jsx';
 import Perfiles, { Cara } from '../components/Perfiles.jsx';
 import { actual, permitidos } from '../lib/perfiles.js';
 import { alternarAviso, avisado, useAvisos } from '../lib/avisos.js';
@@ -623,7 +622,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     const medir = () => { const e = document.querySelector('.crt-screen'); if (e) document.documentElement.style.setProperty('--can-top', Math.round(Math.min(e.getBoundingClientRect().bottom + 10, innerHeight * 0.52)) + 'px'); };
     medir(); document.documentElement.classList.add('can-on'); return () => document.documentElement.classList.remove('can-on');
   }, [!!dock, cel]);
- const toque = useRef(null); const mosRef = useRef(() => {});
+ const toque = useRef(null);
   const [teclas, setTeclas] = useState(false);
   const [cc, setCc] = useState(() => { try { return localStorage.getItem('patotv:cc') !== '0'; } catch { return true; } });
   const [sub, setSub] = useState(null); // { url, label }
@@ -913,7 +912,6 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
       else if (b === 'arriba' || b === 'abajo') { e.preventDefault(); tune(ci + (b === 'arriba' ? 1 : -1)); }
       else if (b === 'izq' || b === 'der') { e.preventDefault(); tune(ci + (b === 'der' ? 1 : -1)); }
       else if (b === 'anterior' || e.key === 'r') { e.preventDefault(); volverRef.current(); }
-      else if (e.key === 'o') { e.preventDefault(); mosRef.current(); }
       else if (b === 'funciones' || e.key === 's') { e.preventDefault(); setFun((x) => !x); }
       else if (b === 'celular' || e.key === 'q') { e.preventDefault(); abrirMandoRef.current?.(true); }
       else if (b === 'ok') { e.preventDefault(); if (hayNum()) irNum(); else if (needTapRef.current) unmuteRef.current?.(); else if (ES_TV && !fs) full('screen'); else setDock(true); }
@@ -994,7 +992,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     if (d?.c === 'ch') tune(ci + (d.d > 0 ? 1 : -1)); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
     else if (d?.c === 'mute') { if (needTap || muted) unmute(); else setMuted(true); showOsd(); } else if (d?.c === 'cc') toggleCc();
     else if (d?.c === 'full') fullDeLejos(); else if (d?.c === 'guia') setDock((x) => !x); else if (d?.c === 'pick') { let j = channels.findIndex((c) => c.key === d.key); if (j < 0 && d.name) j = channels.findIndex((c) => c.name === d.name); if (j === ci) contarALosCelulares({ key: ch.key }); else if (j >= 0) tune(j); }
-    else if (d?.c === 'mosaico') (mos ? cerrarMos : abrirMos)(); else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
+    else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
   };
   const listaCel = () => channels.map((c) => [c.n, c.vivo && c.cat !== 'En directo ahora' ? `${c.name} · en vivo` : c.name, c.g, c.key, c.vivo || c.cat === 'En directo ahora' ? 1 : 0]);
   const abrirMando = (mostrar) => { if (mostrar) { setMandoQR(miCodigo()); reintentarMando(); } abrirTele((d) => cmdRef.current(d)).then((id) => { setCodPC(id); contarALosCelulares({ lista: listaCel() }); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };
@@ -1032,20 +1030,16 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     <button className={'rk' + (hasta ? ' on' : '')} onClick={() => { setRemoteOpen(false); setFun(true); }} aria-label="Temporizador: apagar sola la tele, favoritos y más" title="Temporizador y más (S)"><Ico name="Timer" size={17} /><small>{hasta ? falta(hasta) : cel ? 'Dormir' : 'Temporizador'}</small></button>
     {cel && <button className={'rk' + (salas ? ' on' : '')} onClick={() => { setRemoteOpen(false); setDock(false); if (!salas) window.scrollTo({ top: 0, behavior: 'smooth' }); setSalas(!salas); }} aria-label="Cambiar el estilo de la sala" aria-expanded={salas}><Ico name="Palette" size={17} /><small>Sala</small></button>}
   </>;
-  // mosaico: mientras está abierto, el canal que se estaba viendo queda callado
-  const [mos, setMos] = useState(false); const [perf, setPerf] = useState(false); const mosMudo = useRef(false);
-  const abrirMos = () => { setFun(false); setDock(false); setRemoteOpen(false); mosMudo.current = muted || needTap; window.__ptvGesture = true; setMuted(true); setMos(true); };
-  mosRef.current = abrirMos;
-  const cerrarMos = () => { setMos(false); if (!mosMudo.current) unmute(); };
+  const [perf, setPerf] = useState(false);
   const dentro = fs ? document.fullscreenElement || screenRef.current : null;
-  const carteles = <>{mos && <Mosaico {...{ channels, favs, onAir, dentro }} cel={tel} Foto={Portada} onPick={(k) => { const j = channels.findIndex((c) => c.key === k); cerrarMos(); if (j >= 0) tune(j); }} onClose={cerrarMos} />}{perf && <Perfiles dentro={dentro} onCambio={onPerfil} onClose={() => setPerf(false)} />}</>;
+  const carteles = perf && <Perfiles dentro={dentro} onCambio={onPerfil} onClose={() => setPerf(false)} />;
   // «Ver» en un aviso: va al canal y, si es un partido, derecho a su transmisión
   const irRef = useRef(); irRef.current = () => {
     let a; try { a = JSON.parse(sessionStorage.getItem('patotv:ir')); sessionStorage.removeItem('patotv:ir'); } catch {} if (!a) return;
     const j = channels.findIndex((c) => c.key === a.key); if (j < 0) return; tune(j); if (a.yt) setTimeout(() => { gestured() || setNeedTap(true); setYt({ id: a.yt, vivo: a.yt, t: a.t, canal: a.c, k: Date.now() }); }, 900);
   };
   useEffect(() => { irRef.current(); const f = () => irRef.current(); addEventListener('patotv:ir', f); return () => removeEventListener('patotv:ir', f); }, []);
-  const funciones = fun && <FuncionesTele onMosaico={abrirMos} onPerfiles={() => { setFun(false); setPerf(true); }} yo={yo.n} {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
+  const funciones = fun && <FuncionesTele onPerfiles={() => { setFun(false); setPerf(true); }} yo={yo.n} {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
   useEffect(() => { contarALosCelulares({ n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap }); }, [ch.key, air?.it.title, muted, needTap]);
   const [volVe, setVolVe] = useState(false); const volT = useRef();
   const volBy = (d) => { setVol((v) => Math.min(1, Math.max(0, +(v + d).toFixed(2)))); if (muted || needTap) unmute(); setVolVe(true); clearTimeout(volT.current); volT.current = setTimeout(() => setVolVe(false), 2000); if (pf) showOsd(); };
@@ -1063,7 +1057,6 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
         <a className="pe-ib" href="#/" aria-label="Volver al vestíbulo"><Ico name="ChevronLeft" size={20} /></a>
         <div className="ptv-brand"><b>Pato TV</b><span className="ptv-live"><i /> EN VIVO</span></div>
         {!cel && <IrACanal channels={channels} onPick={(i) => { tune(i); showOsd(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
-        <button className="ptv-yo ptv-mos" onClick={abrirMos} aria-label="Mosaico: varios canales a la vez" title="Mosaico: varios canales a la vez (O)"><Ico name="LayoutGrid" size={20} /><span>Mosaico</span></button>
         <button className="ptv-yo" onClick={() => setPerf(true)} aria-label={`Perfil: ${yo.n}. Cambiar`} title="Perfiles de la casa"><Cara p={yo} /><span>{yo.n}</span></button>
         <span className="ptv-clock">{hm(new Date(now))}</span>
       </header>
@@ -1127,7 +1120,6 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
                   <button onClick={() => paso(1)} aria-label="Canal siguiente"><Ico name="ChevronUp" size={20} /></button>
                   {tel && <button className="b123" onClick={() => { setDock(false); setTeclas((x) => !x); }} aria-label="Elegir canal por número">123</button>}
                   {!tel && <IrACanal channels={channels} onPick={(i) => { tune(i); showOsd(); }} />}
-                  {!tel && <button onClick={abrirMos} aria-label="Mosaico de canales" title="Mosaico: varios canales a la vez (O)"><Ico name="LayoutGrid" size={19} /></button>}
                   {!tel && <button onClick={volver} aria-label="Volver al último canal" title={chAnt ? `Volver al ${chAnt.n} · ${chAnt.name} (R)` : 'Volver al último canal (R)'}><Ico name="Undo2" size={19} /></button>}
                   <button onClick={() => { setDock(false); setTeclas(false); setFun(true); }} className={hasta ? 'on' : ''} aria-label={tel ? 'Más opciones' : 'Temporizador'} title="Temporizador, favoritos y más (S)"><Ico name={tel ? 'SlidersHorizontal' : 'Timer'} size={19} /></button>
                   <button onClick={() => setDock(true)} aria-label="Ver los canales" title="Canales"><Ico name="Rows3" size={19} /></button>
