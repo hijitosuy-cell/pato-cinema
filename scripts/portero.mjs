@@ -32,6 +32,12 @@ const FRENTE = String.raw`Add-Type -Namespace P -Name F -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr h, bool a);
+[DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool c);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
+[DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+[DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr d, int x, int y, int cx, int cy, uint f);
 '@
 function Buscar {
   $script:v = [IntPtr]::Zero
@@ -47,10 +53,15 @@ function Buscar {
 $h = [IntPtr]::Zero
 for ($i = 0; $i -lt 200 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 80; $h = Buscar }
 if ($h -eq [IntPtr]::Zero) { 'no aparecio'; exit }
-for ($i = 0; $i -lt 8; $i++) {
+for ($i = 0; $i -lt 10; $i++) {
+  $fg = [P.F]::GetForegroundWindow(); $a = [P.F]::GetWindowThreadProcessId($fg, [IntPtr]::Zero); $yo = [P.F]::GetCurrentThreadId()
+  [void][P.F]::AttachThreadInput($yo, $a, $true)
   [P.F]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [P.F]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-  [void][P.F]::ShowWindow($h, 3); [void][P.F]::SetForegroundWindow($h)
-  Start-Sleep -Milliseconds 250
+  if ($i -eq 3) { [void][P.F]::ShowWindow($h, 6) }
+  [void][P.F]::ShowWindow($h, 3); [void][P.F]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x43); [void][P.F]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 0x43)
+  [void][P.F]::BringWindowToTop($h); [void][P.F]::SetForegroundWindow($h); [P.F]::SwitchToThisWindow($h, $true)
+  [void][P.F]::AttachThreadInput($yo, $a, $false)
+  Start-Sleep -Milliseconds 300
   if ([P.F]::GetForegroundWindow() -eq $h) { 'al frente'; exit }
 }
 'no quedo al frente'
