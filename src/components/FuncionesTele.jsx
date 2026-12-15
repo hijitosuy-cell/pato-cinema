@@ -4,7 +4,7 @@ import { boton } from '../lib/tvcanales.js';
 import { MINUTOS, falta, useReloj } from '../lib/funciones.js';
 
 // Las funciones de la tele, todas juntas: apagado programado, favoritos, luz baja y apagar
-export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose, solo, onPerfiles, yo, guardar }) {
+export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose, solo, onPerfiles, yo, guardar, serie }) {
   const caja = useRef(); useReloj(hasta);
   useEffect(() => {
     caja.current?.querySelector('button.on, button')?.focus({ preventScroll: true });
@@ -31,6 +31,11 @@ export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs,
             {finProg && <button onClick={() => onDormir('fin')}>Cuando termine este programa</button>}
             {hasta && <button className="on" onClick={() => onDormir(0)}>No apagar</button>}
           </div>
+        </section>}
+        {solo !== 'timer' && serie && <section className="fun-gd">
+          <h4><Ico name="Tv" size={17} /> {serie.nombre}: la serie completa</h4>
+          <button className="fun-fav" onClick={serie.onVer}><Ico name="LayoutGrid" size={16} /> Elegir temporada y capítulo</button>
+          {serie.lista?.length > 0 && <div className="fun-l fun-sc">{serie.lista.map((t, i) => t && <button key={i} onClick={() => serie.onAbrir(i)}><b>{t.split(' · ')[0]}</b><span>{t.split(' · ').slice(1).join(' · ') || 'Capítulo'}</span></button>)}</div>}
         </section>}
         {solo !== 'timer' && guardar && <section className="fun-gd">
           <h4><Ico name="Bookmark" size={17} /> Ver más tarde</h4>

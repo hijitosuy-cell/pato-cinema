@@ -3136,3 +3136,9 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .ver-pluto > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
 .ver-pluto b { font-size: 20px; } .ver-pluto span { opacity: .75; font-size: 14px; line-height: 1.4; }
 .ver-pluto .btn { display: inline-flex; align-items: center; gap: 8px; }
+/* serie completa: temporadas y número de capítulo sobre la miniatura */
+.sc-temps { display: flex; gap: 8px; padding: 12px 22px 0; overflow-x: auto; scrollbar-width: none; flex: none; } .sc-temps::-webkit-scrollbar { display: none; }
+.sc-temps button { flex: none; padding: 9px 16px; border-radius: 999px; border: 0; color: #fff; background: rgba(255,255,255,.1); font: 700 14px/1 Figtree, system-ui, sans-serif; cursor: pointer; }
+.sc-temps button.on { color: #1a0f00; background: linear-gradient(180deg, #ffd25a, var(--beak2)); }
+.sc-num { position: absolute; left: 8px; top: 8px; font: 800 12px/1 Inter, system-ui, sans-serif; padding: 5px 7px; border-radius: 6px; background: rgba(0,0,0,.75); color: #ffd25a; }
+.fun-sc { max-height: 230px; } .fun-sc b { min-width: 64px; color: #ffd25a; }

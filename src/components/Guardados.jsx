@@ -29,7 +29,7 @@ export default function Guardados({ dentro, abrir, onAbierto, onClose }) {
     </div>, dentro || document.body);
 }
 
-function Reproductor({ g, onClose }) {
+export function Reproductor({ g, onClose }) {
   const id = idGuardado(g), fr = useRef(), vid = useRef(), desde = g.pos || 0;
   // YouTube cuenta por dónde va: se guarda cada tanto para seguir desde ahí
   useEffect(() => {

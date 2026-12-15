@@ -27,5 +27,10 @@ for (const [k, g] of Object.entries(dm)) {
   for (let i = 0, j = 0; i < a.length || j < b.length;) { for (let n = 0; n < paso && i < a.length; n++) l.push(a[i++]); if (j < b.length) l.push(b[j++]); }
   c.items = l;
 }
-fs.writeFileSync('public/seed/tv/solo-pc.json', JSON.stringify([...yt, ...pluto]));
+// 4) scripts/canales/solo-pc-completas.json (si existe): un canal por serie completa, con los capítulos en orden
+const SC = 'scripts/canales/solo-pc-completas.json'; const completas = fs.existsSync(SC) ? JSON.parse(fs.readFileSync(SC, 'utf8')) : [];
+// lo que ya tiene su canal completo no se repite en los canales de cada década
+const enCompleta = new Set(completas.flatMap((c) => c.items.map((i) => i.url)));
+for (const c of yt) c.items = c.items.filter((i) => !i.url || !enCompleta.has(i.url));
+fs.writeFileSync('public/seed/tv/solo-pc.json', JSON.stringify([...completas, ...yt, ...pluto]));
 console.log(`solo PC: ${pluto.length} de Pluto TV y ${yt.length} de YouTube`);
