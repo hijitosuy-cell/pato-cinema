@@ -3131,3 +3131,8 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .gd-video { flex: 1; min-height: 0; display: grid; place-items: center; background: #000; }
 .gd-video iframe, .gd-video video { width: 100%; height: 100%; border: 0; background: #000; }
 @media (max-width: 640px) { .gd-grilla { grid-template-columns: 1fr 1fr; gap: 16px 10px; padding: 14px; } .gd-cab { padding: 10px 14px; } .gd-cab span { display: none; } }
+/* ficha: la película o serie está gratis en Pluto TV */
+.ver-pluto { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: space-between; border: 1px solid rgba(255, 210, 90, .35); }
+.ver-pluto > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
+.ver-pluto b { font-size: 20px; } .ver-pluto span { opacity: .75; font-size: 14px; line-height: 1.4; }
+.ver-pluto .btn { display: inline-flex; align-items: center; gap: 8px; }

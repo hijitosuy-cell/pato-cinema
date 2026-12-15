@@ -412,8 +412,26 @@ const DEEP = {
   P7761: ['tubi', (v) => `https://tubitv.com/series/${v}`],
   P11460: ['plex', (v) => `https://app.plex.tv/desktop/#!/provider/tv.plex.provider.metadata/details?key=/library/metadata/${v}`],
 };
+// Pluto TV a pedido (gratis y legal): índice título → página de la película o serie (scripts/pluto-vod.mjs)
+let _pluto = null;
+const plutoNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim();
+export async function enPluto(w) {
+  _pluto = _pluto || fetch('seed/pluto-vod.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const ix = await _pluto, tipo = w.type === 'tv' ? 'series' : 'movies';
+  for (const t of [w.title, w.originalTitle]) {
+    const m = ix[plutoNorm(t)]; if (!m || m[0] !== tipo) continue;
+    if (m[2] && w.year && Math.abs(m[2] - w.year) > 1) continue; // otra película con el mismo nombre
+    return tipo === 'series' ? `https://pluto.tv/latam/on-demand/series/${m[1]}/details` : `https://pluto.tv/latam/on-demand/movies/${m[1]}`;
+  }
+  return null;
+}
+/** Abre Pluto TV en su propia ventana, como los canales de Pato TV */
+export const abrirPluto = (e, url) => { e?.preventDefault(); window.open(url, 'pluto', 'popup,width=1280,height=760'); };
 /** { netflix: url, disney: url, … } para esta obra */
 export async function deepLinks(w) {
+  const pl = await enPluto(w).catch(() => null); const r = await deepLinksWD(w); return pl ? { ...r, pluto: pl } : r;
+}
+async function deepLinksWD(w) {
   const key = w.wdId ? `wd:${w.wdId}` : null;
   const find = key ? '' : w.imdbId ? `?f wdt:P345 ${JSON.stringify(w.imdbId)} .` : w.src === 'tvm' && w.tvmId ? `?f wdt:P8600 ${JSON.stringify(String(w.tvmId))} .` : w.tmdbId ? `?f wdt:${w.type === 'tv' ? 'P4983' : 'P4947'} ${JSON.stringify(String(w.tmdbId))} .` : null;
   if (!key && !find) return {};

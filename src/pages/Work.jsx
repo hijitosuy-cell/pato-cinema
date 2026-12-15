@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { videosForWork, onVideoteca } from '../lib/videoteca.js';
 const VtPlayer = lazy(() => import('./Videoteca.jsx').then((m) => ({ default: m.VtPlayer })));
-import { getWork, wdExtras, freeMatches, seasonEpisodes, seasonsFor, saga, hasTmdb, providersFor, spanishIndex, wikiTitles, deepLinks } from '../lib/catalog.js';
+import { getWork, wdExtras, freeMatches, seasonEpisodes, seasonsFor, saga, hasTmdb, providersFor, spanishIndex, wikiTitles, deepLinks, abrirPluto } from '../lib/catalog.js';
 import { fallbackOverview, englishReviews } from '../lib/tmdb.js';
 import { toSpanish } from '../lib/subs.js';
 import { wikiPlot } from '../lib/wikidata.js';
@@ -195,14 +195,15 @@ function MyPlatforms({ w, mine }) {
   const linkFor = (pl) => dl.data?.[pl.key] || (p?.link && avail.some((o) => o.pl.key === pl.key) ? p.link : pl.search(w.originalTitle || w.title)); const all = p ? [...(p.flatrate || []), ...(p.free || []), ...(p.ads || [])] : [];
   const avail = all.map((x) => ({ x, pl: platformFor(x.provider_name) })).filter((o) => o.pl);
   const minePl = mine.map((k) => PLATFORMS.find((x) => x.key === k)).filter(Boolean);
-  const shown = avail.length ? avail.map((o) => ({ pl: o.pl, logo: `https://image.tmdb.org/t/p/w92${o.x.logo_path}`, on: true })) : minePl.map((pl) => ({ pl, on: false }));
+  const plutoPl = PLATFORMS.find((x) => x.key === 'pluto'); const conPluto = dl.data?.pluto ? [{ pl: plutoPl, on: true }] : [];
+  const shown = [...conPluto, ...(avail.length ? avail.map((o) => ({ pl: o.pl, logo: `https://image.tmdb.org/t/p/w92${o.x.logo_path}`, on: true })) : minePl.map((pl) => ({ pl, on: false })))];
   if (!shown.length) return null;
   const uniq = [...new Map(shown.map((o) => [o.pl.key, o])).values()];
   return (
     <div className="plat-row">
-      <span className="plat-k">{avail.length ? 'Disponible en' : 'Buscar en tus plataformas'}</span>
+      <span className="plat-k">{avail.length || conPluto.length ? 'Disponible en' : 'Buscar en tus plataformas'}</span>
       {uniq.map(({ pl, logo, on }) => (
-        <a key={pl.key} className={'plat-pill' + (on && mine.includes(pl.key) ? ' mine' : '')} href={linkFor(pl)} target="_blank" rel="noreferrer" style={{ '--pc': pl.color }}>
+        <a key={pl.key} className={'plat-pill' + (on && mine.includes(pl.key) ? ' mine' : '')} href={linkFor(pl)} target="_blank" rel="noreferrer" onClick={pl.key === 'pluto' && dl.data?.pluto ? (e) => abrirPluto(e, dl.data.pluto) : undefined} style={{ '--pc': pl.color }}>
           {logo ? <img src={logo} alt="" /> : <span className="plat-dot">{pl.name[0]}</span>}<span>{pl.name}</span><Ico name="ChevronRight" size={16} />
         </a>
       ))}
@@ -335,6 +336,7 @@ function WatchTab({ w, sources, myPlatforms, free, onAdd }) {
   return (
     <div className="two-col fade-in">
       <div className="stack">
+        {dl.data?.pluto && <div className="glass panel ver-pluto"><div><b>Gratis en Pluto TV</b><span>{w.type === 'tv' ? 'La serie está completa en Pluto TV' : 'La película está entera en Pluto TV'}, gratis y con publicidad. Se abre en su ventana.</span></div><a className="btn primary" href={dl.data.pluto} target="_blank" rel="noreferrer" onClick={(e) => abrirPluto(e, dl.data.pluto)}><Ico name="Play" size={17} /> Ver en Pluto TV</a></div>}
         {sections.length > 0 ? sections.map(([k, t]) => (
           <div key={k} className="glass panel">
             <h3 className="h2" style={{ fontSize: 24, marginBottom: 12 }}>{t} <span className="faint" style={{ fontSize: 14, fontFamily: 'Inter' }}>en {region}</span></h3>
