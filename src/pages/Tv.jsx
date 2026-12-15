@@ -373,7 +373,9 @@ const RAPIDO = { default: { maxTimeToFirstByteMs: 6000, maxLoadTimeMs: 9000, tim
 export default function Tv() {
   const [vtLoc, setVtLoc] = useState([]); // videos guardados en este aparato
   const { data: cargado, loading, error } = useAsync(async () => {
-    const [l0, dir, hoy] = await Promise.all([fetch('seed/tv/channels.json').then((r) => { if (!r.ok) throw new Error('Sin programación'); return r.json(); }), directos(1200).catch(() => ({ on: [] })), Promise.race([programacionDelDia().catch(() => null), new Promise((ok) => setTimeout(ok, 2500, null))])]); // lo que tarde más se suma solo después
+    const [l1, pc, dir, hoy] = await Promise.all([fetch('seed/tv/channels.json').then((r) => { if (!r.ok) throw new Error('Sin programación'); return r.json(); }), fetch('seed/tv/solo-pc.json').then((r) => (r.ok ? r.json() : [])).catch(() => []), directos(1200).catch(() => ({ on: [] })), Promise.race([programacionDelDia().catch(() => null), new Promise((ok) => setTimeout(ok, 2500, null))])]); // lo que tarde más se suma solo después
+    // canales que existen solo en esta PC (archivo que no se sube a internet)
+    const l0 = [...l1, ...(Array.isArray(pc) ? pc : [])];
     mudarCanales(l0);
     // los programas vienen compactos: [id, título, segundos]
     const l = sinRepetir(l0.map((c) => ({ ...c, items: c.items.map((i) => (Array.isArray(i) ? { yt: i[0], title: i[1], dur: i[2], es: c.es } : i)) })));
@@ -698,9 +700,9 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     antes.current = { ch: ch.key, prog };
     const v = vref.current; if (!v || !a) return;
     if (a.it.enlazar) { v.pause(); v.removeAttribute('src'); v.load(); setYt(null); setYtWait(false); setStatic(false); setNeedTap(false); setOsd(false); return; }
-    if (a.it.twitch || a.it.kick || a.it.feed) {
+    if (a.it.twitch || a.it.kick || a.it.pluto || a.it.feed) {
       v.pause(); v.removeAttribute('src'); v.load(); setYtOn(false); setYtWait(false);
-      setYt(a.it.twitch || a.it.kick ? { tw: a.it.twitch || a.it.kick, kick: !!a.it.kick, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : vaPor(ch.key) || { ...((a.it.hoy && deHoy(a.it.hoy)) || listaDe(a.it)), entra: 1 });
+      setYt(a.it.twitch || a.it.kick || a.it.pluto ? { tw: a.it.twitch || a.it.kick || a.it.pluto, kick: !!a.it.kick, pluto: !!a.it.pluto, k: Date.now() } : ch.vivo ? { id: ch.vivo.id, vivo: ch.vivo.id, k: Date.now() } : vaPor(ch.key) || { ...((a.it.hoy && deHoy(a.it.hoy)) || listaDe(a.it)), entra: 1 });
       if (!gestured()) setNeedTap(true);
       const s = setTimeout(() => setStatic(false), a.it.feed ? 9000 : 2500);
       return () => clearTimeout(s);
@@ -849,7 +851,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   useEffect(() => { if (yt && !yt.tw) ytCmd('setVolume', [Math.round(vol * 100)]); }, [vol]);
   // Twitch: el volumen se le pide al reproductor por mensajes (Kick no deja cambiarlo desde afuera: solo silenciar)
   const twRef = useRef(); const twCmd = (eventName, params) => twRef.current?.contentWindow?.postMessage({ eventName, params, namespace: 'twitch-embed-player-proxy' }, '*');
-  useEffect(() => { if (!yt?.tw || yt.kick) return; const f = () => { twCmd('setVolume', vol); twCmd('setMuted', !!muted); }; f(); const t = [800, 2500, 5000].map((ms) => setTimeout(f, ms)); return () => t.forEach(clearTimeout); }, [yt, vol, muted]);
+  useEffect(() => { if (!yt?.tw || yt.kick || yt.pluto) return; const f = () => { twCmd('setVolume', vol); twCmd('setMuted', !!muted); }; f(); const t = [800, 2500, 5000].map((ms) => setTimeout(f, ms)); return () => t.forEach(clearTimeout); }, [yt, vol, muted]);
   useEffect(() => { const v = vref.current; if (v) { v.muted = muted; v.volume = vol; } }, [muted, vol]);
   const chAhora = useRef(); chAhora.current = ch; // la lista del canal puede cambiar con el canal puesto (la PC contestó, se guardó un video)
   useEffect(() => { const t = setInterval(() => { setAir(onAir(chAhora.current, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ch.key]);
@@ -985,12 +987,12 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const tuneRef = useRef(); tuneRef.current = (d) => { paso(d); showOsd(); };
   // una señal en vivo que entra enseguida no necesita cortina: alcanza con la nieve del cambio de canal. Si tarda, baja la cortina
   const [lerdo, setLerdo] = useState(false); useEffect(() => { setLerdo(false); if (!staticOn) return; const t = setTimeout(() => setLerdo(true), 1500); return () => clearTimeout(t); }, [staticOn, ch.key]);
-  const telon = !!(air && (placa || yt && !yt.tw && (ante === yt.k || !ytOn && !staticOn) && !ytWait || !yt && staticOn && lerdo && air.it.live && !air.it.enlazar && !air.it.feed));
-  // la cortina viene con su musiquita; mientras suena, el canal baja el volumen
+  const telon = !!(air && !air.it.enlazar && !air.it.pluto && (placa || yt && !yt.tw && (ante === yt.k || !ytOn && !staticOn) && !ytWait || !yt && staticOn && lerdo && air.it.live && !air.it.enlazar && !air.it.feed));
+  // la cortina viene con su musiquita; mientras suena, el canal se calla del todo (que la frase no se escuche tapada)
   useEffect(() => {
     if (!telon) return; let baja = false, fin = false; const nivel = (x) => { const v = vref.current; if (v) v.volume = x; ytCmd('setVolume', [Math.round(x * 100)]); };
-    if (!mutedRef.current && !needTapRef.current && gestured()) sonarMusica(volRef.current).then((si) => { if (!si) return; if (fin) { callarMusica(); return; } baja = true; bajada.current = true; nivel(volRef.current * .15); });
-    const t = setInterval(() => { if (baja) nivel(volRef.current * .15); }, 700); // al cargar otro video, YouTube vuelve solo al volumen de siempre
+    if (!mutedRef.current && !needTapRef.current && gestured()) sonarMusica(volRef.current).then((si) => { if (!si) return; if (fin) { callarMusica(); return; } baja = true; bajada.current = true; nivel(0); });
+    const t = setInterval(() => { if (baja) nivel(0); }, 400); // al cargar otro video, YouTube vuelve solo al volumen de siempre
     return () => { fin = true; clearInterval(t); bajada.current = false; if (baja) { nivel(volRef.current); setTimeout(() => nivel(volRef.current), 900); callarMusica(); } };
   }, [telon]);
   useEffect(() => { if (muted) callarMusica(.1); }, [muted]);
@@ -1112,7 +1114,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
                   // en pantalla completa, deslizar para arriba o para abajo maneja el volumen (en el iPhone, sus botones del costado)
                   else if (fs && !IOS && Math.abs(o) > 40 && Math.abs(o) > Math.abs(d) * 1.5) { const sube = parado ? o > 0 : o < 0; volBy((sube ? 1 : -1) * Math.min(.5, Math.abs(o) / 300)); } }}
                 onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}>
-                {yt?.tw && <iframe ref={twRef} key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}${IOS ? '' : '&controls=false'}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}
+                {yt?.pluto ? <div className="crt-pluto">{ch.logo && <img src={ch.logo} alt="" referrerPolicy="no-referrer" />}<b>{ch.name.replace(' · Pluto TV', '')}</b><button onClick={() => window.open(`https://pluto.tv/latam/live-tv/${yt.tw}/`, 'pluto', 'popup,width=1280,height=760')}>Ver en Pluto TV</button><small>Se abre en su ventana, gratis y con publicidad</small></div> : yt?.tw && <iframe ref={twRef} key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.pluto ? `https://pluto.tv/latam/live-tv/${yt.tw}/` : yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}${IOS ? '' : '&controls=false'}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}
                 {frame && <iframe key={frame.k} ref={ytRef} className="crt-yt" style={yt && !yt.tw ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen} src={frame.src} />}
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 {air?.it.radio && !yt && <Radio ch={ch} it={air.it} />}

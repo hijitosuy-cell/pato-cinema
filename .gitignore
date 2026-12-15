@@ -7,3 +7,5 @@ public/mascot/pato-taquillero.png
 .env
 
 .perfil-chrome
+public/seed/tv/solo-pc.json
+scripts/canales/solo-pc-yt.json
