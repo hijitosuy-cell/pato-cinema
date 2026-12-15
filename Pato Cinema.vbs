@@ -35,7 +35,7 @@ End If
 ' desde el portero: "tv" abre directo Pato TV y "completa" en pantalla completa
 url = "http://localhost:4321"
 extra = ""
-If WScript.Arguments.Count > 0 Then If WScript.Arguments(0) = "tv" Then url = url & "/#/tv"
+If WScript.Arguments.Count > 0 Then If WScript.Arguments(0) = "tv" Then url = url & "/?lleno=1#/tv"
 If WScript.Arguments.Count > 1 Then If WScript.Arguments(1) = "completa" Then extra = " --start-fullscreen"
 chrome = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Google\Chrome\Application\chrome.exe"
 If fso.FileExists(chrome) Then

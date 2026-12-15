@@ -16,18 +16,45 @@ $l = New-Object System.Collections.ArrayList
 `;
 const abierta = async () => /\d/.test(await ps(VENTANAS + '$l.Count'));
 async function prender() {
-  // si ya estaba abierta pero el control no la encuentra (quedó colgada o en negro), se cierra y se abre de nuevo
-  if (await abierta()) { log('estaba abierta sin contestar: la reinicio'); await apagar(); await new Promise((r) => setTimeout(r, 1500)); }
-  execFile('wscript.exe', [path.join(dir, 'Pato Cinema.vbs'), 'tv', 'ventana'], { windowsHide: true });
   log('abriendo');
-  // Chrome ya abierto no hace caso a «maximizada»: apenas aparece la ventana se la maximiza, se la trae al frente
-  // (Windows no deja a un programa sin ventana: se «toca» Alt) y se pone en pantalla completa con F11
-  for (let i = 0; i < 40; i++) {
-    await new Promise((r) => setTimeout(r, 500));
-    const out = await ps(VENTANAS + 'foreach ($h in $l) { [P.V]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [P.V]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [void][P.V]::ShowWindow($h, 3); [void][P.V]::SetForegroundWindow($h); Start-Sleep -Milliseconds 700; if ([P.V]::GetForegroundWindow() -eq $h) { [P.V]::keybd_event(0x7A, 0, 0, [UIntPtr]::Zero); [P.V]::keybd_event(0x7A, 0, 2, [UIntPtr]::Zero); "completa" } else { "adelante" } }');
-    if (/completa/.test(out)) { log('al frente y en pantalla completa'); break; }
-  }
+  const vbs = path.join(dir, 'Pato Cinema.vbs').replace(/'/g, "''");
+  const cmd = FRENTE.replace('#ABRIR#', `$v = Buscar; if ($v -ne [IntPtr]::Zero) { 'estaba colgada: la reinicio'; [void][P.F]::PostMessage($v, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); for ($i = 0; $i -lt 40 -and (Buscar) -ne [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100 } }
+Start-Process wscript.exe -ArgumentList ('"' + '${vbs}' + '"'), 'tv', 'ventana'`);
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(cmd, 'utf16le').toString('base64')], { windowsHide: true, timeout: 40000 }, (e, out) => log(String(out || e?.message || '').trim().replace(/\s+/g, ' ')));
 }
+const FRENTE = String.raw`Add-Type -Namespace P -Name F -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l); public delegate bool EnumProc(IntPtr h, IntPtr l);
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+'@
+function Buscar {
+  $script:v = [IntPtr]::Zero
+  [P.F]::EnumWindows({ param($h, $x)
+    if ([P.F]::IsWindowVisible($h)) {
+      $t = New-Object Text.StringBuilder 200; [void][P.F]::GetWindowText($h, $t, 200); $n = $t.ToString()
+      if ($n -like 'Pato Cinema*' -or $n -like 'localhost:4321*') { $p = 0; [void][P.F]::GetWindowThreadProcessId($h, [ref]$p); if ((Get-Process -Id $p).ProcessName -in 'chrome', 'msedge') { $script:v = $h } }
+    }
+    $true }, [IntPtr]::Zero) | Out-Null
+  return $script:v
+}
+#ABRIR#
+$h = [IntPtr]::Zero
+for ($i = 0; $i -lt 200 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 80; $h = Buscar }
+if ($h -eq [IntPtr]::Zero) { 'no aparecio'; exit }
+for ($i = 0; $i -lt 8; $i++) {
+  [P.F]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [P.F]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+  [void][P.F]::ShowWindow($h, 3); [void][P.F]::SetForegroundWindow($h)
+  Start-Sleep -Milliseconds 250
+  if ([P.F]::GetForegroundWindow() -eq $h) { 'al frente'; exit }
+}
+'no quedo al frente'
+`;
 async function apagar() { await ps(VENTANAS + 'foreach ($h in $l) { [void][P.V]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }'); log('apagada'); }
 
 let ws = null, codigo = '', latido = null, ultimo = 0, abierto = 0;

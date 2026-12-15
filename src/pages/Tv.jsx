@@ -1024,6 +1024,9 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     setLleno(true); setFs('screen');
     if (location.hostname === 'localhost' && innerHeight < screen.height - 4) f11.current = await teclaF11();
   };
+  // abierta con el Prender del control (?lleno=1): el canal arranca a pantalla completa, como una tele.
+  // Con el botón Pantalla del control se va a la sala y se vuelve cuando se quiera
+  useEffect(() => { if (!new URLSearchParams(location.search).has('lleno')) return; const q = new URLSearchParams(location.search); q.delete('lleno'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); const t1 = setTimeout(() => { if (!fs) fullDeLejos(); }, 1200); const t2 = setTimeout(() => { if (location.hostname === 'localhost' && innerHeight < screen.height - 4 && !f11.current) teclaF11().then((x) => { f11.current = x; }); }, 6000); return () => { clearTimeout(t1); clearTimeout(t2); }; }, []);
   useEffect(() => { document.documentElement.classList.toggle('pf-on', pf || lleno); return () => document.documentElement.classList.remove('pf-on'); }, [pf, lleno]);
   const mutedRef = useRef(muted); mutedRef.current = muted; const unmuteRef = useRef(); const needTapRef = useRef(false); needTapRef.current = needTap;
   useEffect(() => { const f = () => { window.__ptvGesture = true; if (needTapRef.current) unmuteRef.current?.(); }; addEventListener('pointerdown', f, true); addEventListener('keydown', f, true);
