@@ -47,6 +47,11 @@ export default function Mando({ id: id0, local, app }) {
   const [pcAviso, setPcAviso] = useState(''); const [pcOff, setPcOff] = useState(false);
   useEffect(() => { if (tele.full != null) try { localStorage.setItem('patotv:abrir-completa', tele.full ? '1' : ''); } catch {} }, [tele.full]);
   useEffect(() => { if (st === 'listo') { setPcOff(false); setPcAviso(''); } }, [st]);
+  // mientras la tele está cerrada el celular reintenta solo: el cartel no cambia en cada intento,
+  // y «Olvidar este aparato» aparece recién si no contesta por más de un minuto y medio
+  const [ausente, setAusente] = useState(false); const [lejos, setLejos] = useState(false);
+  useEffect(() => { if (st === 'no-esta' || st === 'sin-red') setAusente(true); }, [st]);
+  useEffect(() => { if (st === 'listo') { setAusente(false); setLejos(false); return; } const t = setTimeout(() => setLejos(true), 90000); return () => clearTimeout(t); }, [st === 'listo']);
   const prenderPC = async () => { vibrar(); setPcAviso('Prendiendo la tele…'); let comp = false; try { comp = !!localStorage.getItem('patotv:abrir-completa'); } catch {}
     const r = await avisarPC(id, 'prender', { completa: comp }); if (r === false) setPcAviso('La PC no contesta: ¿está prendida y con internet?'); else if (r === null) setPcAviso('Sin conexión a internet'); };
   const apagarTodo = () => { m({ c: 'apagar' }); setPcOff(true); setTimeout(() => avisarPC(id, 'apagar'), 1200); };
@@ -79,7 +84,7 @@ export default function Mando({ id: id0, local, app }) {
       </div>
     </div>
   );
-  const estadoTxt = { conectando: 'Conectando con la tele…', listo: null, perdido: pcOff ? 'La tele está apagada' : 'Se cortó: reconectando…', 'no-esta': pcOff ? 'La tele está apagada' : 'La tele está apagada o cerrada', 'sin-red': 'Sin conexión a internet' }[st];
+  const estadoTxt = { conectando: ausente ? 'La tele está apagada o cerrada' : 'Conectando con la tele…', listo: null, perdido: pcOff || ausente ? 'La tele está apagada o cerrada' : 'Se cortó: reconectando…', 'no-esta': pcOff ? 'La tele está apagada' : 'La tele está apagada o cerrada', 'sin-red': 'Sin conexión a internet' }[st];
   const zf = tele.soloFav && (tele.favs || []).length > 1; // zapping solo entre favoritos
   // canales con opciones (partidos, programas en vivo, la PC de casa): se elige desde acá
   const queElegir = num || tele.apagada ? null : tele.pideCod ? 'Escribir el código de la PC' : tele.enLista ? 'Volver a la lista' : tele.elegir?.length ? `Elegir qué ver · ${tele.elegir.length}` : null;
@@ -96,7 +101,7 @@ export default function Mando({ id: id0, local, app }) {
       <div className="mando-cuerpo">
         <div className="mando-ir" aria-hidden="true"><i className={led ? 'on' : ''} /></div>
         <div className="mando-pantalla" role="status">
-          {estadoTxt ? <span className="mando-estado"><i />{pcAviso || estadoTxt}{!local && st !== 'conectando' && !pcAviso && <small> · tocá Prender</small>}</span> : <>
+          {estadoTxt ? <span className="mando-estado"><i />{pcAviso || estadoTxt}{!local && (ausente || pcOff) && !pcAviso && <small> · tocá Prender</small>}</span> : <>
             <b>{num ? num.padEnd(3, '-') : tele.n ? `CH ${pad(tele.n)}` : 'CH --'}{zf && !num && <i className="sf"><Ico name="Heart" size={12} /> Favoritos</i>}</b>
             <span><strong>{num ? destino || 'Seguí marcando…' : tele.apagada ? 'La tele está apagada' : tele.name || ''}</strong><small>{num ? '' : tele.apagada ? 'Tocá cualquier botón para prenderla' : tele.title || ''}</small></span>
           </>}
@@ -124,7 +129,7 @@ export default function Mando({ id: id0, local, app }) {
         <span className="mando-marca">PATO<b>TV</b></span>
       </div>
       {st === 'listo' && enSafari && id0 && !app && <p className="mando-nota">¿Usás Pato Cinema desde el ícono de la pantalla de inicio? Abrila ahí, tocá <b>A la tele</b> y escribí <b>{id.toUpperCase()}</b>. Es una sola vez.</p>}
-      {(st === 'no-esta' || st === 'sin-red') && <button className="mando-olvidar" onClick={quitar}>Olvidar este aparato y enlazar otro</button>}
+      {lejos && st !== 'listo' && <button className="mando-olvidar" onClick={quitar}>Olvidar este aparato y enlazar otro</button>}
       {fun && <FuncionesTele solo={fun} ch={{ key: tele.key, n: tele.n || '', name: tele.name || 'canal' }} channels={(tele.lista || []).map((c) => ({ n: c[0], name: c[1], key: c[3] }))} ant={tele.ant && { n: tele.ant[0] }} hasta={tele.dormir} finProg={tele.fin} favs={tele.favs || []} suave={tele.suave} soloFav={tele.soloFav} onSoloFav={() => m({ c: 'solofav' })}
         onDormir={(x) => { m({ c: 'dormir', m: x }); setFun(false); }} onFav={() => m({ c: 'fav' })} onSuave={() => m({ c: 'suave' })} onIr={(n) => { m({ c: 'num', n }); setFun(false); }} onApagar={() => { m({ c: 'apagar' }); setFun(false); }} onClose={() => setFun(false)} serie={tele.serie && { ...tele.serie, onVer: () => { vibrar(); m({ c: 'serie' }); setFun(false); }, onAbrir: (i) => { vibrar(); m({ c: 'serieep', i }); setFun(false); } }} guardar={tele.gd && { ...tele.gd, onGuardar: () => { vibrar(); m({ c: 'guardar' }); }, onVer: () => { m({ c: 'guardados' }); setFun(false); }, onAbrir: (id) => { m({ c: 'gdver', id }); setFun(false); } }} />}
       {sala && <div className="fun-fondo" onClick={(e) => { if (e.target === e.currentTarget) setSala(false); }}>

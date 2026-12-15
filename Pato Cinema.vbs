@@ -17,7 +17,7 @@ If running Then
   On Error Resume Next
   http.Open "GET", "http://localhost:4321/pantalla", False
   http.Send
-  If Err.Number = 0 Then If InStr(http.responseText, """portero""") > 0 Then viejo = False
+  If Err.Number = 0 Then If InStr(http.responseText, """portero"":2") > 0 Then viejo = False
   Err.Clear
   If viejo Then
     For Each p In GetObject("winmgmts:\\.\root\cimv2").ExecQuery("SELECT * FROM Win32_Process WHERE Name='node.exe' AND CommandLine LIKE '%server.mjs 4321%'")

@@ -22,24 +22,28 @@ async function prender(completa) {
 }
 async function apagar() { await ps(VENTANAS + 'foreach ($h in $l) { [void][P.V]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }'); console.log('apagada'); }
 
-let ws = null, codigo = '', latido = null, ultimo = 0;
+let ws = null, codigo = '', latido = null, ultimo = 0, abierto = 0;
+const log = (...x) => console.log(new Date().toLocaleString('es-UY'), ...x);
 function conectar() {
   codigo = leer(); clearInterval(latido);
   if (!/^[a-z0-9]{4,12}$/.test(codigo)) { setTimeout(conectar, 15000); return; } // todavía no se abrió Pato TV en esta PC
   const id = 'patotv-' + codigo + '-pc', token = Math.random().toString(36).slice(2);
   ws = new WebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&id=${id}&token=${token}&version=1.5.4`);
+  const yo = ws; abierto = 0; setTimeout(() => { if (ws === yo && !abierto) { log('no conecta, reintento'); try { yo.close(); } catch {} } }, 20000);
   ws.onopen = () => { latido = setInterval(() => { try { ws.send(JSON.stringify({ type: 'HEARTBEAT' })); } catch {} }, 5000); };
   ws.onmessage = (e) => {
     let d; try { d = JSON.parse(e.data); } catch { return; }
-    if (d.type === 'OPEN') console.log('esperando al control', codigo);
+    if (d.type === 'OPEN') { abierto = Date.now(); log('esperando al control', codigo); }
     if (d.type === 'ID-TAKEN') { ws.close(); return; }
+    if (d.type === 'OPEN' || d.type === 'HEARTBEAT') return;
     const pide = d.type === 'OFFER' && d.payload?.metadata?.portero;
     if (!pide || Date.now() - ultimo < 3000) return; ultimo = Date.now();
-    if (pide === 'prender') prender(!!d.payload.metadata.completa); else if (pide === 'apagar') apagar();
+    log('pedido', pide); if (pide === 'prender') prender(!!d.payload.metadata.completa); else if (pide === 'apagar') apagar();
   };
-  ws.onclose = () => { clearInterval(latido); setTimeout(conectar, 5000); };
+  ws.onclose = () => { if (ws !== yo) return; clearInterval(latido); ws = null; log('se cortó, reconecto'); setTimeout(conectar, 5000); };
   ws.onerror = () => {};
 }
 // si el código cambia (se vinculó otra vez), se vuelve a conectar con el nuevo
 setInterval(() => { const c = leer(); if (c && c !== codigo) { try { ws?.close(); } catch {} } }, 20000);
 conectar();
+setInterval(() => { if (ws && Date.now() - abierto > 600000) { try { ws.close(); } catch {} } }, 60000);

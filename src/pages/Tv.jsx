@@ -607,7 +607,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const [staticOn, setStatic] = useState(true);
   const [osd, setOsd] = useState(true);
   const [muted, setMuted] = useState(false);
-  const [vol, setVol] = useState(0.9); const volRef = useRef(0.9); volRef.current = vol; const reintentosSonido = useRef(0); const pedidoSonido = useRef(0); const bajada = useRef(false); const pidioVol = useRef(0);
+  const [vol, setVol] = useState(() => { const x = parseFloat(localStorage.getItem('patotv:vol')); return x >= 0 && x <= 1 ? x : 0.9; }); const volRef = useRef(vol); volRef.current = vol; const reintentosSonido = useRef(0); const pedidoSonido = useRef(0); const bajada = useRef(false); const pidioVol = useRef(0);
   const [needTap, setNeedTap] = useState(false);
   const [ytWait, setYtWait] = useState(false); // YouTube no arrancó solo: hay que tocar su ▶
   const [ante, setAnte] = useState(0); const anteDe = useRef(0); // presentación del canal mientras YouTube muestra su título y sus botones (los primeros segundos de cada video)
@@ -648,7 +648,8 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const autoMuted = useRef(false);
   const tune = useCallback((k) => { const n = (k + channels.length) % channels.length; if (autoMuted.current) { autoMuted.current = false; setMuted(false); setNeedTap(false); } setKey(channels[n].key); try { localStorage.setItem('patotv:canal', channels[n].key); } catch {} }, [channels]);
   // canal + y −: por todos, o solo entre los favoritos si así lo eligió
-  const paso = (d) => { const f = soloFav ? pasoFav(channels, favs, ci, d) : null; tune(f ?? ci + d); };
+  const pend = useRef({ t: 0, n: 0 });
+  const paso = (d) => { const base = Date.now() - pend.current.t < 1500 ? pend.current.n : ci; const f = soloFav ? pasoFav(channels, favs, base, d) : null; const n = ((f ?? base + d) + channels.length) % channels.length; pend.current = { t: Date.now(), n }; tune(n); };
   const tuneNum = (num) => { const j = channels.findIndex((c) => c.n === num); if (j >= 0) tune(j); else toast(`El canal ${num} no existe`, 'Tv'); };
   const { num: digits, marcar, borrar: borrarNum, ya: irNum, hay: hayNum } = useNumero(channels.at(-1)?.n, tuneNum);
   const press = (d) => { marcar(d); showOsd(); };
@@ -756,8 +757,8 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     const onErrViejo = () => { if (a.it.casa) dispatchEvent(new Event('patotv:sin-pc')); setStatic(true); skipRef.current += 1; if (skipRef.current <= 3) { shifts.current[ch.key] = shift.current.ms += Math.max(1, a.it.dur - a.offset + 1) * 1000; setTimeout(() => setProg((x) => x + 1), 900); return; } skipRef.current = 0; setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => paso(1), 2000); };
     v.addEventListener('loadedmetadata', onMeta); v.addEventListener('playing', onPlaying); v.addEventListener('ended', onEnded); v.addEventListener('error', onErr); v.addEventListener('waiting', onWaiting); v.addEventListener('stalled', onWaiting);
     // si en 20 s no arrancó (servidor lento), se prueba una vez más; si tampoco, se pasa al siguiente programa
-    const stall = setTimeout(() => { if (v.readyState >= 2) return; anduvo = true; if (!reconectar()) onErrViejo(); }, 20000);
-    const stall2 = setTimeout(() => { if (v.readyState < 2 && !gone && vueltas <= 1) onErrViejo(); }, 40000);
+    const stall = setTimeout(() => { if (v.readyState >= 2) return; anduvo = true; if (!reconectar()) onErrViejo(); }, 15000);
+    const stall2 = setTimeout(() => { if (v.readyState < 2 && !gone && vueltas <= 1) onErrViejo(); }, 30000);
     return () => { gone = true; if (blobUrl) URL.revokeObjectURL(blobUrl); clearTimeout(stall); clearTimeout(stall2); clearTimeout(guardia); v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); v.removeEventListener('waiting', onWaiting); v.removeEventListener('stalled', onWaiting); };
   }, [ch.key, prog, !ch.items[0]?.enlazar]);
   // Precarga de los canales vecinos (anterior y siguiente): al cambiar, la imagen aparece casi al instante
@@ -865,6 +866,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const twRef = useRef(); const twCmd = (eventName, params) => twRef.current?.contentWindow?.postMessage({ eventName, params, namespace: 'twitch-embed-player-proxy' }, '*');
   useEffect(() => { if (!yt?.tw || yt.kick || yt.pluto) return; const f = () => { twCmd('setVolume', vol); twCmd('setMuted', !!muted); }; f(); const t = [800, 2500, 5000].map((ms) => setTimeout(f, ms)); return () => t.forEach(clearTimeout); }, [yt, vol, muted]);
   useEffect(() => { const v = vref.current; if (v) { v.muted = muted; v.volume = vol; } }, [muted, vol]);
+  useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem('patotv:vol', String(Math.round(vol * 100) / 100)); } catch {} }, 400); return () => clearTimeout(t); }, [vol]);
   const chAhora = useRef(); chAhora.current = ch; // la lista del canal puede cambiar con el canal puesto (la PC contestó, se guardó un video)
   useEffect(() => { const t = setInterval(() => { setAir(onAir(chAhora.current, now2())); tick((x) => x + 1); }, 20000); return () => clearInterval(t); }, [ch.key]);
 
@@ -1041,10 +1043,10 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const cmdRef = useRef(); cmdRef.current = (d) => {
     if (d?.c === 'programas') { const l = paraCel(channels); for (let i = 0; i < l.length; i += 120) decirALosCelulares({ prog: l.slice(i, i + 120) }); return; }
     if (d?.c === 'ver') { agRef.current?.ver(d.id); return; } if (d?.c === 'lista') { setProg((x) => x + 1); return; } if (d?.c === 'codigopc') { guardarCodigoCasa(d.v); return; }
-    if (d?.c === 'ch') tune(ci + (d.d > 0 ? 1 : -1)); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
+    if (d?.c === 'ch') paso(d.d > 0 ? 1 : -1); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
     else if (d?.c === 'mute') { if (needTap || muted) unmute(); else setMuted(true); showOsd(); } else if (d?.c === 'cc') toggleCc();
     else if (d?.c === 'full') fullDeLejos(); else if (d?.c === 'guia') setDock((x) => !x); else if (d?.c === 'pick') { let j = channels.findIndex((c) => c.key === d.key); if (j < 0 && d.name) j = channels.findIndex((c) => c.name === d.name); if (j === ci) contarALosCelulares({ key: ch.key }); else if (j >= 0) tune(j); }
-    else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'guardar') guardarAhora(); else if (d?.c === 'guardados') setGdOpen((x) => !x); else if (d?.c === 'serie') { if (esSerie) setScOpen((x) => !x); } else if (d?.c === 'serieep') { setScAbrir(d.i); setScOpen(true); } else if (d?.c === 'gdver') { setGdAbrir(d.id); setGdOpen(true); } else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
+    else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') { onApagar(); if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.port === '4321') setTimeout(() => fetch('/cerrar', { method: 'POST', headers: { 'x-pato': '1' } }).catch(() => {}), 700); } else if (d?.c === 'fav') favorito(); else if (d?.c === 'guardar') guardarAhora(); else if (d?.c === 'guardados') setGdOpen((x) => !x); else if (d?.c === 'serie') { if (esSerie) setScOpen((x) => !x); } else if (d?.c === 'serieep') { setScAbrir(d.i); setScOpen(true); } else if (d?.c === 'gdver') { setGdAbrir(d.id); setGdOpen(true); } else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
   };
   const listaCel = () => channels.map((c) => [c.n, c.vivo && c.cat !== 'En directo ahora' ? `${c.name} · en vivo` : c.name, c.g, c.key, c.vivo || c.cat === 'En directo ahora' ? 1 : 0]);
   const abrirMando = (mostrar) => { if (mostrar) { setMandoQR(miCodigo()); reintentarMando(); } abrirTele((d) => cmdRef.current(d)).then((id) => { setCodPC(id); contarALosCelulares({ lista: listaCel() }); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };

@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { audio, copia } from './audio.mjs';
-import { pantalla } from './pantalla.mjs';
+import { pantalla, cerrar } from './pantalla.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const port = +process.argv[2] || 4321;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -20,6 +20,7 @@ const servidor = http.createServer(async (req, res) => {
   if (U.pathname === '/audio') return audio(req, res);
   // F11 en la ventana de la app, pedido desde el control del celular (solo desde esta PC)
   if (U.pathname === '/pantalla') return pantalla(req, res);
+  if (U.pathname === '/cerrar') return cerrar(req, res);
   // el código del control de esta PC, para que el portero sepa a quién escuchar (solo desde esta PC)
   if (U.pathname === '/portero' && req.method === 'POST' && req.headers['x-pato'] === '1' && /^(::1|(::ffff:)?127\.0\.0\.1)$/.test(req.socket.remoteAddress || '')) {
     let b = ''; req.on('data', (x) => { b += x; if (b.length > 40) req.destroy(); }); req.on('end', () => { b = b.trim(); if (/^[a-z0-9]{4,12}$/.test(b)) fs.writeFileSync(path.join(root, '..', '.mando-codigo'), b); res.writeHead(204); res.end(); }); return;
