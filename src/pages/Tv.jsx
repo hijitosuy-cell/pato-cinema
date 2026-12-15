@@ -651,20 +651,24 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const [placa, setPlaca] = useState(false); const placaT = useRef(); const antes = useRef({});
   useEffect(() => { const t = setTimeout(() => { prepararCortina(); prepararMusica(); }, 6000); return () => clearTimeout(t); }, []);
   // Cada tanto, la cortina trae la promo de la programación, como en la tele de antes: «Maratón de Navidad», «Esta noche en Pato TV»…
-  // Como mucho una cada 20 minutos, con lo que empieza enseguida en otros canales
+  // Como mucho una cada dos horas, con lo que empieza enseguida en otros canales
   const [promo, setPromo] = useState(null); const ultPromo = useRef((() => { try { return +localStorage.getItem('patotv:promo') || 0; } catch { return 0; } })());
   const armarPromo = () => {
     const ahora = Date.now(), d = new Date(), ok = (c) => c.key !== ch.key && c.n && c.cat !== 'Subtitulados' && (!c.es || c.es === 'audio') && c.items?.length > 2 && c.items.every((i) => !i.live && !i.enlazar && !i.feed && !i.hoy && !i.cam);
     const fila = (c) => { const a = onAir(c, ahora); return a?.next && { n: c.n, canal: c.name, hora: hm(a.nextAt), titulo: a.next.title, it: a.next }; };
     const mezcla = (l) => l.map((c) => [Math.random(), c]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
     const nav = channels.filter((c) => ok(c) && /navidad/i.test(c.name)), cine = channels.filter((c) => ok(c) && /^(Cine|Series|Dibujos|Infantil|Novelas)/.test(c.cat || ''));
-    const es = d.getMonth() === 11 && d.getDate() <= 30 && nav.length >= 3 && Math.random() < .5;
+    // solo en ocasiones especiales: el maratón de Navidad en diciembre, o «Esta noche en Pato TV» una vez por día, de 19 a 22
+    const hoyEs = d.toDateString(), noche = d.getHours() >= 19 && d.getHours() < 22; let ya = ''; try { ya = localStorage.getItem('patotv:promo-noche') || ''; } catch {}
+    const es = d.getMonth() === 11 && d.getDate() <= 30 && nav.length >= 3 && !(noche && ya !== hoyEs);
+    if (!es && (!noche || ya === hoyEs)) return null;
+    if (!es) try { localStorage.setItem('patotv:promo-noche', hoyEs); } catch {}
     const filas = mezcla(es ? nav : cine).map(fila).filter(Boolean).slice(0, 3);
     if (filas.length < 2) return null;
-    return es ? { sobre: 'Todo diciembre, las 24 horas', titulo: 'Maratón de Navidad', filas } : { sobre: 'No te lo pierdas', titulo: d.getHours() >= 19 || d.getHours() < 3 ? 'Esta noche en Pato TV' : 'Más tarde en Pato TV', filas };
+    return es ? { sobre: 'Todo diciembre, las 24 horas', titulo: 'Maratón de Navidad', filas } : { sobre: 'No te lo pierdas', titulo: 'Esta noche en Pato TV', filas };
   };
   const cortina = () => {
-    const p = Date.now() - ultPromo.current > 20 * 60000 ? armarPromo() : null;
+    const p = Date.now() - ultPromo.current > 2 * 3600000 ? armarPromo() : null;
     if (p) { ultPromo.current = Date.now(); try { localStorage.setItem('patotv:promo', ultPromo.current); } catch {} }
     setPromo(p); setPlaca(Date.now()); clearTimeout(placaT.current); placaT.current = setTimeout(() => { setPlaca(false); setPromo(null); }, p ? 10000 : 5000);
   };
