@@ -18,5 +18,14 @@ const pluto = chs.filter((c) => catDe[c.id] && !NO.test(c.name) && !ya.has(c.nam
   return { key: 'pl-' + c.slug, name: /pluto/i.test(c.name) ? c.name.replace(/\s+/g, ' ') : c.name + ' · Pluto TV', es: 'audio', live: true, ads: true, cat: CAT[catDe[c.id]] || 'Entretenimiento', desc: (c.summary || '').slice(0, 160), solopc: true, items: [{ live: true, pluto: c.slug, title: c.name, dur: 86400 }], ...(logo ? { logo } : {}) };
 });
 const YT = 'scripts/canales/solo-pc-yt.json'; const yt = fs.existsSync(YT) ? JSON.parse(fs.readFileSync(YT, 'utf8')) : [];
+// 3) scripts/canales/solo-pc-dm.json (si existe): capítulos de Dailymotion y Archive.org, sumados a esos mismos canales
+const DM = 'scripts/canales/solo-pc-dm.json'; const dm = fs.existsSync(DM) ? JSON.parse(fs.readFileSync(DM, 'utf8')) : {};
+for (const [k, g] of Object.entries(dm)) {
+  let c = yt.find((x) => x.key === k); if (!c) { if (g.items.length < 8) continue; c = { key: k, name: g.name, es: 'audio', cat: g.cat, solopc: true, desc: 'Solo en esta PC', items: [] }; yt.push(c); }
+  // se intercalan con los de YouTube para que no queden todos juntos al final
+  const a = c.items, b = g.items, l = []; const paso = Math.max(1, Math.round(a.length / Math.max(1, b.length)));
+  for (let i = 0, j = 0; i < a.length || j < b.length;) { for (let n = 0; n < paso && i < a.length; n++) l.push(a[i++]); if (j < b.length) l.push(b[j++]); }
+  c.items = l;
+}
 fs.writeFileSync('public/seed/tv/solo-pc.json', JSON.stringify([...yt, ...pluto]));
 console.log(`solo PC: ${pluto.length} de Pluto TV y ${yt.length} de YouTube`);
