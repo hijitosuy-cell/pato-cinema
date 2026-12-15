@@ -3103,3 +3103,31 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 /* la mosca: una ventanita sobre la hoja de cuadros; la hoja se corre con transform (lo hace la placa de video) */
 .mosca-pato { position: relative; width: 100%; aspect-ratio: 400 / 210; overflow: hidden; }
 .mosca-pato img { position: absolute; left: 0; top: 0; width: 800%; height: 1200%; max-width: none; will-change: transform; }
+/* «Ver más tarde»: en el menú del control y la pantalla de mis guardados, con miniaturas como en YouTube */
+.fun-gd .fun-fav { display: flex; align-items: center; gap: 8px; text-align: left; } .fun-gd .fun-fav svg { flex: none; }
+.fun-gd .fun-fav + .fun-fav { margin-top: 6px; }
+.fun-nota { margin: 0 0 6px; font-size: 13.5px; opacity: .7; }
+.fun-gl { max-height: 210px; } .fun-gl img { width: 64px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; flex: none; }
+.gd-fondo { position: fixed; inset: 0; z-index: 330; display: flex; flex-direction: column; background: #0d0d12; color: #fff; font-family: Figtree, system-ui, sans-serif; }
+.gd-cab { display: flex; align-items: center; gap: 14px; padding: 14px 22px; flex: none; border-bottom: 1px solid rgba(255,255,255,.08); }
+.gd-cab b { display: flex; align-items: center; gap: 10px; font-size: 22px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-cab span { opacity: .6; font-size: 14px; white-space: nowrap; }
+.gd-x { margin-left: auto; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.1); border: 0; cursor: pointer; }
+.gd-ver .gd-cab .gd-x { margin-left: 0; } .gd-x:hover, .gd-x:focus-visible { background: rgba(255,255,255,.2); }
+.gd-grilla { flex: 1; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px 16px; padding: 20px 22px 40px; align-content: start; } .gd-grilla::-webkit-scrollbar { display: none; }
+.gd-it { position: relative; min-width: 0; }
+.gd-foto { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; padding: 0; border: 0; background: #22222b; cursor: pointer; }
+.gd-foto img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; } .gd-foto:hover img, .gd-foto:focus-visible img { transform: scale(1.04); }
+.gd-foto em { position: absolute; right: 8px; bottom: 8px; font: 700 12px/1 Inter, system-ui, sans-serif; font-style: normal; padding: 4px 6px; border-radius: 4px; background: rgba(0,0,0,.8); color: #fff; }
+.gd-foto i { position: absolute; left: 0; bottom: 0; height: 4px; background: #ff3b30; }
+.gd-sin { display: grid; place-items: center; width: 100%; height: 100%; opacity: .5; }
+.gd-txt { display: flex; flex-direction: column; gap: 3px; padding: 9px 36px 0 2px; }
+.gd-txt b { font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gd-txt small { font-size: 13px; opacity: .6; }
+.gd-txt { position: relative; } .gd-it .gd-quitar { position: absolute; right: 0; top: 4px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 0; color: #fff; background: transparent; opacity: .55; cursor: pointer; }
+.gd-it .gd-quitar:hover, .gd-it .gd-quitar:focus-visible { opacity: 1; background: rgba(255,255,255,.1); }
+.gd-nada { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 30px; text-align: center; opacity: .8; } .gd-nada b { font-size: 20px; } .gd-nada span { max-width: 460px; opacity: .75; line-height: 1.45; }
+.gd-ver { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.gd-video { flex: 1; min-height: 0; display: grid; place-items: center; background: #000; }
+.gd-video iframe, .gd-video video { width: 100%; height: 100%; border: 0; background: #000; }
+@media (max-width: 640px) { .gd-grilla { grid-template-columns: 1fr 1fr; gap: 16px 10px; padding: 14px; } .gd-cab { padding: 10px 14px; } .gd-cab span { display: none; } }

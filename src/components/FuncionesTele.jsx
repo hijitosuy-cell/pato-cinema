@@ -4,7 +4,7 @@ import { boton } from '../lib/tvcanales.js';
 import { MINUTOS, falta, useReloj } from '../lib/funciones.js';
 
 // Las funciones de la tele, todas juntas: apagado programado, favoritos, luz baja y apagar
-export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose, solo, onPerfiles, yo }) {
+export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose, solo, onPerfiles, yo, guardar }) {
   const caja = useRef(); useReloj(hasta);
   useEffect(() => {
     caja.current?.querySelector('button.on, button')?.focus({ preventScroll: true });
@@ -23,7 +23,7 @@ export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs,
   return (
     <div className="fun-fondo" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} onDoubleClick={(e) => e.stopPropagation()}>
       <div className="fun" ref={caja} role="dialog" aria-label="Funciones de la tele">
-        <header><b>{solo === 'fav' ? 'Mis canales favoritos' : solo === 'timer' ? 'Temporizador' : 'Temporizador y más'}</b><button className="fun-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
+        <header><b>{solo === 'fav' ? (guardar ? 'Favoritos y guardados' : 'Mis canales favoritos') : solo === 'timer' ? 'Temporizador' : 'Temporizador y más'}</b><button className="fun-x" onClick={onClose} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
         {solo !== 'fav' && <section>
           <h4><Ico name="Timer" size={17} /> Apagar la tele sola en… {hasta ? <em>faltan {falta(hasta)}</em> : null}</h4>
           <div className="fun-min">{MINUTOS.map((m) => <button key={m} onClick={() => onDormir(m)}>{m < 60 ? `${m} min` : m === 90 ? '1 h 30' : `${m / 60} h`}</button>)}</div>
@@ -31,6 +31,13 @@ export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs,
             {finProg && <button onClick={() => onDormir('fin')}>Cuando termine este programa</button>}
             {hasta && <button className="on" onClick={() => onDormir(0)}>No apagar</button>}
           </div>
+        </section>}
+        {solo !== 'timer' && guardar && <section className="fun-gd">
+          <h4><Ico name="Bookmark" size={17} /> Ver más tarde</h4>
+          {guardar.puede ? <button className={'fun-fav' + (guardar.ya ? ' on' : '')} onClick={guardar.onGuardar} disabled={guardar.ya}><Ico name={guardar.ya ? 'BookmarkCheck' : 'Bookmark'} size={16} /> {guardar.ya ? 'Ya está guardado' : 'Guardar para ver más tarde'}: {guardar.titulo}</button>
+            : <p className="fun-nota">Lo que está en directo no se puede guardar: probá con un programa grabado</p>}
+          <button className="fun-fav" onClick={guardar.onVer}><Ico name="LayoutGrid" size={16} /> Ver mis guardados{guardar.n ? ` (${guardar.n})` : ''}</button>
+          {guardar.lista?.length > 0 && <div className="fun-l fun-gl">{guardar.lista.map(([id, t, f]) => <button key={id} onClick={() => guardar.onAbrir(id)}>{f ? <img src={f} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <b><Ico name="Film" size={16} /></b>}<span>{t}</span></button>)}</div>}
         </section>}
         {solo !== 'timer' && <section>
           {!solo && <h4><Ico name="Heart" size={17} /> Mis favoritos</h4>}

@@ -98,7 +98,7 @@ export default function Mando({ id: id0, local, app }) {
         </div>
         <div className={'mando-fun' + (local ? '' : ' cinco')}>
           <button onClick={() => m({ c: 'atras' })} aria-label="Volver al último canal"><Ico name="Undo2" size={18} /><span>Volver</span></button>
-          <button onClick={() => { vibrar(); setFun('fav'); }} aria-label="Mis canales favoritos"><Ico name="Heart" size={18} /><span>Favoritos</span></button>
+          <button onClick={() => { vibrar(); setFun('fav'); }} aria-label="Guardar para ver más tarde y mis canales favoritos"><Ico name="Bookmark" size={18} /><span>Guardar</span></button>
           <button className={tele.dormir ? 'on' : ''} onClick={() => { vibrar(); setFun('timer'); }} aria-label="Temporizador: apagar sola la tele"><Ico name="Timer" size={18} /><span>{tele.dormir ? falta(tele.dormir) : 'Dormir'}</span></button>
           {!local && <button className={tele.full ? 'on' : ''} onClick={() => m({ c: 'full' })} aria-label={tele.full ? 'Sacar la pantalla completa' : 'Poner pantalla completa'}><Ico name={tele.full ? 'Minimize' : 'Maximize'} size={18} /><span>{tele.full ? 'Achicar' : 'Pantalla'}</span></button>}
           <button className="rojo" onClick={() => m({ c: tele.apagada ? 'prender' : 'apagar' })}><Ico name="Power" size={18} /><span>{tele.apagada ? 'Prender' : 'Apagar'}</span></button>
@@ -118,7 +118,7 @@ export default function Mando({ id: id0, local, app }) {
       {st === 'listo' && enSafari && id0 && !app && <p className="mando-nota">¿Usás Pato Cinema desde el ícono de la pantalla de inicio? Abrila ahí, tocá <b>A la tele</b> y escribí <b>{id.toUpperCase()}</b>. Es una sola vez.</p>}
       {(st === 'no-esta' || st === 'sin-red') && <button className="mando-olvidar" onClick={quitar}>Olvidar este aparato y enlazar otro</button>}
       {fun && <FuncionesTele solo={fun} ch={{ key: tele.key, n: tele.n || '', name: tele.name || 'canal' }} channels={(tele.lista || []).map((c) => ({ n: c[0], name: c[1], key: c[3] }))} ant={tele.ant && { n: tele.ant[0] }} hasta={tele.dormir} finProg={tele.fin} favs={tele.favs || []} suave={tele.suave} soloFav={tele.soloFav} onSoloFav={() => m({ c: 'solofav' })}
-        onDormir={(x) => { m({ c: 'dormir', m: x }); setFun(false); }} onFav={() => m({ c: 'fav' })} onSuave={() => m({ c: 'suave' })} onIr={(n) => { m({ c: 'num', n }); setFun(false); }} onApagar={() => { m({ c: 'apagar' }); setFun(false); }} onClose={() => setFun(false)} />}
+        onDormir={(x) => { m({ c: 'dormir', m: x }); setFun(false); }} onFav={() => m({ c: 'fav' })} onSuave={() => m({ c: 'suave' })} onIr={(n) => { m({ c: 'num', n }); setFun(false); }} onApagar={() => { m({ c: 'apagar' }); setFun(false); }} onClose={() => setFun(false)} guardar={tele.gd && { ...tele.gd, onGuardar: () => { vibrar(); m({ c: 'guardar' }); }, onVer: () => { m({ c: 'guardados' }); setFun(false); }, onAbrir: (id) => { m({ c: 'gdver', id }); setFun(false); } }} />}
       {sala && <div className="fun-fondo" onClick={(e) => { if (e.target === e.currentTarget) setSala(false); }}>
         <div className="fun" role="dialog" aria-label="Estilo de la tele y la sala">
           <header><b>Estilo de la tele y la sala</b><button className="fun-x" onClick={() => setSala(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>

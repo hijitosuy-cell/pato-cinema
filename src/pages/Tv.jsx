@@ -26,6 +26,8 @@ import { numerar, tandaDe, descOf, marcarVisto, marcarMalo, sinRepetir, directos
 import { guardarCodigoCasa } from '../lib/casa.js';
 import { prepararMusica, sonarMusica, callarMusica } from '../lib/musiquita.js';
 import { probarVivo, cargando as avisarCarga } from '../lib/ytvivo.js';
+import Guardados from '../components/Guardados.jsx';
+import { useGuardados, guardar as guardarPrograma, idGuardado, fotoGuardado } from '../lib/guardados.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, seedSpanish, twoLines } from '../lib/subs.js';
 
 // Pato TV: canales que emiten «en vivo» películas y series completas de dominio público.
@@ -1030,7 +1032,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     if (d?.c === 'ch') tune(ci + (d.d > 0 ? 1 : -1)); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
     else if (d?.c === 'mute') { if (needTap || muted) unmute(); else setMuted(true); showOsd(); } else if (d?.c === 'cc') toggleCc();
     else if (d?.c === 'full') fullDeLejos(); else if (d?.c === 'guia') setDock((x) => !x); else if (d?.c === 'pick') { let j = channels.findIndex((c) => c.key === d.key); if (j < 0 && d.name) j = channels.findIndex((c) => c.name === d.name); if (j === ci) contarALosCelulares({ key: ch.key }); else if (j >= 0) tune(j); }
-    else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
+    else if (d?.c === 'atras') volverRef.current(); else if (d?.c === 'dormir') dormir(d.m); else if (d?.c === 'apagar') onApagar(); else if (d?.c === 'fav') favorito(); else if (d?.c === 'guardar') guardarAhora(); else if (d?.c === 'guardados') setGdOpen((x) => !x); else if (d?.c === 'gdver') { setGdAbrir(d.id); setGdOpen(true); } else if (d?.c === 'suave') setSuave(!suave); else if (d?.c === 'solofav') alternarSolo(); else if (d?.c === 'look') { const e = STYLES.find(([k]) => k === d.k); if (e) { setLook(e[0]); try { localStorage.setItem('patotv:look', e[0]); } catch {} toast(`Tele: ${e[1]}`, 'Tv'); } }
   };
   const listaCel = () => channels.map((c) => [c.n, c.vivo && c.cat !== 'En directo ahora' ? `${c.name} · en vivo` : c.name, c.g, c.key, c.vivo || c.cat === 'En directo ahora' ? 1 : 0]);
   const abrirMando = (mostrar) => { if (mostrar) { setMandoQR(miCodigo()); reintentarMando(); } abrirTele((d) => cmdRef.current(d)).then((id) => { setCodPC(id); contarALosCelulares({ lista: listaCel() }); }).catch(() => { if (mostrar) { setMandoQR(null); toast('No se pudo preparar el control: revisá la conexión', 'Tv'); } }); };
@@ -1077,7 +1079,18 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     const j = channels.findIndex((c) => c.key === a.key); if (j < 0) return; tune(j); if (a.yt) setTimeout(() => { gestured() || setNeedTap(true); setYt({ id: a.yt, vivo: a.yt, t: a.t, canal: a.c, k: Date.now() }); }, 900);
   };
   useEffect(() => { irRef.current(); const f = () => irRef.current(); addEventListener('patotv:ir', f); return () => removeEventListener('patotv:ir', f); }, []);
-  const funciones = fun && <FuncionesTele onPerfiles={() => { setFun(false); setPerf(true); }} yo={yo.n} {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
+  // «Ver más tarde»: el programa que se está viendo (nunca un directo) se guarda entero, para verlo después desde el principio
+  const progG = (() => { const it = air?.it; if (!it || yt?.vivo || yt?.tw || it.live || it.enlazar || it.cam || it.radio || it.feed && !yt?.hoy) return null; const id = yt?.hoy ? yt.hoy[0] : it.yt; const url = !id && it.url && !/\.m3u8/i.test(it.url) ? it.url : null; if (!id && !url) return null;
+    return { ...(id ? { yt: id } : { url }), title: yt?.hoy ? yt.hoy[1] : it.title, dur: yt?.hoy ? null : it.dur || null, ch: shortName(ch.name), ...(it.img ? { img: it.img } : {}) }; })();
+  const gdL = useGuardados(); const yaG = !!progG && gdL.some((g) => idGuardado(g) === idGuardado(progG));
+  const [gdOpen, setGdOpen] = useState(false); const [gdAbrir, setGdAbrir] = useState(null);
+  const guardarAhora = () => { if (!progG) { toast('Lo que está en directo no se puede guardar', 'Bookmark'); return; } toast(guardarPrograma(progG) ? `Guardado para ver más tarde: ${tituloCorto(progG.title)}` : 'Ya estaba en tus guardados', 'BookmarkCheck'); };
+  const guardarProps = { puede: !!progG, ya: yaG, titulo: tituloCorto(progG?.title || ''), n: gdL.length, onGuardar: guardarAhora, onVer: () => { setFun(false); setGdOpen(true); } };
+  // mientras se mira un guardado, la tele queda callada; al cerrar vuelve como estaba
+  const mudoAntes = useRef(null); useEffect(() => { if (gdOpen) { mudoAntes.current = mutedRef.current; setMuted(true); } else if (mudoAntes.current !== null) { setMuted(mudoAntes.current); mudoAntes.current = null; } }, [gdOpen]);
+  useEffect(() => { contarALosCelulares({ gd: { puede: !!progG, ya: yaG, titulo: tituloCorto(progG?.title || ''), n: gdL.length, abierto: gdOpen, lista: gdL.slice(0, 40).map((g) => [idGuardado(g), tituloCorto(g.title), fotoGuardado(g)]) } }); }, [progG && idGuardado(progG), yaG, gdL, gdOpen]);
+  const guardadosPanel = gdOpen && <Guardados dentro={dentro} abrir={gdAbrir} onAbierto={() => setGdAbrir(null)} onClose={() => setGdOpen(false)} />;
+  const funciones = fun && <FuncionesTele guardar={guardarProps} onPerfiles={() => { setFun(false); setPerf(true); }} yo={yo.n} {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
   useEffect(() => { contarALosCelulares({ n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap }); }, [ch.key, air?.it.title, muted, needTap]);
   const [volVe, setVolVe] = useState(false); const volT = useRef();
   const avisoKick = useRef(0);
@@ -1091,6 +1104,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   return (
     <div className={`ptv look-${look}${suave ? ' con-suave' : ''}${con3d ? ' con-3d' : con3d === null ? ' armando' : ''}`}>
       {carteles}
+      {guardadosPanel}
       <SalaTele look={look} onLista={setCon3d} />
       <header className="ptv-top">
         <a className="pe-ib" href="#/" aria-label="Volver al vestíbulo"><Ico name="ChevronLeft" size={20} /></a>
