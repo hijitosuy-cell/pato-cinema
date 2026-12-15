@@ -20,6 +20,10 @@ const servidor = http.createServer(async (req, res) => {
   if (U.pathname === '/audio') return audio(req, res);
   // F11 en la ventana de la app, pedido desde el control del celular (solo desde esta PC)
   if (U.pathname === '/pantalla') return pantalla(req, res);
+  // el código del control de esta PC, para que el portero sepa a quién escuchar (solo desde esta PC)
+  if (U.pathname === '/portero' && req.method === 'POST' && req.headers['x-pato'] === '1' && /^(::1|(::ffff:)?127\.0\.0\.1)$/.test(req.socket.remoteAddress || '')) {
+    let b = ''; req.on('data', (x) => { b += x; if (b.length > 40) req.destroy(); }); req.on('end', () => { b = b.trim(); if (/^[a-z0-9]{4,12}$/.test(b)) fs.writeFileSync(path.join(root, '..', '.mando-codigo'), b); res.writeHead(204); res.end(); }); return;
+  }
   if (U.pathname === '/copia') return copia(req, res, U);
   // Subtítulos del Internet Archive (su servidor no permite leerlos desde el navegador)
   if (U.pathname === '/sub') {

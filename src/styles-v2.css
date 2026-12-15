@@ -3144,29 +3144,14 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .fun-sc { max-height: 230px; } .fun-sc b { min-width: 64px; color: #ffd25a; }
 
 /* ===== Estilos por bloque de canales: mosca, cortina y «Estás viendo» se visten como el canal ===== */
-.tema-capa { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .tv-placa .tv-placa-ya, .tv-placa .tv-promo { z-index: 2; }
 /* gorro de Papá Noel en la mosca (diciembre y hasta Reyes) */
-.mosca-gorro { position: absolute; z-index: 2; width: 34%; left: 30%; top: -17%; rotate: -14deg; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); animation: gorro-mece 4s ease-in-out infinite; transform-origin: 30% 90%; }
-@keyframes gorro-mece { 50% { rotate: -6deg; } }
-.mosca.con-gorro { overflow: visible; }
 /* nieve: tres capas de copos que bajan a distinto ritmo */
-.tema-nieve { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-.tema-nieve i { position: absolute; inset: -100% 0 0; background-image: radial-gradient(4px 4px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(6px 6px at 80px 120px, #fff 50%, transparent 51%), radial-gradient(4px 4px at 150px 60px, rgba(255,255,255,.9) 50%, transparent 51%), radial-gradient(7px 7px at 210px 170px, #fff 50%, transparent 51%), radial-gradient(5px 5px at 260px 90px, rgba(255,255,255,.85) 50%, transparent 51%); background-size: 280px 200px; animation: nieve 9s linear infinite; opacity: .85; }
-.tema-nieve i:nth-child(2) { background-size: 200px 160px; animation-duration: 13s; opacity: .6; filter: blur(.6px); }
-.tema-nieve i:nth-child(3) { background-size: 360px 260px; animation-duration: 6.5s; opacity: .95; }
-@keyframes nieve { to { transform: translateY(50%) translateX(20px); } }
-.tv-sigue.tema-navidad, .crt-screen .tv-placa.con-nieve .tv-placa-ya { box-shadow: 0 6px 20px rgba(0,0,0,.3), inset 0 0 0 1.5px rgba(255,214,102,.75); }
 
 /* --- CINE MUDO: blanco y negro, grano de película, rayas, parpadeo y carteles con marco --- */
-.crt-screen.tema-mudo .mosca, .tv-placa.tema-mudo .tv-placa-video { filter: grayscale(1) sepia(.35) contrast(1.25) brightness(.95); }
 .crt-screen.tema-mudo .mosca { animation: mudo-salta .18s steps(2) infinite; }
 @keyframes mudo-salta { 50% { translate: 0 1px; opacity: .86; } }
-.tv-placa.tema-mudo .tema-capa { background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%), repeating-linear-gradient(90deg, transparent 0 37%, rgba(255,255,255,.14) 37.2%, transparent 37.5% 71%, rgba(0,0,0,.25) 71.2%, transparent 71.4%); animation: mudo-parpadea .12s steps(2) infinite, mudo-rayas 1.3s steps(4) infinite; }
-.tv-placa.tema-mudo .tema-capa::after { content: ''; position: absolute; inset: 0; opacity: .22; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); animation: mudo-grano .25s steps(3) infinite; }
 @keyframes mudo-parpadea { 50% { opacity: .82; } }
-@keyframes mudo-rayas { 25% { background-position: 0 0, 13% 0; } 50% { background-position: 0 0, -21% 0; } 75% { background-position: 0 0, 34% 0; } }
-@keyframes mudo-grano { 33% { background-position: 40px 70px; } 66% { background-position: -60px 20px; } }
 .tv-sigue.tema-mudo, .tv-placa.tema-mudo .tv-placa-ya { font-family: 'Georgia', 'Times New Roman', serif; background: #0b0b0b; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 4px; box-shadow: 0 0 0 2px #0b0b0b, 0 0 0 3.5px #e9e2cf, 0 0 0 6px #0b0b0b, 0 0 0 7px rgba(233,226,207,.55), 0 8px 24px rgba(0,0,0,.6); color: #efe8d4; text-align: center; }
 .tv-sigue.tema-mudo img, .tv-placa.tema-mudo .tv-placa-ya img { filter: grayscale(1) sepia(.3) contrast(1.2); border-radius: 2px; }
 .tv-sigue.tema-mudo em, .tv-placa.tema-mudo .tv-placa-ya em { font-style: italic; color: #d9cfb3 !important; letter-spacing: .04em; }
@@ -3174,15 +3159,12 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .tv-sigue.tema-mudo { animation: tv-sigue-in .6s cubic-bezier(.2,1.25,.35,1), mudo-parpadea .14s steps(2) infinite; }
 
 /* --- NAVIDAD (los canales de Navidad): rojo, verde y dorado --- */
-.tv-placa.tema-navidad .tema-capa { background: radial-gradient(ellipse at 50% 120%, rgba(212,32,47,.35), transparent 60%), linear-gradient(180deg, rgba(10,70,40,.35), transparent 40%); }
 .tv-sigue.tema-navidad, .tv-placa.tema-navidad .tv-placa-ya { background: linear-gradient(135deg, rgba(160,18,32,.82), rgba(16,80,46,.82)); }
 .tv-placa.tema-navidad .tv-placa-ya em, .tv-sigue.tema-navidad em { color: #ffd666 !important; }
 
 /* --- CINE: luces de marquesina doradas --- */
 .tv-sigue.tema-cine, .tv-placa.tema-cine .tv-placa-ya { background: rgba(18,12,4,.78); box-shadow: 0 6px 20px rgba(0,0,0,.35), inset 0 0 0 1.5px #d4a73a; }
 .tv-sigue.tema-cine em, .tv-placa.tema-cine .tv-placa-ya em { color: #f3c95a !important; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
-.tv-placa.tema-cine .tema-capa { background: radial-gradient(circle, #ffd76a 0 2px, transparent 3px) 0 0 / 22px 22px; -webkit-mask: linear-gradient(#000 0 4%, transparent 4% 96%, #000 96%); mask: linear-gradient(#000 0 4%, transparent 4% 96%, #000 96%); animation: cine-luces .8s steps(2) infinite; }
-@keyframes cine-luces { 50% { background-position: 11px 0; } }
 
 /* --- SERIES: placa de tele de antes, con franjas de colores --- */
 .tv-sigue.tema-series, .tv-placa.tema-series .tv-placa-ya { border-left: 4px solid transparent; border-image: linear-gradient(#e63946, #f4a261, #2a9d8f, #457b9d) 1; border-radius: 6px; }
@@ -3201,13 +3183,10 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .tv-sigue.tema-futbol, .tv-placa.tema-futbol .tv-placa-ya { background: linear-gradient(90deg, #0d3b1f, #145c30); border-radius: 4px; box-shadow: inset 4px 0 0 #fff, 0 6px 18px rgba(0,0,0,.35); font-family: 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif; }
 .tv-sigue.tema-futbol em, .tv-placa.tema-futbol .tv-placa-ya em { color: #b6f07a !important; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; }
 .tv-sigue.tema-futbol b, .tv-placa.tema-futbol .tv-placa-ya b { text-transform: uppercase; }
-.tv-placa.tema-futbol .tema-capa { background: radial-gradient(circle at 50% 50%, transparent 17%, rgba(255,255,255,.28) 17.3%, transparent 17.9%), linear-gradient(90deg, transparent 49.8%, rgba(255,255,255,.28) 49.8% 50.2%, transparent 50.2%); }
 
 /* --- MÚSICA: neón y ecualizador --- */
-.tv-sigue.tema-musica, .tv-placa.tema-musica .tv-placa-ya { background: rgba(20,6,40,.72); box-shadow: 0 0 0 1.5px #ff3fd8, 0 0 18px rgba(255,63,216,.55); }
-.tv-sigue.tema-musica em, .tv-placa.tema-musica .tv-placa-ya em { color: #5ff3ff !important; text-shadow: 0 0 8px #5ff3ff; }
-.tv-placa.tema-musica .tema-capa { background: repeating-linear-gradient(90deg, rgba(255,63,216,.55) 0 3%, transparent 3% 4.5%); -webkit-mask: linear-gradient(transparent 80%, #000 80%); mask: linear-gradient(transparent 80%, #000 80%); animation: musica-eq .5s steps(3) infinite; transform-origin: bottom; }
-@keyframes musica-eq { 33% { transform: scaleY(.6); } 66% { transform: scaleY(1.15); } }
+.tv-sigue.tema-musica, .tv-placa.tema-musica .tv-placa-ya { background: rgba(16,12,22,.82); box-shadow: 0 6px 20px rgba(0,0,0,.35), inset 0 0 0 1.5px #d4af37; }
+.tv-sigue.tema-musica em, .tv-placa.tema-musica .tv-placa-ya em { color: #e6c25a !important; letter-spacing: .06em; }
 
 /* --- NOTICIAS: zócalo rojo de informativo --- */
 .tv-sigue.tema-noticias, .tv-placa.tema-noticias .tv-placa-ya { background: #fff; color: #111; border-radius: 3px; box-shadow: inset 6px 0 0 #d1121f, 0 6px 18px rgba(0,0,0,.35); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -3215,12 +3194,11 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .tv-sigue.tema-noticias img, .tv-placa.tema-noticias .tv-placa-ya img { border-radius: 2px; }
 
 /* --- STREAMERS, HUMOR Y PODCASTS: violeta de directo --- */
-.tv-sigue.tema-streamer, .tv-placa.tema-streamer .tv-placa-ya { background: linear-gradient(135deg, rgba(100,40,220,.85), rgba(40,10,90,.85)); box-shadow: 3px 3px 0 #00e5ff, -2px -2px 0 #ff2e88; }
+.tv-sigue.tema-streamer, .tv-placa.tema-streamer .tv-placa-ya { background: linear-gradient(135deg, rgba(100,40,220,.85), rgba(40,10,90,.85)); box-shadow: 0 6px 20px rgba(0,0,0,.35), inset 0 0 0 1px rgba(200,170,255,.5); }
 
 /* --- COLECCIONISMO Y VIDEOJUEGOS: etiqueta de museo --- */
 .tv-sigue.tema-coleccion, .tv-placa.tema-coleccion .tv-placa-ya { background: #f4ecd8; color: #2b2116; font-family: 'Georgia', serif; border-radius: 2px; box-shadow: 0 0 0 1px #b89a5a, 0 8px 22px rgba(0,0,0,.4); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .tv-sigue.tema-coleccion em, .tv-placa.tema-coleccion .tv-placa-ya em { color: #8a6a24 !important; font-style: italic; letter-spacing: .05em; }
-.tv-placa.tema-coleccion .tema-capa { box-shadow: inset 0 0 0 clamp(6px, 1.2cqw, 16px) rgba(70,48,22,.85), inset 0 0 0 clamp(8px, 1.5cqw, 19px) #c9a85a; }
 
 /* --- DOCUMENTALES, VIAJES Y CULTURA: marco amarillo de explorador --- */
 .tv-sigue.tema-docu, .tv-placa.tema-docu .tv-placa-ya { background: rgba(12,14,10,.72); box-shadow: inset 0 0 0 2px #ffcc00; border-radius: 3px; }
@@ -3229,7 +3207,6 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 /* --- MISTERIO Y TERROR: verde enfermizo y parpadeo --- */
 .tv-sigue.tema-terror, .tv-placa.tema-terror .tv-placa-ya { background: rgba(6,10,6,.85); color: #c8ffbe; box-shadow: 0 0 22px rgba(80,255,120,.3), inset 0 0 0 1px rgba(80,255,120,.4); font-family: 'Georgia', serif; animation: terror-tiembla 3.5s infinite; }
 .tv-sigue.tema-terror em, .tv-placa.tema-terror .tv-placa-ya em { color: #7dff8f !important; font-style: italic; }
-.tv-placa.tema-terror .tema-capa { background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.85)); animation: terror-luz 2.8s infinite; }
 @keyframes terror-tiembla { 92% { translate: 0 0; } 93% { translate: 2px -1px; } 94% { translate: -2px 1px; } 95% { translate: 0 0; } }
 @keyframes terror-luz { 0%, 88%, 100% { opacity: 1; } 90% { opacity: .4; } 92% { opacity: 1; } 94% { opacity: .5; } }
 

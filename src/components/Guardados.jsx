@@ -39,13 +39,25 @@ export function Reproductor({ g, onClose }) {
     addEventListener('message', oir); const t = setInterval(() => { hola(); posGuardado(id, ult); }, 5000);
     return () => { removeEventListener('message', oir); clearInterval(t); posGuardado(id, ult); };
   }, [id]);
+  // si el servidor se corta a mitad del capítulo, se vuelve a conectar solo y sigue desde el mismo segundo
+  const vuelta = useRef({ n: 0, t: null, guardia: null });
+  useEffect(() => {
+    const v = vid.current; if (!v || g.yt) return; const q = vuelta.current;
+    const reconectar = () => { if (q.n >= 10) return; q.n += 1; q.t = Math.max(0, v.currentTime - 2); v.src = g.url; v.load(); };
+    const meta = () => { if (q.t != null) { v.currentTime = q.t; q.t = null; v.play().catch(() => {}); } };
+    const espera = () => { clearTimeout(q.guardia); q.guardia = setTimeout(() => { if (v.readyState < 3 && !v.paused) reconectar(); }, 12000); };
+    const anda = () => { clearTimeout(q.guardia); };
+    const err = () => reconectar();
+    v.addEventListener('loadedmetadata', meta); v.addEventListener('waiting', espera); v.addEventListener('stalled', espera); v.addEventListener('playing', anda); v.addEventListener('error', err);
+    return () => { clearTimeout(q.guardia); v.removeEventListener('loadedmetadata', meta); v.removeEventListener('waiting', espera); v.removeEventListener('stalled', espera); v.removeEventListener('playing', anda); v.removeEventListener('error', err); };
+  }, [id]);
   return (
     <div className="gd-ver">
       <header className="gd-cab"><button className="gd-x" onClick={onClose} aria-label="Volver a mis guardados"><Ico name="ArrowLeft" size={22} /></button><b title={g.title}>{g.title}</b><span>{g.ch}</span></header>
       <div className="gd-video">
         {g.yt ? <iframe ref={fr} title={g.title} allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen
             src={`https://www.youtube-nocookie.com/embed/${g.yt}?autoplay=1&controls=1&rel=0&playsinline=1&enablejsapi=1&start=${Math.floor(desde)}&origin=${encodeURIComponent(location.origin)}`} onLoad={() => fr.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*')} />
-          : <video ref={vid} src={g.url} controls autoPlay playsInline onLoadedMetadata={(e) => { if (desde) e.currentTarget.currentTime = desde; }} onTimeUpdate={(e) => { const t = e.currentTarget.currentTime; if (Math.floor(t) % 5 === 0) posGuardado(id, t); }} onPause={(e) => posGuardado(id, e.currentTarget.currentTime)} />}
+          : <video ref={vid} src={g.url} controls autoPlay playsInline onLoadedMetadata={(e) => { if (desde && !vuelta.current.n) e.currentTarget.currentTime = desde; }} onTimeUpdate={(e) => { const t = e.currentTarget.currentTime; if (Math.floor(t) % 5 === 0) posGuardado(id, t); }} onPause={(e) => posGuardado(id, e.currentTarget.currentTime)} />}
       </div>
     </div>
   );

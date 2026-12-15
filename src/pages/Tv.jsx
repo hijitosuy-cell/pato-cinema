@@ -743,14 +743,22 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     if (a.it.local) import('../lib/videoteca.js').then(async (m) => { const meta = await m.getVideo(a.it.local); if (gone) return; if (!meta) { setProg((x) => x + 1); return; } blobUrl = await m.videoUrl(meta); if (gone) { URL.revokeObjectURL(blobUrl); return; } v.src = blobUrl; v.load(); }).catch(() => setProg((x) => x + 1));
     else if (a.it.casa) import('../lib/casa.js').then(async (m) => { const r = await m.direccion(a.it); if (gone) { if (r.blob) URL.revokeObjectURL(r.url); return; } if (r.blob) blobUrl = r.url; v.src = r.url; v.load(); }).catch(() => { toast('No llego a la PC de casa: ¿está prendida y con Pato Cinema abierto?', 'Tv'); dispatchEvent(new Event('patotv:sin-pc')); setProg((x) => x + 1); });
     else { v.src = `${a.it.url}#t=${Math.floor(a.offset)}`; v.load(); }
-    const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.muted = mutedRef.current; v.play().then(() => setNeedTap(autoMuted.current)).catch(callar(v)); };
-    const onPlaying = () => { setStatic(false); skipRef.current = 0; };
+    // Si el servidor (Archive.org) se corta a mitad del capítulo, se vuelve a conectar y sigue en el mismo segundo:
+    // no se saltea el capítulo ni se cambia de canal, y la grilla del canal se corre lo que duró el corte
+    let cayo = 0, desde = null, vueltas = 0, guardia = null, anduvo = false;
+    const reconectar = () => { if (gone || a.it.local || a.it.casa) return false; if (vueltas >= 8) return false; vueltas += 1; if (!cayo) cayo = Date.now(); desde = Math.max(0, (v.currentTime || a.offset) - 2); v.src = `${a.it.url}#t=${Math.floor(desde)}`; v.load(); return true; };
+    const vigilar = () => { clearTimeout(guardia); guardia = setTimeout(() => { if (v.readyState < 3 && anduvo) reconectar(); }, 12000); };
+    const onMeta = () => { const cur = onAir(ch, now2()); v.currentTime = desde != null ? desde : Math.min(cur?.offset || a.offset, (v.duration || a.it.dur) - 5); v.muted = mutedRef.current; v.play().then(() => setNeedTap(autoMuted.current)).catch(callar(v)); };
+    const onPlaying = () => { setStatic(false); skipRef.current = 0; anduvo = true; clearTimeout(guardia); if (cayo) { shifts.current[ch.key] = shift.current.ms -= Date.now() - cayo; cayo = 0; desde = null; } };
+    const onWaiting = () => { if (anduvo) vigilar(); };
     const onEnded = () => setProg((x) => x + 1);
-    const onErr = () => { if (a.it.casa) dispatchEvent(new Event('patotv:sin-pc')); setStatic(true); skipRef.current += 1; if (skipRef.current <= 3) { shifts.current[ch.key] = shift.current.ms += Math.max(1, a.it.dur - a.offset + 1) * 1000; setTimeout(() => setProg((x) => x + 1), 900); return; } skipRef.current = 0; setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => paso(1), 2000); };
-    v.addEventListener('loadedmetadata', onMeta); v.addEventListener('playing', onPlaying); v.addEventListener('ended', onEnded); v.addEventListener('error', onErr);
-    // si en 12 s no arrancó (servidor lento), se pasa al siguiente programa como si fuera un error
-    const stall = setTimeout(() => { if (v.readyState < 2) onErr(); }, 12000);
-    return () => { gone = true; if (blobUrl) URL.revokeObjectURL(blobUrl); clearTimeout(stall); v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); };
+    const onErr = () => { if (anduvo && reconectar()) return; onErrViejo(); };
+    const onErrViejo = () => { if (a.it.casa) dispatchEvent(new Event('patotv:sin-pc')); setStatic(true); skipRef.current += 1; if (skipRef.current <= 3) { shifts.current[ch.key] = shift.current.ms += Math.max(1, a.it.dur - a.offset + 1) * 1000; setTimeout(() => setProg((x) => x + 1), 900); return; } skipRef.current = 0; setTimeout(() => toast('Este canal tiene problemas de señal. Cambiando…', 'Tv'), 300); setTimeout(() => paso(1), 2000); };
+    v.addEventListener('loadedmetadata', onMeta); v.addEventListener('playing', onPlaying); v.addEventListener('ended', onEnded); v.addEventListener('error', onErr); v.addEventListener('waiting', onWaiting); v.addEventListener('stalled', onWaiting);
+    // si en 20 s no arrancó (servidor lento), se prueba una vez más; si tampoco, se pasa al siguiente programa
+    const stall = setTimeout(() => { if (v.readyState >= 2) return; anduvo = true; if (!reconectar()) onErrViejo(); }, 20000);
+    const stall2 = setTimeout(() => { if (v.readyState < 2 && !gone && vueltas <= 1) onErrViejo(); }, 40000);
+    return () => { gone = true; if (blobUrl) URL.revokeObjectURL(blobUrl); clearTimeout(stall); clearTimeout(stall2); clearTimeout(guardia); v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr); v.removeEventListener('waiting', onWaiting); v.removeEventListener('stalled', onWaiting); };
   }, [ch.key, prog, !ch.items[0]?.enlazar]);
   // Precarga de los canales vecinos (anterior y siguiente): al cambiar, la imagen aparece casi al instante
   const pre = useRef([]);
@@ -1145,10 +1153,10 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 {air?.it.radio && !yt && <Radio ch={ch} it={air.it} />}
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
-                <Cortina abierta={telon} promo={placa ? promo : null} cargando={!placa} air={yt?.hoy ? { it: { yt: yt.hoy[0] } } : yt?.vivo ? { it: { yt: yt.vivo } } : air} titulo={yt?.vivo ? yt.t || ch.vivo?.title || ch.name : yt?.hoy ? yt.hoy[1] : air?.it.title} vivo={!!yt?.vivo} callado={osd} quieta={ES_TV} tema={estilo.tema} navidad={estilo.navidad} />
+                <Cortina abierta={telon} promo={placa ? promo : null} cargando={!placa} air={yt?.hoy ? { it: { yt: yt.hoy[0] } } : yt?.vivo ? { it: { yt: yt.vivo } } : air} titulo={yt?.vivo ? yt.t || ch.vivo?.title || ch.name : yt?.hoy ? yt.hoy[1] : air?.it.title} vivo={!!yt?.vivo} callado={osd} quieta={ES_TV} tema={estilo.tema} logo={estilo.logo} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
-                {!ytWait && !staticOn && !(osd && air) && !telon && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} tema={estilo.tema} navidad={estilo.navidad} />}
+                {!ytWait && !staticOn && !(osd && air) && !telon && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} tema={estilo.tema} logo={estilo.logo} />}
                 <AContinuacion air={air} ahora={now2} oculto={!!air?.it.enlazar || osd || dock || ytWait || staticOn || telon || !!yt?.tw || !!yt?.vivo} />
                 <EstasViendo tema={estilo.tema} air={yt?.vivo || yt?.hoy ? { it: { yt: yt.hoy ? yt.hoy[0] : yt.vivo } } : air} canal={shortName(ch.name)} vivo={!!(yt?.vivo || air?.it.live && !air.it.feed)} sinAviso={!!air?.it.feed}
                   titulo={yt?.tw || !air ? '' : yt?.vivo ? yt.t || ch.vivo?.title : yt?.hoy ? yt.hoy[1] : air.it.title} faltan={() => (air?.endsAt ? (air.endsAt - now2()) / 1000 : 999)} oculto={!!air?.it.enlazar || osd || dock || ytWait || staticOn || telon} />

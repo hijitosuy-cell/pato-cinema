@@ -6,7 +6,7 @@ if ($t.ToString() -like 'Pato*' -and (Get-Process -Id $p).ProcessName -in 'chrom
 export function pantalla(req, res) {
   const fin = (c, x) => { res.writeHead(c, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(x)); };
   if (!/^(::1|(::ffff:)?127\.0\.0\.1)$/.test(req.socket.remoteAddress || '')) return fin(403, {});
-  if (req.method !== 'POST') return fin(200, { f11: 1 });
+  if (req.method !== 'POST') return fin(200, { f11: 1, portero: 1 });
   if (req.headers['x-pato'] !== '1' || process.platform !== 'win32') return fin(403, {});
   execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', PS], { windowsHide: true, timeout: 8000 }, (e, out) => fin(200, { ok: !e && /si/.test(out) }));
 }

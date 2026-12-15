@@ -23,6 +23,29 @@ const rojo = M({ color: 0xf0182d, roughness: .18, clearcoat: 1, clearcoatRoughne
 const crema = M({ color: 0xffc400, roughness: .4, clearcoat: .4, envMapIntensity: .5 });
 const blanco = M({ color: 0xffffff, roughness: .25, clearcoat: 1, clearcoatRoughness: .12 });
 const oro = M({ color: 0xffc93d, roughness: .2, metalness: .75, envMapIntensity: 1.7, emissive: 0x7a4600, emissiveIntensity: .35 });
+// ---- estilo por bloque de canales (?tema=navidad, mudo, futbol…): otros materiales, otra pantalla y objetos propios, todo en 3D
+const TEMA = new URLSearchParams(location.search).get('tema') || '';
+const PAL = {
+  navidad: { cuerpo: 0xc8102e, naranja: 0x8a0a1e, noche: 0x0c4a2a, crema: 0xffffff, oro: 0xffd24a, pant: ['#ff6b6b', '#c8102e', '#5a0612'], pant2: ['#1f8a4c', '#0b3d22'] },
+  mudo: { cuerpo: 0x5e5750, naranja: 0x3a3530, noche: 0x15130f, crema: 0xe9e2cf, oro: 0xd8cfb8, pant: ['#f3ead2', '#a89f88', '#3d3a33'], pant2: ['#4a463d', '#151310'], gris: true },
+  futbol: { cuerpo: 0x1f9d3a, naranja: 0x146b29, noche: 0x0a2a14, crema: 0xffffff, oro: 0xffffff, pant: ['#7ee08a', '#2fae4a', '#156b2a'], pant2: ['#2fae4a', '#0e4d1f'] },
+  dibujos: { cuerpo: 0xff4fa3, naranja: 0x8a3cff, noche: 0x2a1a6e, crema: 0xffd400, oro: 0x3fd0ff, pant: ['#fff59d', '#ffb800', '#ff5f2e'], pant2: ['#7a5cff', '#2a1a8e'] },
+  cine: { cuerpo: 0x9b0f1f, naranja: 0x5a0811, noche: 0x1a0606, crema: 0xe8b44a, oro: 0xffc93d, pant: ['#fff1c4', '#e8b44a', '#7a4a08'], pant2: ['#7a0a16', '#2a0306'] },
+  series: { cuerpo: 0xf28c28, naranja: 0xc2571a, noche: 0x0f4a56, crema: 0x2ec4b6, oro: 0xffd166, pant: ['#c9fff7', '#2ec4b6', '#0f4a56'], pant2: ['#f28c28', '#6a2a08'] },
+  noticias: { cuerpo: 0xd1121f, naranja: 0x8f0b14, noche: 0x0b1d4d, crema: 0xffffff, oro: 0xdfe6ff, pant: ['#d8e6ff', '#4a78d8', '#0b1d4d'], pant2: ['#d1121f', '#4a0408'] },
+  musica: { cuerpo: 0x1d1626, naranja: 0x110c18, noche: 0x0b0810, crema: 0xd4af37, oro: 0xe6c25a, pant: ['#6a4a8a', '#2e1f44', '#120c1c'], pant2: ['#3a2a55', '#0e0a16'] },
+  streamer: { cuerpo: 0x7b3fe4, naranja: 0x4a1fa0, noche: 0x16073a, crema: 0x00e5ff, oro: 0xff2e88, pant: ['#e0c8ff', '#9b5cff', '#2a0a6a'], pant2: ['#00e5ff', '#003a4a'] },
+  coleccion: { cuerpo: 0x8a5a2b, naranja: 0x5c3a18, noche: 0x2b1a0b, crema: 0xd9b45a, oro: 0xffc93d, pant: ['#fff0c8', '#d9b45a', '#6b4a14'], pant2: ['#5c3a18', '#1f1205'] },
+  docu: { cuerpo: 0xc9a227, naranja: 0x6b5a1e, noche: 0x1f2a14, crema: 0xffcc00, oro: 0xffcc00, pant: ['#e8f5c8', '#7ab04a', '#24461a'], pant2: ['#ffcc00', '#5a4400'] },
+  terror: { cuerpo: 0x2a1238, naranja: 0x140818, noche: 0x050208, crema: 0x7dff8f, oro: 0x7dff8f, pant: ['#b6ffb0', '#1f8a3a', '#020a04'], pant2: ['#3a0a4a', '#05010a'], brillo: 0x2aff60 },
+  fe: { cuerpo: 0xf6f1e3, naranja: 0xd8c89a, noche: 0x5a4a20, crema: 0xffd76a, oro: 0xffd76a, pant: ['#fffbe8', '#ffe39a', '#c89a3a'], pant2: ['#ffe39a', '#7a5a1a'] },
+}[TEMA];
+if (PAL) {
+  cuerpo.color.set(PAL.cuerpo); naranja.color.set(PAL.naranja); noche.color.set(PAL.noche); crema.color.set(PAL.crema); rojo.color.set(PAL.cuerpo); oro.color.set(PAL.oro); oro.emissive.set(PAL.oro).multiplyScalar(.3);
+  if (PAL.neon) { crema.emissive.set(PAL.crema); crema.emissiveIntensity = .9; oro.emissiveIntensity = 1.2; }
+  if (PAL.brillo) { crema.emissive.set(PAL.brillo); crema.emissiveIntensity = .7; }
+  if (PAL.gris) { [cuerpo, naranja, noche, crema, oro].forEach((m) => { m.metalness = Math.min(m.metalness, .3); }); }
+}
 const add = (g, geo, m, p = [0, 0, 0], s = [1, 1, 1], rot = [0, 0, 0]) => { const x = new THREE.Mesh(geo, m); x.position.set(...p); x.scale.set(...s); x.rotation.set(...rot); x.castShadow = x.receiveShadow = true; g.add(x); return x; };
 const ESF = new THREE.SphereGeometry(1, 48, 32);
 const lienzo = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d'), w, h); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -56,6 +79,7 @@ const sombra = document.createElement('canvas'); sombra.width = CW; sombra.heigh
 const altura = (px) => { mx.clearRect(0, 0, CW, CH + 120); mx.fillStyle = '#000'; mx.fillRect(0, 0, CW, CH + 120); mx.filter = `blur(${px}px)`; mx.drawImage(sombra, 0, 0); mx.drawImage(sombra, 0, CH - 30, CW, 30, 0, CH - 2, CW, 120); mx.filter = 'none'; return mx.getImageData(0, 0, CW, CH + 120).data; };
 const h1 = altura(9), h2 = altura(30);
 const alto = (u, v) => { const x = Math.min(CW - 1, Math.round(u * CW)), y = Math.min(CH - 1, Math.round((1 - v) * CH)), i = (y * CW + x) * 4; const f = (q) => Math.sqrt(Math.max(0, (q / 255 - .5) * 2)); return f(h1[i]) * .13 + f(h2[i]) * .3; };
+if (TEMA === 'mudo') { const t = document.createElement('canvas'); t.width = base.width; t.height = base.height; const x = t.getContext('2d'); x.filter = 'grayscale(1) sepia(.35) contrast(1.15)'; x.drawImage(base, 0, 0); bx.clearRect(0, 0, base.width, base.height); bx.drawImage(t, 0, 0); }
 const tPato = new THREE.CanvasTexture(base); tPato.colorSpace = THREE.SRGBColorSpace; tPato.anisotropy = 16;
 const pato = new THREE.Group(); pato.position.set(0, -PH / 2 + .03, .62); tele.add(pato);
 const PA = 2.12, PALTO = PA * CH / CW;
@@ -97,6 +121,46 @@ const mTv = new THREE.Group(); { const t = palabra('TV', .05, nieve3, .1); const
 const es = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, q = i % 2 ? .45 : 1; es[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } es.closePath();
 const gEs = new THREE.ExtrudeGeometry(es, { depth: .3, bevelEnabled: true, bevelSize: .12, bevelThickness: .12, bevelSegments: 3 });
 const estrellas = [...Array(14)].map((_, i) => { const m = new THREE.Mesh(gEs, oro); sc.add(m); const a = i / 14 * Math.PI * 2 + (i % 3) * .2; return { m, a, v: .8 + (i * 7 % 5) * .22, t: .06 + (i % 3) * .035 }; });
+// ---- pantallas y objetos propios de cada estilo
+if (PAL) {
+  const pinta = (m, f) => { const t = lienzo(512, 384, f); m.material.map = m.material.emissiveMap = t; m.material.needsUpdate = true; };
+  pinta(sSol, (c, w, h) => { const g = c.createRadialGradient(w / 2, h * .6, 20, w / 2, h * .6, w * .62); PAL.pant.forEach((q, i) => g.addColorStop(i / 2, q)); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.25)'; if (TEMA === 'futbol') { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 6; c.strokeRect(20, 20, w - 40, h - 40); c.beginPath(); c.moveTo(w / 2, 20); c.lineTo(w / 2, h - 20); c.stroke(); c.beginPath(); c.arc(w / 2, h / 2, 60, 0, 7); c.stroke(); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.06)'; c.fillRect(i * w / 8, 0, w / 8, h); } }
+    else if (TEMA === 'navidad') { for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc((i * 97) % w, (i * 53) % h, 2 + i % 4, 0, 7); c.fill(); } }
+    else if (TEMA === 'mudo') { c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 6; i++) c.fillRect((i * 83) % w, 0, 2, h); }
+    else if (TEMA === 'musica') { const x = w * .5, y = h * .55; c.fillStyle = '#0c0a10'; c.beginPath(); c.arc(x, y, h * .62, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 2; for (let r = 40; r < h * .6; r += 7) { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, h * .62, -.9, -.55); c.fill(); c.fillStyle = '#d4af37'; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.fillStyle = '#0c0a10'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); }
+    else for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; c.beginPath(); c.moveTo(w / 2, h * .6); c.arc(w / 2, h * .6, w, a, a + .22); c.fill(); } });
+  pinta(sRoja, (c, w, h) => { const g = c.createLinearGradient(0, 0, w * .3, h); g.addColorStop(0, PAL.pant2[0]); g.addColorStop(1, PAL.pant2[1]); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+  if (PAL.gris) borde.color.set(0x1a1814);
+  const mat = (o) => M({ roughness: .3, clearcoat: .8, clearcoatRoughness: .15, ...o });
+  // sombreros y objetos sobre la cabeza del pato (CAB: arriba de la cabeza, en el espacio del pato)
+  const CAB = [.12, 1.7, .42];
+  const sobre = new THREE.Group(); sobre.position.set(...CAB); sobre.rotation.z = .12; sobre.scale.setScalar(1.18); pato.add(sobre); window.sobre = sobre;
+  if (TEMA === 'navidad') { // nieve arriba de la tele y adornos en las antenas (nada encima del pato)
+    // nieve arriba de la tele y adornos en las antenas
+    const nv = mat({ color: 0xffffff, roughness: .85, clearcoat: .2, emissive: 0xffffff, emissiveIntensity: .08 });
+    for (let i = 0; i < 13; i++) { const x = -1.3 + i * .216; add(tele, ESF, nv, [x, 1.17 + Math.sin(i * 2.1) * .03, .1 + Math.cos(i * 1.3) * .08], [.2 + (i % 3) * .03, .12, .38]); }
+    for (let i = 0; i < 4; i++) add(tele, ESF, nv, [-1.48 + (i % 2) * 2.96, .6 - i * .35, .3], [.08, .14, .1]);
+    antenas.forEach((a, i) => { const b = a.children[1]; b.material = mat({ color: i ? 0xffd24a : 0xd4152b, metalness: .6, roughness: .15, clearcoat: 1 }); b.scale.setScalar(.21); add(a, new THREE.CylinderGeometry(.05, .05, .07, 16), oro, [0, 1.2, 0]); });
+  } else if (TEMA === 'futbol') { // las antenas terminan en pelotas
+    const pel = lienzo(256, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#111'; for (let i = 0; i < 12; i++) { const x = (i % 6) * 44 + (i > 5 ? 22 : 0), y = i > 5 ? 88 : 36; c.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 14, y + Math.sin(a) * 14); } c.fill(); } });
+    antenas.forEach((a) => { const b = a.children[1]; b.material = mat({ map: pel, roughness: .4 }); b.scale.setScalar(.22); });
+  } else if (TEMA === 'dibujos') { // antenas de colores
+    antenas.forEach((a, i) => { a.children[1].material = mat({ color: i ? 0x3fd0ff : 0xff5f2e }); a.children[1].scale.setScalar(.22); });
+  }
+  // lo que sale volando: copos, pelotas, notas, monedas, rollos de película…
+  const formas = {
+    navidad: () => { const s = new THREE.Shape(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, b = a + Math.PI / 6; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 1, Math.sin(a) * 1); s.lineTo(Math.cos(b) * .32, Math.sin(b) * .32); } s.closePath(); return [new THREE.ExtrudeGeometry(s, { depth: .15, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2 }), mat({ color: 0xffffff, emissive: 0xbfe6ff, emissiveIntensity: .4 })]; },
+    futbol: () => [new THREE.SphereGeometry(.8, 24, 16), antenas[0].children[1].material],
+    musica: () => { const s = new THREE.Shape(); s.absellipse(0, 0, .55, .4, 0, Math.PI * 2, false, -.4); const p = new THREE.Shape(); p.moveTo(.4, 0); p.lineTo(.55, 0); p.lineTo(.55, 1.7); p.lineTo(.4, 1.7); p.closePath(); return [new THREE.ExtrudeGeometry([s, p], { depth: .2, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2 }), oro]; },
+    coleccion: () => [new THREE.CylinderGeometry(.8, .8, .15, 32).rotateX(Math.PI / 2), oro],
+    mudo: () => { const s = new THREE.Shape(); s.absarc(0, 0, 1, 0, Math.PI * 2); for (let i = 0; i < 5; i++) { const h = new THREE.Path(), a = i / 5 * Math.PI * 2; h.absarc(Math.cos(a) * .55, Math.sin(a) * .55, .2, 0, Math.PI * 2, true); s.holes.push(h); } return [new THREE.ExtrudeGeometry(s, { depth: .15, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2 }), mat({ color: 0xbcb5a4, metalness: .7, roughness: .3 })]; },
+    terror: () => { const s = new THREE.Shape(); s.moveTo(0, .2); s.quadraticCurveTo(.4, .7, 1.1, .5); s.quadraticCurveTo(.8, .1, .9, -.2); s.quadraticCurveTo(.5, 0, .3, -.3); s.quadraticCurveTo(.1, -.1, 0, -.35); s.quadraticCurveTo(-.1, -.1, -.3, -.3); s.quadraticCurveTo(-.5, 0, -.9, -.2); s.quadraticCurveTo(-.8, .1, -1.1, .5); s.quadraticCurveTo(-.4, .7, 0, .2); return [new THREE.ExtrudeGeometry(s, { depth: .12, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 2 }), mat({ color: 0x1a0a22 })]; },
+  };
+  const colores = [0xff4fa3, 0xffd400, 0x3fd0ff, 0x7dff6a, 0xff7a1a];
+  if (formas[TEMA]) { const [g, m] = formas[TEMA](); estrellas.forEach((o) => { o.m.geometry = g; o.m.material = m; }); }
+  else if (TEMA === 'dibujos') estrellas.forEach((o, i) => { o.m.material = mat({ color: colores[i % 5], emissive: colores[i % 5], emissiveIntensity: .2 }); });
+}
 window.datos = { PCX, anNom };
 
 const cl = (v) => Math.min(1, Math.max(0, v)), tr = (f, a, b) => cl((f - a) / (b - a)), suave = (t) => t * t * (3 - 2 * t), arco = (t) => Math.sin(t * Math.PI), atras = (t, c = 1.7) => 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2), mez = (a, b, t) => a + (b - a) * t;
@@ -134,8 +198,25 @@ const FONDOS = {
   dorada: { col: ['#fff3a0', '#ffc833', '#f5941d', '#a8480c'], dib: 'rayos', n: 22 },
   turquesa: { col: ['#c4fff4', '#35dccb', '#0c9db0', '#074b6b'], dib: 'rombos' },
   noche: { col: ['#4a63c8', '#23307f', '#111a52', '#060a26'], dib: 'estrellas' },
+  // una por bloque de canales: se filma con ?tema=<el mismo nombre>, así el modelo también va vestido
+  navidad: { col: ['#ff8a8a', '#d4152b', '#7a0a18', '#2a0308'], dib: 'nieve', conf: ['#ffd24a', '#ffffff', '#1f8a4c', '#ffffff'] },
+  mudo: { col: ['#f3ead2', '#bfb39a', '#6b6252', '#1d1a15'], dib: 'pelicula', conf: ['#efe8d4', '#bdb5a2', '#7a7262', '#ffffff'] },
+  futbol: { col: ['#8ff09a', '#2fae4a', '#156b2a', '#06300f'], dib: 'cancha', conf: ['#ffffff', '#ffffff', '#b6f07a', '#ffd24a'] },
+  dibujos: { col: ['#fff59d', '#ffb800', '#ff4fa3', '#6a1fd0'], dib: 'circulos' },
+  cine: { col: ['#ffe9a8', '#e8b44a', '#9b0f1f', '#2a0306'], dib: 'rayos', n: 20 },
+  series: { col: ['#c9fff7', '#2ec4b6', '#f28c28', '#3a1a06'], dib: 'rombos' },
+  noticias: { col: ['#d8e6ff', '#4a78d8', '#0b1d4d', '#020818'], dib: 'circulos' },
+  musica: { col: ['#f3d98a', '#8a6ab0', '#2e1f44', '#0b0810'], dib: 'circulos', conf: ['#e6c25a', '#ffffff', '#8a6ab0', '#e6c25a'] },
+  streamer: { col: ['#e0c8ff', '#9b5cff', '#4a1fa0', '#10042a'], dib: 'remolino' },
+  coleccion: { col: ['#fff0c8', '#d9b45a', '#8a5a2b', '#2b1a0b'], dib: 'rombos' },
+  docu: { col: ['#f5f0c0', '#c9a227', '#4a6a1e', '#1a2a0a'], dib: 'rayos', n: 16 },
+  terror: { col: ['#7dff8f', '#1f6a3a', '#1a0a28', '#030106'], dib: 'estrellas', conf: ['#7dff8f', '#3a0a4a', '#ff7a1a', '#1a1a1a'] },
+  fe: { col: ['#ffffff', '#ffe9a8', '#e8c060', '#8a6a1a'], dib: 'rayos', n: 24 },
 };
 const DIBUJOS = {
+  nieve: (c, s, u) => { u.rayos(s * .12, 16, 'rgba(255,255,255,.22)'); for (let i = 0; i < 160; i++) { const v = .4 + azar(i + 7) * .9, x = (azar(i) * CW2 + Math.sin(s * 1.5 + i) * 30) % CW2, y = (azar(i + 50) * CH2 + s * 140 * v) % CH2, R = 3 + azar(i + 30) * 9 * v; c.fillStyle = 'rgba(255,255,255,' + (.5 + v * .4) + ')'; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); } },
+  pelicula: (c, s, u) => { u.rayos(s * .08, 12, 'rgba(255,248,225,.25)'); c.fillStyle = 'rgba(0,0,0,.55)'; for (const y of [0, CH2 - 90]) { c.fillRect(0, y, CW2, 90); c.fillStyle = 'rgba(240,232,210,.8)'; for (let x = ((s * 300) % 80) - 80; x < CW2; x += 80) c.fillRect(x + 20, y + 25, 40, 40); c.fillStyle = 'rgba(0,0,0,.55)'; } const k = Math.floor(s * 12); c.fillStyle = 'rgba(20,16,10,.35)'; for (let i = 0; i < 3; i++) c.fillRect(azar(k * 3 + i) * CW2, 0, 2 + azar(k + i) * 3, CH2); c.fillStyle = 'rgba(0,0,0,' + (.04 + azar(k) * .08) + ')'; c.fillRect(0, 0, CW2, CH2); },
+  cancha: (c, s, u) => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.05)'; c.fillRect(i * CW2 / 12, 0, CW2 / 12, CH2); } c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 10; c.strokeRect(60, 60, CW2 - 120, CH2 - 120); c.beginPath(); c.moveTo(CW2 / 2, 60); c.lineTo(CW2 / 2, CH2 - 60); c.stroke(); c.beginPath(); c.arc(CW2 / 2, CH2 / 2, 170, 0, 7); c.stroke(); c.strokeRect(60, CH2 / 2 - 220, 200, 440); c.strokeRect(CW2 - 260, CH2 / 2 - 220, 200, 440); u.rayos(s * .1, 14, 'rgba(255,255,255,.12)'); },
   rayos: (c, s, u, o) => u.rayos(s * .16, o.n || 14, 'rgba(255,255,255,.34)'),
   remolino: (c, s, u) => { c.save(); c.translate(u.cx, u.cy); c.rotate(s * .22); const g = c.createRadialGradient(0, 0, 50, 0, 0, CW2 * .62); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; for (let i = 0; i < 12; i++) { c.save(); c.rotate(i / 12 * Math.PI * 2); c.beginPath(); for (let k = 0; k <= 40; k++) { const R = k / 40 * CW2, a = R / 900; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } for (let k = 40; k >= 0; k--) { const R = k / 40 * CW2, a = R / 900 + Math.PI / 12; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); } c.fill(); c.restore(); } c.restore(); },
   circulos: (c, s, u) => { for (let i = 8; i >= 0; i--) { const R = ((i + (s * .5) % 1) * 125); c.fillStyle = `rgba(255,255,255,${.15 * (1 - R / 1150)})`; c.beginPath(); c.arc(u.cx, u.cy, R, 0, 7); c.fill(); } },
@@ -146,7 +227,7 @@ const CORTINAS = Object.fromEntries(Object.entries(FONDOS).map(([k, o]) => [k, (
   const f = s < .9 ? s / .9 * 2 : Math.min(58, 2 + (s - .9) * 29), giro = suave(tr(f, 9, 34)), fin = tr(s, 2.8, 4.8);
   pose(f); const z = mez(12.4, 18.6, giro) - fin * .7 - tr(s, 0, .9) * .6, x = mez(HX, -.02, giro), y = mez(.1, -.42, giro); u.camara(x, y + .5, z, x, y);
   const g = c.createRadialGradient(u.cx, u.cy, 30, u.cx, u.cy, CW2 * .68); o.col.forEach((q, i) => g.addColorStop([0, .32, .68, 1][i], q)); u.fondo(g); DIBUJOS[o.dib](c, s, u, o); u.puntos('rgba(255,255,255,.13)');
-  const s0 = .9 + 31 / 29; u.aros(s - s0, '255,255,255'); u.papeles(s - s0, ['#ffc400', '#ffffff', '#f0182d', '#7fe3ff']); u.tres();
+  const s0 = .9 + 31 / 29; u.aros(s - s0, '255,255,255'); u.papeles(s - s0, o.conf || ['#ffc400', '#ffffff', '#f0182d', '#7fe3ff']); u.tres();
 }]));
 window.cortina = (cual = 'azul') => {
   r.setSize(CW2 * SS2, CH2 * SS2, false); cam.aspect = CW2 / CH2; cam.fov = 2 * Math.atan(Math.tan(Math.PI / 18) * 960 / 720) * 180 / Math.PI; cam.updateProjectionMatrix();
@@ -169,6 +250,8 @@ if (!new URLSearchParams(location.search).has('rapido')) for (let i = 0; i < N; 
 ver(+(new URLSearchParams(location.search).get('f') || 0)); document.body.append(r.domElement); r.domElement.style.cssText = `width:${W}px;display:inline-block`;
 { const k = document.createElement('canvas'); k.width = W * SS; k.height = H * SS; ver(58); k.getContext('2d').drawImage(r.domElement, 0, 0); k.style.cssText = `width:${W}px`; document.body.append(k); ver(0); }
 hoja.style.cssText = 'width:800px;display:block'; document.body.append(hoja);
-window.guardar = async (q = .84) => { const b = await new Promise((f) => hoja.toBlob(f, 'image/webp', q)); await fetch('http://localhost:5199/', { method: 'POST', mode: 'no-cors', body: b }); return b.size; };
+window.guardar = async (q = .84) => { const b = await new Promise((f) => hoja.toBlob(f, 'image/webp', q)); await fetch('http://localhost:5199/mosca/' + (TEMA || 'base'), { method: 'POST', mode: 'no-cors', body: b }); return b.size; };
 window.listo = 1;
+// ?cola=mudo,futbol,…: filma la cortina de este estilo y pasa sola al siguiente
+{ const cola = new URLSearchParams(location.search).get('cola'); if (cola !== null && TEMA) window.filmar([TEMA]).then(() => { const [sig, ...resto] = cola.split(',').filter(Boolean); if (sig) location.href = '?tema=' + sig + '&rapido&cola=' + resto.join(','); else document.title = 'terminado'; }); }
 </script>

@@ -59,20 +59,19 @@ export function EstasViendo({ air, titulo, canal, vivo, sinAviso, faltan, oculto
 const ESTILOS = ['azul', 'violeta', 'verde', 'dorada', 'turquesa', 'noche']; const listas = new Map();
 let turno = (() => { try { return (+localStorage.getItem('patotv:telon') || 0) % ESTILOS.length; } catch { return 0; } })();
 export const prepararCortina = () => { const m = ESTILOS[turno]; if (listas.has(m)) return; listas.set(m, null); fetch(`mascot/cortina-${m}.mp4`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => listas.set(m, URL.createObjectURL(b))).catch(() => listas.delete(m)); };
-const otraCortina = () => { const m = ESTILOS[turno]; turno = (turno + 1) % ESTILOS.length; try { localStorage.setItem('patotv:telon', turno); } catch {} setTimeout(prepararCortina, 6000); return { m, src: listas.get(m) || `mascot/cortina-${m}.mp4` }; };
+const otraCortina = (logo) => { if (logo) return { m: logo, src: `mascot/cortina-${logo}.mp4` }; const m = ESTILOS[turno]; turno = (turno + 1) % ESTILOS.length; try { localStorage.setItem('patotv:telon', turno); } catch {} setTimeout(prepararCortina, 6000); return { m, src: listas.get(m) || `mascot/cortina-${m}.mp4` }; };
 const arrancar = (v) => { if (v) { v.muted = true; v.play().catch(() => { v.poster = v.dataset.foto; }); } };
 // La cortina del canal. Tapa el paso de un programa a otro y también los primeros segundos de cada video de YouTube,
 // cuando su reproductor muestra el título y los botones. `abierta` la baja; al soltarla se cierra sola.
-export function Cortina({ abierta, cargando, air, titulo, vivo, callado, quieta, promo, tema = '', navidad = false }) {
+export function Cortina({ abierta, cargando, air, titulo, vivo, callado, quieta, promo, tema = '', logo = '' }) {
   const [esta, setEsta] = useState(abierta); const de = useRef(null);
   useEffect(() => { if (abierta) { setEsta(true); return; } const t = setTimeout(() => setEsta(false), 480); return () => clearTimeout(t); }, [abierta]);
-  if (abierta && !esta || !de.current) de.current = { cargando, ...otraCortina() }; if (abierta) Object.assign(de.current, { it: air?.it, titulo, vivo, promo, tema, navidad });
+  if (abierta && !esta || !de.current) de.current = { cargando, ...otraCortina(logo) }; if (abierta) Object.assign(de.current, { it: air?.it, titulo, vivo, promo, tema });
   const x = de.current; if (!abierta && !esta) { de.current = null; return null; }
   return (
-    <div className={'tv-placa' + (x.cargando ? ' ya' : '') + (abierta ? '' : ' sale') + (x.tema ? ' tema-' + x.tema : '') + (x.navidad ? ' con-nieve' : '')} aria-hidden="true">
+    <div className={'tv-placa' + (x.cargando ? ' ya' : '') + (abierta ? '' : ' sale') + (x.tema ? ' tema-' + x.tema : '')} aria-hidden="true">
       {/* En las teles queda el logo quieto: muchas no pueden pasar dos videos a la vez */}
       {quieta ? <img className="tv-placa-video" src={`mascot/cortina-${x.m}.webp`} alt="" /> : <video className="tv-placa-video" src={x.src} data-foto={`mascot/cortina-${x.m}.webp`} autoPlay muted playsInline preload="auto" disablePictureInPicture ref={arrancar} />}
-      <div className="tema-capa" />{x.navidad && <div className="tema-nieve"><i /><i /><i /></div>}
       {x.promo ? (
         <div className="tv-promo">
           <h3><em>{x.promo.sobre}</em>{x.promo.titulo}</h3>

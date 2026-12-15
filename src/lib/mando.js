@@ -25,7 +25,7 @@ export function abrirTele(onCmd) {
     const arrancar = () => {
       clearTimeout(reloj); if (cedido) return; try { peer?.destroy(); } catch {}
       const yo = peer = new Peer(PRE + id, { debug: 0 });
-      peer.on('open', () => { if (yo !== peer) return; intentos = 0; pone('listo'); navigator.storage?.persist?.().catch(() => {}); ok(id); });
+      peer.on('open', () => { if (yo !== peer) return; intentos = 0; pone('listo'); avisarPortero(id); navigator.storage?.persist?.().catch(() => {}); ok(id); });
       // si el código todavía figura ocupado (la página se recargó hace un instante) se reintenta el MISMO código:
       // así el celular que ya lo tiene guardado se vuelve a conectar solo
       peer.on('error', (e) => {
@@ -99,4 +99,18 @@ export async function conectarCelular(id, { onEstado, onCambio }) {
   let oculto = 0; const ver = () => { if (document.hidden) { oculto = Date.now(); return; } if (!c?.open || Date.now() - oculto > 8000) empezar(); else visto = Date.now(); };
   document.addEventListener('visibilitychange', ver); addEventListener('online', empezar); empezar();
   return { mandar: (d) => { if (c?.open) { c.send(d); return true; } return false; }, cerrar: () => { fin = true; clearTimeout(vuelta); clearInterval(pulso); document.removeEventListener('visibilitychange', ver); removeEventListener('online', empezar); p?.destroy(); } };
+}
+
+// En la PC (la app de localhost:4321) se le pasa el código al portero, que prende y apaga la ventana desde el celular
+function avisarPortero(id) { if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return; fetch('/portero', { method: 'POST', headers: { 'x-pato': '1' }, body: id }).catch(() => {}); }
+// El celular le pide al portero de la PC que abra o cierre Pato TV. Contesta false si la PC no responde
+// (está apagada, sin internet o el portero no está instalado)
+export async function avisarPC(id, que, extra = {}) {
+  const { Peer } = await import('peerjs');
+  return new Promise((ok) => {
+    const q = new Peer({ debug: 0 }); let listo = false; const fin = (x) => { if (listo) return; listo = true; ok(x); setTimeout(() => q.destroy(), 1500); };
+    q.on('open', () => { const c = q.connect(PRE + id + '-pc', { metadata: { portero: que, ...extra } }); c.on('error', () => {}); setTimeout(() => fin(true), 7000); });
+    q.on('error', (e) => fin(e.type === 'peer-unavailable' ? false : null));
+    setTimeout(() => fin(null), 15000);
+  });
 }

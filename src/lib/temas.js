@@ -23,7 +23,7 @@ export const esEpocaNavidad = (d = new Date()) => d.getMonth() === 11 || d.getMo
 
 /** El estilo de un canal: { tema, navidad } — tema es uno de los bloques de arriba, 'mudo', 'navidad' o '' (el de siempre) */
 export function temaDe(ch, bloque) {
-  if (!ch) return { tema: '', navidad: false };
+  if (!ch) return { tema: '', navidad: false, logo: '' };
   const fiesta = !!ch.months || /navidad|navideñ/i.test(ch.name || '');
   let tema = MUDO.test(ch.name || '') || /mudo/.test(ch.key || '') ? 'mudo'
     : fiesta && /navidad|navideñ/i.test(ch.name || '') ? 'navidad'
@@ -32,7 +32,9 @@ export function temaDe(ch, bloque) {
   if (/^pc-s-/.test(ch.key || '')) tema = /dibujo|animad/i.test(ch.cat || '') ? 'dibujos' : 'series';
   // el toque navideño de la época va en todos, menos donde no pega (el cine mudo es en blanco y negro, el terror es terror)
   const navidad = tema === 'navidad' || esEpocaNavidad() && !['mudo', 'terror'].includes(tema);
-  return { tema, navidad };
+  // el logo 3D y la cortina: los del bloque; en los canales comunes, en diciembre, los de Navidad
+  const logo = tema || (navidad ? 'navidad' : '');
+  return { tema, navidad, logo };
 }
 
 // cómo lo dice cada bloque: el «Estás viendo» y la placa de la cortina

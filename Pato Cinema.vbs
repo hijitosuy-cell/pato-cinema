@@ -17,7 +17,7 @@ If running Then
   On Error Resume Next
   http.Open "GET", "http://localhost:4321/pantalla", False
   http.Send
-  If Err.Number = 0 Then If InStr(http.responseText, """f11""") > 0 Then viejo = False
+  If Err.Number = 0 Then If InStr(http.responseText, """portero""") > 0 Then viejo = False
   Err.Clear
   If viejo Then
     For Each p In GetObject("winmgmts:\\.\root\cimv2").ExecQuery("SELECT * FROM Win32_Process WHERE Name='node.exe' AND CommandLine LIKE '%server.mjs 4321%'")
@@ -32,11 +32,16 @@ If Not running Then
   sh.Run "cmd /c node scripts\server.mjs 4321", 0, False
   WScript.Sleep 1500
 End If
+' desde el portero: "tv" abre directo Pato TV y "completa" en pantalla completa
+url = "http://localhost:4321"
+extra = ""
+If WScript.Arguments.Count > 0 Then If WScript.Arguments(0) = "tv" Then url = url & "/#/tv"
+If WScript.Arguments.Count > 1 Then If WScript.Arguments(1) = "completa" Then extra = " --start-fullscreen"
 chrome = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Google\Chrome\Application\chrome.exe"
 If fso.FileExists(chrome) Then
-  sh.Run """" & chrome & """" & Perfil() & " --app=http://localhost:4321 --start-maximized", 1, False
+  sh.Run """" & chrome & """" & Perfil() & " --app=" & url & " --start-maximized" & extra, 1, False
 Else
-  sh.Run "cmd /c start msedge --app=http://localhost:4321 --start-maximized", 0, False
+  sh.Run "cmd /c start msedge --app=" & url & " --start-maximized" & extra, 0, False
 End If
 
 ' Chrome guarda la videoteca, los favoritos y el celular vinculado en cada usuario por separado.

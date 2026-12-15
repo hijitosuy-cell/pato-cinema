@@ -41,5 +41,7 @@ const SP = 'scripts/canales/solo-pc-pelis.json'; let pelis = fs.existsSync(SP) ?
 const JUNTAR = { 'pc-cine-ar': /cine argentino y uruguayo/i, 'pc-cine-familia2': /80 y 90 en familia/i };
 const idDe = (i) => (Array.isArray(i) ? i[0] : i.url);
 pelis = pelis.filter((c) => { const re = JUNTAR[c.key]; const dest = re && yt.find((x) => re.test(x.name)); if (!dest) return true; const ya = new Set(dest.items.map(idDe)); dest.items.push(...c.items.filter((i) => !ya.has(idDe(i)))); return false; }).filter((c) => c.items.length >= 5);
+// que ningún programa quede sin foto: los de Archive.org sin miniatura llevan la del video
+for (const c of [...completas, ...yt, ...pelis]) for (const i of c.items) { if (Array.isArray(i) || i.img || !i.url) continue; const m = i.url.match(/archive\.org\/download\/([^/]+)\//); if (m) i.img = 'https://archive.org/services/img/' + m[1]; }
 fs.writeFileSync('public/seed/tv/solo-pc.json', JSON.stringify([...completas, ...yt, ...pelis, ...pluto]));
 console.log(`solo PC: ${pluto.length} de Pluto TV y ${yt.length} de YouTube`);

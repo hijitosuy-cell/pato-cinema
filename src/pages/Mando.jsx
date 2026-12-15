@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Ico } from '../components/icons.jsx';
-import { conectarCelular } from '../lib/mando.js';
+import { conectarCelular, avisarPC } from '../lib/mando.js';
 import { familia, olvidar } from '../lib/familia.js';
 import { useNumero } from '../lib/numero.js';
 import GuiaMando from '../components/GuiaMando.jsx';
@@ -26,7 +26,7 @@ export default function Mando({ id: id0, local, app }) {
   useEffect(() => { const f = () => setFam(familia()); addEventListener('patotv:familia', f); return () => removeEventListener('patotv:familia', f); }, []);
   const ir = (x) => { if (x === id) return; setTele({}); setSt('conectando'); setId(x); };
   // si este aparato no está prendido y hay otro de casa que sí, se prueba con ese
-  useEffect(() => { if (st !== 'no-esta') return; const i = fam.findIndex((x) => x.id === id), otro = fam[(i + 1) % fam.length]; if (!otro || otro.id === id) return; const t = setTimeout(() => ir(otro.id), 3000); return () => clearTimeout(t); }, [st, id, fam]);
+  useEffect(() => { if (st !== 'no-esta' || pcOff) return; const i = fam.findIndex((x) => x.id === id), otro = fam[(i + 1) % fam.length]; if (!otro || otro.id === id) return; const t = setTimeout(() => ir(otro.id), 3000); return () => clearTimeout(t); }, [st, id, fam]);
   const quitar = () => { olvidar(id); const l = familia().filter((x) => x.id !== id); setFam(l); setTele({}); setId(l[0]?.id || ''); };
   const instalada = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   // en la app aparte, la dirección lleva siempre el código: así el ícono del iPhone ya sabe qué tele controlar
@@ -43,6 +43,13 @@ export default function Mando({ id: id0, local, app }) {
     conectarCelular(id, { onEstado: (d) => { if (!vivo) return; if (d.prog) masProg(d.prog); else setTele((t) => ({ ...t, ...d })); }, onCambio: (s) => vivo && setSt(s) }).then((x) => { if (vivo) { h = x; cx.current = x; } else x.cerrar(); }).catch(() => setSt('sin-red'));
     return () => { vivo = false; h?.cerrar(); cx.current = null; };
   }, [id]);
+  // la PC como una tele: Prender la abre (si estaba cerrada) y Apagar la cierra, gracias al portero de la PC
+  const [pcAviso, setPcAviso] = useState(''); const [pcOff, setPcOff] = useState(false);
+  useEffect(() => { if (tele.full != null) try { localStorage.setItem('patotv:abrir-completa', tele.full ? '1' : ''); } catch {} }, [tele.full]);
+  useEffect(() => { if (st === 'listo') { setPcOff(false); setPcAviso(''); } }, [st]);
+  const prenderPC = async () => { vibrar(); setPcAviso('Prendiendo la tele…'); let comp = false; try { comp = !!localStorage.getItem('patotv:abrir-completa'); } catch {}
+    const r = await avisarPC(id, 'prender', { completa: comp }); if (r === false) setPcAviso('La PC no contesta: ¿está prendida y con internet?'); else if (r === null) setPcAviso('Sin conexión a internet'); };
+  const apagarTodo = () => { m({ c: 'apagar' }); setPcOff(true); setTimeout(() => avisarPC(id, 'apagar'), 1200); };
   const m = (d) => { vibrar(); setLed(true); clearTimeout(ledT.current); ledT.current = setTimeout(() => setLed(false), 140); if (local) return local.mandar(d); if (!cx.current?.mandar(d)) setSt((s) => (s === 'listo' ? 'perdido' : s)); };
   // el volumen se repite mientras se mantiene apretado, como un control de verdad
   const soltar = () => clearInterval(repT.current);
@@ -72,7 +79,7 @@ export default function Mando({ id: id0, local, app }) {
       </div>
     </div>
   );
-  const estadoTxt = { conectando: 'Conectando con la tele…', listo: null, perdido: 'Se cortó: reconectando…', 'no-esta': 'La tele no aparece: ¿está abierto Pato TV?', 'sin-red': 'Sin conexión a internet' }[st];
+  const estadoTxt = { conectando: 'Conectando con la tele…', listo: null, perdido: pcOff ? 'La tele está apagada' : 'Se cortó: reconectando…', 'no-esta': pcOff ? 'La tele está apagada' : 'La tele está apagada o cerrada', 'sin-red': 'Sin conexión a internet' }[st];
   const zf = tele.soloFav && (tele.favs || []).length > 1; // zapping solo entre favoritos
   // canales con opciones (partidos, programas en vivo, la PC de casa): se elige desde acá
   const queElegir = num || tele.apagada ? null : tele.pideCod ? 'Escribir el código de la PC' : tele.enLista ? 'Volver a la lista' : tele.elegir?.length ? `Elegir qué ver · ${tele.elegir.length}` : null;
@@ -89,7 +96,7 @@ export default function Mando({ id: id0, local, app }) {
       <div className="mando-cuerpo">
         <div className="mando-ir" aria-hidden="true"><i className={led ? 'on' : ''} /></div>
         <div className="mando-pantalla" role="status">
-          {estadoTxt ? <span className="mando-estado"><i />{estadoTxt}</span> : <>
+          {estadoTxt ? <span className="mando-estado"><i />{pcAviso || estadoTxt}{!local && st !== 'conectando' && !pcAviso && <small> · tocá Prender</small>}</span> : <>
             <b>{num ? num.padEnd(3, '-') : tele.n ? `CH ${pad(tele.n)}` : 'CH --'}{zf && !num && <i className="sf"><Ico name="Heart" size={12} /> Favoritos</i>}</b>
             <span><strong>{num ? destino || 'Seguí marcando…' : tele.apagada ? 'La tele está apagada' : tele.name || ''}</strong><small>{num ? '' : tele.apagada ? 'Tocá cualquier botón para prenderla' : tele.title || ''}</small></span>
           </>}
@@ -101,7 +108,8 @@ export default function Mando({ id: id0, local, app }) {
           <button onClick={() => { vibrar(); setFun('fav'); }} aria-label="Guardar para ver más tarde y mis canales favoritos"><Ico name="Bookmark" size={18} /><span>Guardar</span></button>
           <button className={tele.dormir ? 'on' : ''} onClick={() => { vibrar(); setFun('timer'); }} aria-label="Temporizador: apagar sola la tele"><Ico name="Timer" size={18} /><span>{tele.dormir ? falta(tele.dormir) : 'Dormir'}</span></button>
           {!local && <button className={tele.full ? 'on' : ''} onClick={() => m({ c: 'full' })} aria-label={tele.full ? 'Sacar la pantalla completa' : 'Poner pantalla completa'}><Ico name={tele.full ? 'Minimize' : 'Maximize'} size={18} /><span>{tele.full ? 'Achicar' : 'Pantalla'}</span></button>}
-          <button className="rojo" onClick={() => m({ c: tele.apagada ? 'prender' : 'apagar' })}><Ico name="Power" size={18} /><span>{tele.apagada ? 'Prender' : 'Apagar'}</span></button>
+          {!local && st !== 'listo' ? <button className="rojo" onClick={prenderPC}><Ico name="Power" size={18} /><span>Prender</span></button>
+            : <button className="rojo" onClick={() => (tele.apagada ? m({ c: 'prender' }) : local ? m({ c: 'apagar' }) : apagarTodo())}><Ico name="Power" size={18} /><span>{tele.apagada ? 'Prender' : 'Apagar'}</span></button>}
         </div>
         <div className="mando-rockers">
           <div className="mando-rocker"><button {...rep({ c: 'vol', d: 0.05 })} aria-label="Subir volumen"><Ico name="Plus" size={26} /></button><span>VOL{tele.vol != null && !tele.muted ? ` ${tele.vol}` : ''}</span><button {...rep({ c: 'vol', d: -0.05 })} aria-label="Bajar volumen"><Ico name="Minus" size={26} /></button></div>
