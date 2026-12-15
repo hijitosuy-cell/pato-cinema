@@ -650,7 +650,24 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   // Sintonizar: estática, buscar lo que se está emitiendo y saltar al minuto exacto
   const [placa, setPlaca] = useState(false); const placaT = useRef(); const antes = useRef({});
   useEffect(() => { const t = setTimeout(() => { prepararCortina(); prepararMusica(); }, 6000); return () => clearTimeout(t); }, []);
-  const cortina = () => { setPlaca(Date.now()); clearTimeout(placaT.current); placaT.current = setTimeout(() => setPlaca(false), 5000); };
+  // Cada tanto, la cortina trae la promo de la programación, como en la tele de antes: «Maratón de Navidad», «Esta noche en Pato TV»…
+  // Como mucho una cada 20 minutos, con lo que empieza enseguida en otros canales
+  const [promo, setPromo] = useState(null); const ultPromo = useRef((() => { try { return +localStorage.getItem('patotv:promo') || 0; } catch { return 0; } })());
+  const armarPromo = () => {
+    const ahora = Date.now(), d = new Date(), ok = (c) => c.key !== ch.key && c.n && c.cat !== 'Subtitulados' && (!c.es || c.es === 'audio') && c.items?.length > 2 && c.items.every((i) => !i.live && !i.enlazar && !i.feed && !i.hoy && !i.cam);
+    const fila = (c) => { const a = onAir(c, ahora); return a?.next && { n: c.n, canal: c.name, hora: hm(a.nextAt), titulo: a.next.title, it: a.next }; };
+    const mezcla = (l) => l.map((c) => [Math.random(), c]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+    const nav = channels.filter((c) => ok(c) && /navidad/i.test(c.name)), cine = channels.filter((c) => ok(c) && /^(Cine|Series|Dibujos|Infantil|Novelas)/.test(c.cat || ''));
+    const es = d.getMonth() === 11 && d.getDate() <= 30 && nav.length >= 3 && Math.random() < .5;
+    const filas = mezcla(es ? nav : cine).map(fila).filter(Boolean).slice(0, 3);
+    if (filas.length < 2) return null;
+    return es ? { sobre: 'Todo diciembre, las 24 horas', titulo: 'Maratón de Navidad', filas } : { sobre: 'No te lo pierdas', titulo: d.getHours() >= 19 || d.getHours() < 3 ? 'Esta noche en Pato TV' : 'Más tarde en Pato TV', filas };
+  };
+  const cortina = () => {
+    const p = Date.now() - ultPromo.current > 20 * 60000 ? armarPromo() : null;
+    if (p) { ultPromo.current = Date.now(); try { localStorage.setItem('patotv:promo', ultPromo.current); } catch {} }
+    setPromo(p); setPlaca(Date.now()); clearTimeout(placaT.current); placaT.current = setTimeout(() => { setPlaca(false); setPromo(null); }, p ? 10000 : 5000);
+  };
   useState(reanclar); const [prog, setProg] = useState(0); // avanza al siguiente programa
   // subtítulos de los programas de YouTube: apagados salvo que se pidan; el idioma se elige (español de entrada)
   const [ytCc, setYtCc] = useState(() => { try { const v = localStorage.getItem('patotv:ytcc'); return v === null ? null : v === '1'; } catch { return null; } });
@@ -1089,7 +1106,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 {air?.it.radio && !yt && <Radio ch={ch} it={air.it} />}
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
-                <Cortina abierta={telon} cargando={!placa} air={yt?.hoy ? { it: { yt: yt.hoy[0] } } : yt?.vivo ? { it: { yt: yt.vivo } } : air} titulo={yt?.vivo ? yt.t || ch.vivo?.title || ch.name : yt?.hoy ? yt.hoy[1] : air?.it.title} vivo={!!yt?.vivo} callado={osd} quieta={ES_TV} />
+                <Cortina abierta={telon} promo={placa ? promo : null} cargando={!placa} air={yt?.hoy ? { it: { yt: yt.hoy[0] } } : yt?.vivo ? { it: { yt: yt.vivo } } : air} titulo={yt?.vivo ? yt.t || ch.vivo?.title || ch.name : yt?.hoy ? yt.hoy[1] : air?.it.title} vivo={!!yt?.vivo} callado={osd} quieta={ES_TV} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
                 {!ytWait && !staticOn && !(osd && air) && !telon && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} />}

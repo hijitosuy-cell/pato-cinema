@@ -3083,3 +3083,14 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .gal-f img.baja, .cara img.baja { object-position: 50% 70%; }
 .fun .gal .gal-t, .gal-t { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 28px; } .gal-t::-webkit-scrollbar { display: none; } .gal-t > * { flex: none; }
 @media (min-width: 700px) { .gal-t { gap: 6px; } .fun .gal-t > * { padding-inline: 12px; font-size: 13px; } }
+/* la promo de la programación, en la cortina: «Maratón de Navidad», «Esta noche en Pato TV». Va abajo, sin tapar el logo */
+.tv-promo { position: absolute; inset: 5% 4%; display: flex; flex-direction: column; justify-content: space-between; font-family: -apple-system, 'SF Pro Text', Figtree, system-ui, sans-serif; color: #fff; pointer-events: none; }
+.tv-promo-l { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(5px, 1cqw, 14px); }
+.tv-promo h3 { margin: 0; display: flex; align-items: baseline; gap: .5em; flex-wrap: wrap; font-size: clamp(14px, 3cqw, 42px); line-height: 1.05; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 3px 16px rgba(0,0,0,.5); animation: tv-sube .7s 1s cubic-bezier(.2,1.2,.35,1) backwards; }
+.tv-promo h3 em { font-style: normal; font-size: .42em; font-weight: 800; letter-spacing: .04em; color: #1a1430; background: #ffd21a; padding: .25em .6em; border-radius: 99px; text-transform: uppercase; text-shadow: none; translate: 0 -.3em; }
+.tv-promo-f { min-width: 0; display: flex; flex-direction: column; gap: clamp(3px, .6cqw, 8px); padding: clamp(4px, .7cqw, 9px); border-radius: clamp(10px, 1.6cqw, 22px); background: rgba(8,16,74,.66); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 6px 20px rgba(0,0,0,.3), inset 0 0 0 .5px rgba(255,255,255,.22); animation: tv-sube .6s cubic-bezier(.2,1.2,.35,1) backwards; }
+.tv-promo-f img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: clamp(7px, 1.1cqw, 15px); }
+.tv-promo-f div { min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 0 clamp(2px, .4cqw, 6px) clamp(1px, .3cqw, 4px); }
+.tv-promo-f em { font-style: normal; display: flex; align-items: center; gap: .45em; min-width: 0; font-size: clamp(8px, 1.15cqw, 16px); font-weight: 600; color: rgba(255,255,255,.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-promo-f em i { font-style: normal; flex: none; min-width: 1.8em; padding: .05em .4em; border-radius: 99px; background: #ffd21a; color: #1a1430; font-weight: 800; text-align: center; }
+.tv-promo-f b { font-size: clamp(9.5px, 1.45cqw, 20px); font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -62,16 +62,21 @@ const otraCortina = () => { const m = ESTILOS[turno]; turno = (turno + 1) % ESTI
 const arrancar = (v) => { if (v) { v.muted = true; v.play().catch(() => { v.poster = v.dataset.foto; }); } };
 // La cortina del canal. Tapa el paso de un programa a otro y también los primeros segundos de cada video de YouTube,
 // cuando su reproductor muestra el título y los botones. `abierta` la baja; al soltarla se cierra sola.
-export function Cortina({ abierta, cargando, air, titulo, vivo, callado, quieta }) {
+export function Cortina({ abierta, cargando, air, titulo, vivo, callado, quieta, promo }) {
   const [esta, setEsta] = useState(abierta); const de = useRef(null);
   useEffect(() => { if (abierta) { setEsta(true); return; } const t = setTimeout(() => setEsta(false), 480); return () => clearTimeout(t); }, [abierta]);
-  if (abierta && !esta || !de.current) de.current = { cargando, ...otraCortina() }; if (abierta) Object.assign(de.current, { it: air?.it, titulo, vivo });
+  if (abierta && !esta || !de.current) de.current = { cargando, ...otraCortina() }; if (abierta) Object.assign(de.current, { it: air?.it, titulo, vivo, promo });
   const x = de.current; if (!abierta && !esta) { de.current = null; return null; }
   return (
     <div className={'tv-placa' + (x.cargando ? ' ya' : '') + (abierta ? '' : ' sale')} aria-hidden="true">
       {/* En las teles queda el logo quieto: muchas no pueden pasar dos videos a la vez */}
       {quieta ? <img className="tv-placa-video" src={`mascot/cortina-${x.m}.webp`} alt="" /> : <video className="tv-placa-video" src={x.src} data-foto={`mascot/cortina-${x.m}.webp`} autoPlay muted playsInline preload="auto" disablePictureInPicture ref={arrancar} />}
-      {!(x.cargando && callado) && x.it && <div className="tv-placa-ya"><Foto it={x.it} /><div><em>{x.vivo ? 'En vivo' : x.cargando ? 'Ahora' : 'Comienza ahora'}</em><b>{corto(x.titulo)}</b></div></div>}
+      {x.promo ? (
+        <div className="tv-promo">
+          <h3><em>{x.promo.sobre}</em>{x.promo.titulo}</h3>
+          <div className="tv-promo-l">{x.promo.filas.map((f, i) => <div className="tv-promo-f" key={f.n} style={{ animationDelay: `${1.4 + i * .35}s` }}><Foto it={f.it} /><div><em><i>{f.n}</i>{f.hora} · {f.canal}</em><b>{corto(f.titulo)}</b></div></div>)}</div>
+        </div>
+      ) : !(x.cargando && callado) && x.it && <div className="tv-placa-ya"><Foto it={x.it} /><div><em>{x.vivo ? 'En vivo' : x.cargando ? 'Ahora' : 'Comienza ahora'}</em><b>{corto(x.titulo)}</b></div></div>}
     </div>
   );
 }
