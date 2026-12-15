@@ -10,18 +10,23 @@ const NOTA = path.join(dir, '.mando-codigo');
 const leer = () => { try { return fs.readFileSync(NOTA, 'utf8').trim(); } catch { return ''; } };
 const ps = (cmd) => new Promise((ok) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { windowsHide: true, timeout: 15000 }, (e, out) => ok(String(out || ''))));
 // ventanas de Pato Cinema (Chrome o Edge): se buscan por el título
-const VENTANAS = `Add-Type -Namespace P -Name V -MemberDefinition '[DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l); public delegate bool EnumProc(IntPtr h, IntPtr l); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);'
+const VENTANAS = `Add-Type -Namespace P -Name V -MemberDefinition '[DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l); public delegate bool EnumProc(IntPtr h, IntPtr l); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
 $l = New-Object System.Collections.ArrayList
 [P.V]::EnumWindows({ param($h, $x) if ([P.V]::IsWindowVisible($h)) { $t = New-Object Text.StringBuilder 200; [void][P.V]::GetWindowText($h, $t, 200); if ($t.ToString() -like 'Pato Cinema*') { $p = 0; [void][P.V]::GetWindowThreadProcessId($h, [ref]$p); if ((Get-Process -Id $p).ProcessName -in 'chrome','msedge') { [void]$l.Add($h) } } }; $true }, [IntPtr]::Zero) | Out-Null
 `;
 const abierta = async () => /\d/.test(await ps(VENTANAS + '$l.Count'));
-async function prender(completa) {
+async function prender() {
   // si ya estaba abierta pero el control no la encuentra (quedó colgada o en negro), se cierra y se abre de nuevo
-  if (await abierta()) { log('estaba abierta sin contestar: la reinicio'); await apagar(); await new Promise((r) => setTimeout(r, 2500)); }
-  execFile('wscript.exe', [path.join(dir, 'Pato Cinema.vbs'), 'tv', completa ? 'completa' : 'ventana'], { windowsHide: true });
-  log('prendida', completa ? 'en pantalla completa' : 'en ventana');
-  // Windows no deja que un programa sin ventana ponga otra adelante: se «toca» Alt y se la trae al frente
-  for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 1000)); const out = await ps(VENTANAS + 'foreach ($h in $l) { [P.V]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [P.V]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [void][P.V]::ShowWindow($h, 9); [void][P.V]::SetForegroundWindow($h); "adelante" }'); if (/adelante/.test(out)) { log('al frente'); break; } }
+  if (await abierta()) { log('estaba abierta sin contestar: la reinicio'); await apagar(); await new Promise((r) => setTimeout(r, 1500)); }
+  execFile('wscript.exe', [path.join(dir, 'Pato Cinema.vbs'), 'tv', 'ventana'], { windowsHide: true });
+  log('abriendo');
+  // Chrome ya abierto no hace caso a «maximizada»: apenas aparece la ventana se la maximiza, se la trae al frente
+  // (Windows no deja a un programa sin ventana: se «toca» Alt) y se pone en pantalla completa con F11
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    const out = await ps(VENTANAS + 'foreach ($h in $l) { [P.V]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [P.V]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [void][P.V]::ShowWindow($h, 3); [void][P.V]::SetForegroundWindow($h); Start-Sleep -Milliseconds 700; if ([P.V]::GetForegroundWindow() -eq $h) { [P.V]::keybd_event(0x7A, 0, 0, [UIntPtr]::Zero); [P.V]::keybd_event(0x7A, 0, 2, [UIntPtr]::Zero); "completa" } else { "adelante" } }');
+    if (/completa/.test(out)) { log('al frente y en pantalla completa'); break; }
+  }
 }
 async function apagar() { await ps(VENTANAS + 'foreach ($h in $l) { [void][P.V]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }'); log('apagada'); }
 
@@ -41,7 +46,7 @@ function conectar() {
     if (d.type === 'OPEN' || d.type === 'HEARTBEAT') return;
     const pide = d.type === 'OFFER' && d.payload?.metadata?.portero;
     if (!pide || Date.now() - ultimo < 3000) return; ultimo = Date.now();
-    log('pedido', pide); if (pide === 'prender') prender(!!d.payload.metadata.completa); else if (pide === 'apagar') apagar();
+    log('pedido', pide); if (pide === 'prender') prender(); else if (pide === 'apagar') apagar();
   };
   ws.onclose = () => { if (ws !== yo) return; clearInterval(latido); ws = null; log('se cortó, reconecto'); setTimeout(conectar, 5000); };
   ws.onerror = () => {};
