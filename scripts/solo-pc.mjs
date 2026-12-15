@@ -29,8 +29,17 @@ for (const [k, g] of Object.entries(dm)) {
 }
 // 4) scripts/canales/solo-pc-completas.json (si existe): un canal por serie completa, con los capítulos en orden
 const SC = 'scripts/canales/solo-pc-completas.json'; const completas = fs.existsSync(SC) ? JSON.parse(fs.readFileSync(SC, 'utf8')) : [];
+// nombres en español, como se conocieron en Latinoamérica
+const ES = { 'Flapjack': 'Las maravillosas desventuras de Flapjack', 'SilverHawks': 'Halcones Galácticos', 'ThunderCats': 'Los Felinos Cósmicos (ThunderCats)', 'He-Man': 'He-Man y los Amos del Universo', 'X-Men Evolution': 'X-Men: Evolución', 'Héroes serie': 'Héroes', 'Kung Fu serie': 'Kung Fu', 'Perdidos': 'Perdidos (Lost)' };
+for (const c of completas) { const n = c.name.replace(' (serie completa)', ''); if (ES[n]) { c.name = ES[n] + ' (serie completa)'; for (const i of c.items) { const k = Array.isArray(i) ? 1 : 'title'; if (typeof i[k] === 'string' && i[k].startsWith(n + ' ·')) i[k] = ES[n] + i[k].slice(n.length); } } }
 // lo que ya tiene su canal completo no se repite en los canales de cada década
 const enCompleta = new Set(completas.flatMap((c) => c.items.map((i) => i.url)));
 for (const c of yt) c.items = c.items.filter((i) => !i.url || !enCompleta.has(i.url));
-fs.writeFileSync('public/seed/tv/solo-pc.json', JSON.stringify([...completas, ...yt, ...pluto]));
+// 5) scripts/canales/solo-pc-pelis.json (si existe): canales de películas
+const SP = 'scripts/canales/solo-pc-pelis.json'; let pelis = fs.existsSync(SP) ? JSON.parse(fs.readFileSync(SP, 'utf8')) : [];
+// los que se parecen a un canal que ya existe se suman a ese, para no repetir canales
+const JUNTAR = { 'pc-cine-ar': /cine argentino y uruguayo/i, 'pc-cine-familia2': /80 y 90 en familia/i };
+const idDe = (i) => (Array.isArray(i) ? i[0] : i.url);
+pelis = pelis.filter((c) => { const re = JUNTAR[c.key]; const dest = re && yt.find((x) => re.test(x.name)); if (!dest) return true; const ya = new Set(dest.items.map(idDe)); dest.items.push(...c.items.filter((i) => !ya.has(idDe(i)))); return false; }).filter((c) => c.items.length >= 5);
+fs.writeFileSync('public/seed/tv/solo-pc.json', JSON.stringify([...completas, ...yt, ...pelis, ...pluto]));
 console.log(`solo PC: ${pluto.length} de Pluto TV y ${yt.length} de YouTube`);

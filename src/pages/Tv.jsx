@@ -25,6 +25,7 @@ import { mudarCanales, useFavoritos, useLuzBaja, useReloj, falta, favoritos, use
 import { numerar, tandaDe, descOf, marcarVisto, marcarMalo, sinRepetir, directos, programacionDelDia, agendaDeportes, delServidor, aplicarDelDia, siguienteDeHoy, marcarHoy, cuando, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { guardarCodigoCasa } from '../lib/casa.js';
 import { prepararMusica, sonarMusica, callarMusica } from '../lib/musiquita.js';
+import { temaDe } from '../lib/temas.js';
 import { probarVivo, cargando as avisarCarga } from '../lib/ytvivo.js';
 import Guardados from '../components/Guardados.jsx';
 import SerieCompleta, { capDe, nombreSerie } from '../components/SerieCompleta.jsx';
@@ -990,11 +991,13 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const tuneRef = useRef(); tuneRef.current = (d) => { paso(d); showOsd(); };
   // una señal en vivo que entra enseguida no necesita cortina: alcanza con la nieve del cambio de canal. Si tarda, baja la cortina
   const [lerdo, setLerdo] = useState(false); useEffect(() => { setLerdo(false); if (!staticOn) return; const t = setTimeout(() => setLerdo(true), 1500); return () => clearTimeout(t); }, [staticOn, ch.key]);
+  // el estilo del bloque de canales: la mosca, la cortina y los avisos se visten como el canal
+  const estilo = temaDe(ch, catOf(ch)); const estiloRef = useRef(estilo); estiloRef.current = estilo;
   const telon = !!(air && !air.it.enlazar && !air.it.pluto && (placa || yt && !yt.tw && (ante === yt.k || !ytOn && !staticOn) && !ytWait || !yt && staticOn && lerdo && air.it.live && !air.it.enlazar && !air.it.feed));
   // la cortina viene con su musiquita; mientras suena, el canal se calla del todo (que la frase no se escuche tapada)
   useEffect(() => {
     if (!telon) return; let baja = false, fin = false; const nivel = (x) => { const v = vref.current; if (v) v.volume = x; ytCmd('setVolume', [Math.round(x * 100)]); };
-    if (!mutedRef.current && !needTapRef.current && gestured()) sonarMusica(volRef.current).then((si) => { if (!si) return; if (fin) { callarMusica(); return; } baja = true; bajada.current = true; nivel(0); });
+    if (!mutedRef.current && !needTapRef.current && gestured()) sonarMusica(volRef.current, estiloRef.current).then((si) => { if (!si) return; if (fin) { callarMusica(); return; } baja = true; bajada.current = true; nivel(0); });
     const t = setInterval(() => { if (baja) nivel(0); }, 400); // al cargar otro video, YouTube vuelve solo al volumen de siempre
     return () => { fin = true; clearInterval(t); bajada.current = false; if (baja) { nivel(volRef.current); setTimeout(() => nivel(volRef.current), 900); callarMusica(); } };
   }, [telon]);
@@ -1128,7 +1131,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
           <div className={'crt' + (fs && !pf ? (mueve || dock ? ' fs-mueve' : ' fs-quieto') : '')} ref={crtRef}>
             <div className="crt-body">
               <span className="crt-antenna l" /><span className="crt-antenna r" />
-              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (lleno ? ' lleno' : '') + (pf ? ' pf' + (osd || yt?.tw || ytWait ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '') + (yt && !yt.tw && !needTap && !ytWait ? ' sono' : '')} ref={screenRef}
+              <div className={'crt-screen' + (fs === 'screen' ? ' fs' : '') + (lleno ? ' lleno' : '') + (pf ? ' pf' + (osd || yt?.tw || ytWait ? ' barra' : '') : '') + (yt ? ' is-yt' : '') + (yt?.tw ? ' is-tw' : '') + (needTap && !IOS ? ' mudo' : '') + (ytWait ? ' ytwait' : '') + (yt && !yt.tw && !needTap && !ytWait ? ' sono' : '') + (estilo.tema ? ' tema-' + estilo.tema : '')} ref={screenRef}
                 onTouchStart={(e) => { const t = e.touches[0]; toque.current = { x: t.clientX, y: t.clientY }; }}
                 onTouchEnd={(e) => { const a = toque.current, t = e.changedTouches[0]; toque.current = null; if (!a || (pf && dock) || fs && !pf || e.target.closest('.dock, .can, .crt-fsbar, .crt-salir, .fs-teclas')) return;
                   // deslizar el dedo a lo ancho de la imagen cambia de canal (parado, la imagen está girada)
@@ -1142,12 +1145,12 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
                 <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 {air?.it.radio && !yt && <Radio ch={ch} it={air.it} />}
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
-                <Cortina abierta={telon} promo={placa ? promo : null} cargando={!placa} air={yt?.hoy ? { it: { yt: yt.hoy[0] } } : yt?.vivo ? { it: { yt: yt.vivo } } : air} titulo={yt?.vivo ? yt.t || ch.vivo?.title || ch.name : yt?.hoy ? yt.hoy[1] : air?.it.title} vivo={!!yt?.vivo} callado={osd} quieta={ES_TV} />
+                <Cortina abierta={telon} promo={placa ? promo : null} cargando={!placa} air={yt?.hoy ? { it: { yt: yt.hoy[0] } } : yt?.vivo ? { it: { yt: yt.vivo } } : air} titulo={yt?.vivo ? yt.t || ch.vivo?.title || ch.name : yt?.hoy ? yt.hoy[1] : air?.it.title} vivo={!!yt?.vivo} callado={osd} quieta={ES_TV} tema={estilo.tema} navidad={estilo.navidad} />
                 <div className="crt-lines" /><div className="crt-glare" />
                 {sub && cue && <SubLines className="crt-sub" lines={twoLines(cue)} />}
-                {!ytWait && !staticOn && !(osd && air) && !telon && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} />}
+                {!ytWait && !staticOn && !(osd && air) && !telon && <Mosca vivo={!!(air?.it.live && !air.it.feed && !air.it.radio || yt?.vivo)} tema={estilo.tema} navidad={estilo.navidad} />}
                 <AContinuacion air={air} ahora={now2} oculto={!!air?.it.enlazar || osd || dock || ytWait || staticOn || telon || !!yt?.tw || !!yt?.vivo} />
-                <EstasViendo air={yt?.vivo || yt?.hoy ? { it: { yt: yt.hoy ? yt.hoy[0] : yt.vivo } } : air} canal={shortName(ch.name)} vivo={!!(yt?.vivo || air?.it.live && !air.it.feed)} sinAviso={!!air?.it.feed}
+                <EstasViendo tema={estilo.tema} air={yt?.vivo || yt?.hoy ? { it: { yt: yt.hoy ? yt.hoy[0] : yt.vivo } } : air} canal={shortName(ch.name)} vivo={!!(yt?.vivo || air?.it.live && !air.it.feed)} sinAviso={!!air?.it.feed}
                   titulo={yt?.tw || !air ? '' : yt?.vivo ? yt.t || ch.vivo?.title : yt?.hoy ? yt.hoy[1] : air.it.title} faltan={() => (air?.endsAt ? (air.endsAt - now2()) / 1000 : 999)} oculto={!!air?.it.enlazar || osd || dock || ytWait || staticOn || telon} />
                 {esAgenda(ch.key) && !yt && <AgendaDeportes key={ch.key} programas={ch.key === CANAL_PROGRAMAS} control={agRef} onLista={(l) => { setElegir(l); contarALosCelulares({ elegir: l }); }} onVer={(x) => { gestured() || setNeedTap(true); setYt({ id: x.id, vivo: x.id, t: x.t, canal: x.canal, k: Date.now() }); }} />}
                 {!esAgenda(ch.key) && ch.items[0]?.enlazar && <EnlazarPC estado={ch.items[0].enlazar} />}

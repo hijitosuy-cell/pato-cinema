@@ -17,14 +17,15 @@ const css = (() => {
 let puesto = false;
 const ponerCss = () => { if (puesto || typeof document === 'undefined') return; puesto = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
 
-export default function Mosca({ vivo }) {
+export default function Mosca({ vivo, tema = '', navidad = false }) {
   ponerCss();
   // todas las moscas van con el mismo reloj: al volver a aparecer sigue donde iba, no arranca de cero
   const demora = `-${((Date.now() / 1000) % T).toFixed(2)}s`;
   return (
-    <div className="mosca" aria-hidden="true">
+    <div className={'mosca' + (tema ? ' tema-' + tema : '') + (navidad ? ' con-gorro' : '')} aria-hidden="true">
+      {navidad && <svg className="mosca-gorro" viewBox="0 0 100 80"><path d="M8 66 C20 30 52 6 86 18 C70 26 64 40 66 62 Z" fill="#d4202f" /><path d="M14 60 C34 52 56 52 74 58" stroke="#c11a28" strokeWidth="4" fill="none" opacity=".5" /><rect x="2" y="58" width="76" height="16" rx="8" fill="#fff" /><circle cx="88" cy="20" r="9" fill="#fff" /></svg>}
       <div className="mosca-pato"><img src="mascot/mosca3d.webp?5" alt="" draggable="false" style={{ animation: `mosca-pato ${T.toFixed(3)}s step-end ${demora} infinite` }} /></div>
-      {vivo && <div className="mosca-vivo"><i />EN VIVO</div>}
+      {vivo && <div className="mosca-vivo"><i />{tema === 'mudo' ? 'EN FUNCIÓN' : 'EN VIVO'}</div>}
     </div>
   );
 }
