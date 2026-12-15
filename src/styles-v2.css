@@ -3100,3 +3100,6 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .crt-pluto b { font-size: clamp(12px, 2.4vw, 22px); line-height: 1.15; }
 .crt-pluto button { border: 0; border-radius: 999px; padding: .6em 1.4em; background: #fff200; color: #111; font-weight: 800; font-size: clamp(11px, 1.6vw, 16px); cursor: pointer; }
 .crt-pluto small { opacity: .7; font-size: clamp(9px, 1.1vw, 12px); }
+/* la mosca: una ventanita sobre la hoja de cuadros; la hoja se corre con transform (lo hace la placa de video) */
+.mosca-pato { position: relative; width: 100%; aspect-ratio: 400 / 210; overflow: hidden; }
+.mosca-pato img { position: absolute; left: 0; top: 0; width: 800%; height: 1200%; max-width: none; will-change: transform; }

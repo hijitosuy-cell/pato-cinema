@@ -1,33 +1,29 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 
 // Logo de Pato TV en 3D en la esquina, como la mosca de los canales: el pato dentro de una tele que cada tanto
-// se transforma en «PATO TV» y vuelve. Los cuadros ya vienen dibujados (scripts/mosca3d.html): quieto no gasta batería.
-const W = 400, H = 210, N = 96, COL = 8, FPS = 30, NOMBRE = 58, CADA = 18000, QUIETO = 5000;
-let hoja = null, ultima = 0;
-const cargar = () => (hoja ||= new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { hoja = null; mal(); }; i.src = 'mascot/mosca3d.webp?5'; }));
-
-function usePato() {
-  const cv = useRef();
-  useEffect(() => {
-    let fin = false, t1, t2;
-    cargar().then((img) => {
-      const c = cv.current?.getContext('2d'); if (fin || !c) return;
-      const cuadro = (n) => { c.clearRect(0, 0, W, H); c.drawImage(img, (n % COL) * W, Math.floor(n / COL) * H, W, H, 0, 0, W, H); };
-      // va del cuadro a al b siguiendo el reloj (si el equipo se atrasa, saltea cuadros en vez de ir lento)
-      const correr = (a, b, luego) => { clearInterval(t1); const t0 = performance.now(); t1 = setInterval(() => { const n = Math.min(b, a + Math.floor((performance.now() - t0) / 1000 * FPS)); cuadro(n % N); if (n >= b) { clearInterval(t1); luego?.(); } }, 1000 / FPS); };
-      const animar = () => { ultima = Date.now(); correr(0, NOMBRE, () => { t2 = setTimeout(() => correr(NOMBRE, N, () => { t2 = setTimeout(animar, CADA); }), QUIETO); }); };
-      cuadro(0); t2 = setTimeout(animar, Math.max(1500, ultima + CADA - Date.now()));
-    }).catch(() => {});
-    return () => { fin = true; clearInterval(t1); clearTimeout(t2); };
-  }, []);
-  return cv;
-}
+// se transforma en «PATO TV» y vuelve. Los cuadros ya vienen dibujados (scripts/mosca3d.html, una hoja de 8 × 12).
+// La animación la mueve la placa de video por su cuenta (CSS con transform): no se traba aunque la página esté ocupada.
+const COL = 8, FILAS = 12, N = 96, FPS = 30, NOMBRE = 58, QUIETO = 5, CADA = 18;
+const T = NOMBRE / FPS + QUIETO + (N - NOMBRE) / FPS + CADA; // segundos de una vuelta entera
+const pos = (n) => { n %= N; return `translate(${(-(n % COL) / COL * 100).toFixed(4)}%, ${(-Math.floor(n / COL) / FILAS * 100).toFixed(4)}%)`; };
+const css = (() => {
+  const k = []; const pone = (t, n) => k.push(`${(t / T * 100).toFixed(4)}%{transform:${pos(n)}}`);
+  for (let n = 0; n <= NOMBRE; n++) pone(n / FPS, n); // el pato se vuelve «PATO TV»
+  const t1 = NOMBRE / FPS + QUIETO; // queda el nombre un rato
+  for (let n = NOMBRE; n <= N; n++) pone(t1 + (n - NOMBRE) / FPS, n); // y vuelve a ser el pato
+  k.push(`100%{transform:${pos(0)}}`);
+  return `@keyframes mosca-pato{${k.join('')}}`;
+})();
+let puesto = false;
+const ponerCss = () => { if (puesto || typeof document === 'undefined') return; puesto = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
 
 export default function Mosca({ vivo }) {
-  const cv = usePato();
+  ponerCss();
+  // todas las moscas van con el mismo reloj: al volver a aparecer sigue donde iba, no arranca de cero
+  const demora = `-${((Date.now() / 1000) % T).toFixed(2)}s`;
   return (
     <div className="mosca" aria-hidden="true">
-      <canvas ref={cv} width={W} height={H} />
+      <div className="mosca-pato"><img src="mascot/mosca3d.webp?5" alt="" draggable="false" style={{ animation: `mosca-pato ${T.toFixed(3)}s step-end ${demora} infinite` }} /></div>
       {vivo && <div className="mosca-vivo"><i />EN VIVO</div>}
     </div>
   );
