@@ -53,7 +53,7 @@ export default function Mando({ id: id0, local, app }) {
   useEffect(() => { if (st === 'no-esta' || st === 'sin-red') setAusente(true); }, [st]);
   useEffect(() => { if (st === 'listo') { setAusente(false); setLejos(false); return; } const t = setTimeout(() => setLejos(true), 90000); return () => clearTimeout(t); }, [st === 'listo']);
   const prenderPC = async () => { vibrar(); setPcAviso('Prendiendo la tele…'); let comp = false; try { comp = !!localStorage.getItem('patotv:abrir-completa'); } catch {}
-    const r = await avisarPC(id, 'prender', { completa: comp }); if (r === false) setPcAviso('La PC no contesta: ¿está prendida y con internet?'); else if (r === null) setPcAviso('Sin conexión a internet'); };
+    const r = await avisarPC(id, 'prender', { completa: comp }); if (r === false) setPcAviso('La PC no contesta: ¿está prendida y con internet?'); else if (r === null) setPcAviso('Sin conexión a internet'); else setTimeout(() => setPcAviso((x) => (x === 'Prendiendo la tele…' ? 'La PC no abrió Pato TV: probá Prender otra vez' : x)), 45000); };
   const apagarTodo = () => { m({ c: 'apagar' }); setPcOff(true); setTimeout(() => avisarPC(id, 'apagar'), 1200); };
   const m = (d) => { vibrar(); setLed(true); clearTimeout(ledT.current); ledT.current = setTimeout(() => setLed(false), 140); if (local) return local.mandar(d); if (!cx.current?.mandar(d)) setSt((s) => (s === 'listo' ? 'perdido' : s)); };
   // el volumen se repite mientras se mantiene apretado, como un control de verdad
