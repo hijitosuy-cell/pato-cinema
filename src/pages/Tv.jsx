@@ -1002,7 +1002,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   // una señal en vivo que entra enseguida no necesita cortina: alcanza con la nieve del cambio de canal. Si tarda, baja la cortina
   const [lerdo, setLerdo] = useState(false); useEffect(() => { setLerdo(false); if (!staticOn) return; const t = setTimeout(() => setLerdo(true), 1500); return () => clearTimeout(t); }, [staticOn, ch.key]);
   // el estilo del bloque de canales: la mosca, la cortina y los avisos se visten como el canal
-  const estilo = temaDe(ch, catOf(ch)); const estiloRef = useRef(estilo); estiloRef.current = estilo;
+  const estilo = temaDe(ch, catOf(ch), air?.it?.title); const estiloRef = useRef(estilo); estiloRef.current = estilo;
   const telon = !!(air && !air.it.enlazar && !air.it.pluto && (placa || yt && !yt.tw && (ante === yt.k || !ytOn && !staticOn) && !ytWait || !yt && staticOn && lerdo && air.it.live && !air.it.enlazar && !air.it.feed));
   // la cortina viene con su musiquita; mientras suena, el canal se calla del todo (que la frase no se escuche tapada)
   useEffect(() => {
@@ -1201,9 +1201,9 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
                   {!tel && <button onClick={volver} aria-label="Volver al último canal" title={chAnt ? `Volver al ${chAnt.n} · ${chAnt.name} (R)` : 'Volver al último canal (R)'}><Ico name="Undo2" size={19} /></button>}
                   <button onClick={() => { setDock(false); setTeclas(false); setFun(true); }} className={hasta ? 'on' : ''} aria-label={tel ? 'Más opciones' : 'Temporizador'} title="Temporizador, favoritos y más (S)"><Ico name={tel ? 'SlidersHorizontal' : 'Timer'} size={19} /></button>
                   <button onClick={() => setDock(true)} aria-label="Ver los canales" title="Canales"><Ico name="Rows3" size={19} /></button>
-                  {!IOS && <button onClick={() => volBy(-.1)} aria-label="Bajar el volumen" title="Bajar el volumen"><Ico name="Minus" size={20} /></button>}
+                  {!IOS && <button onClick={() => volBy(-.01)} aria-label="Bajar el volumen" title="Bajar el volumen"><Ico name="Minus" size={20} /></button>}
                   <button onClick={() => { if (needTap || muted) unmute(); else setMuted(true); showOsd(); }} aria-label={muted || needTap ? 'Activar sonido' : 'Silenciar'} title={muted || needTap ? 'Activar sonido' : 'Silenciar'} className={muted ? 'on' : ''}><Ico name={muted || needTap ? 'VolumeX' : 'Volume2'} size={20} /></button>
-                  {!IOS && <button onClick={() => volBy(.1)} aria-label="Subir el volumen" title="Subir el volumen"><Ico name="Plus" size={20} /></button>}
+                  {!IOS && <button onClick={() => volBy(.01)} aria-label="Subir el volumen" title="Subir el volumen"><Ico name="Plus" size={20} /></button>}
                   <button onClick={toggleCc} aria-label="Subtítulos" className={ccOn ? 'on' : ''}><Ico name="Subtitles" size={19} /></button>
                   {!cel && <button onClick={() => abrirMando(true)} aria-label="Usar el celular como control" title="Control con el celular (Q)"><Ico name="Smartphone" size={19} /></button>}
                   {!tel && <button onClick={() => full(fs === 'tv' ? 'screen' : 'tv')} aria-label={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'} title={fs === 'tv' ? 'Solo la imagen' : 'Con el marco de la tele'}><Ico name={fs === 'tv' ? 'Maximize' : 'Tv'} size={19} /></button>}
@@ -1214,7 +1214,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
               <div className="crt-panel">
                 <div className="crt-led">{pad(ch.n)}</div>
                 <button className="crt-knob" onClick={() => paso(1)} aria-label="Canal siguiente" title="Canal +" style={{ transform: `rotate(${ci * 40}deg)` }}><i /></button>
-                <button className="crt-knob sm" onWheel={(e) => { e.stopPropagation(); volBy(e.deltaY < 0 ? 0.05 : -0.05); }} onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Activar sonido' : 'Silenciar'} title="Volumen" style={{ transform: `rotate(${muted ? -120 : vol * 240 - 120}deg)` }}><i /></button>
+                <button className="crt-knob sm" onWheel={(e) => { e.stopPropagation(); volBy(e.deltaY < 0 ? 0.01 : -0.01); }} onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Activar sonido' : 'Silenciar'} title="Volumen" style={{ transform: `rotate(${muted ? -120 : vol * 240 - 120}deg)` }}><i /></button>
                 <div className="crt-grill" />
                 <span className="crt-brand">PATO</span>
               </div>
@@ -1227,9 +1227,9 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
             <button className="rk" onClick={() => paso(1)} aria-label="Canal siguiente"><Ico name="ChevronRight" size={22} /></button>
             <button className={'rk' + (ccOn ? ' on' : '')} onClick={toggleCc} aria-label="Subtítulos en español"><b>CC</b></button>
             <div className={'ptv-vol' + (muted || needTap ? ' mudo' : '')} role="group" aria-label="Volumen">
-              <button onClick={() => volBy(-0.1)} aria-label="Bajar volumen"><Ico name="Minus" size={16} /></button>
+              <button onClick={() => volBy(-0.01)} aria-label="Bajar volumen"><Ico name="Minus" size={16} /></button>
               <button className="m" onClick={() => (muted || needTap ? unmute() : setMuted(true))} aria-label={muted || needTap ? 'Activar sonido' : 'Silenciar'}><Ico name={muted || needTap ? 'VolumeX' : 'Volume2'} size={17} /><i style={{ '--v': muted || needTap ? 0 : vol }} /></button>
-              <button onClick={() => volBy(0.1)} aria-label="Subir volumen"><Ico name="Plus" size={16} /></button>
+              <button onClick={() => volBy(0.01)} aria-label="Subir volumen"><Ico name="Plus" size={16} /></button>
             </div>
             <button className={'rk wide' + (dock ? ' on' : '')} onClick={() => setDock((d) => !d)} aria-label="Ver todos los canales" title="Canales (G)"><Ico name="Rows3" size={18} /><small>Canales</small></button>
             {cel ? <button className="rk rk-ctl" onClick={() => setEnviar(true)} aria-label="Ver en la tele o usar el celular como control" title="Ver en la tele"><Ico name="Cast" size={18} /><small>A la tele</small></button>
@@ -1293,7 +1293,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
               {digits ? <button className="rk num ir" onClick={irNum} aria-label={`Ir al canal ${digits}`}>IR</button> : <button className="rk num" onClick={() => tune(ci)} aria-label="Volver a sintonizar"><Ico name="RotateCcw" size={16} /></button>}
             </div>
             <div className="rm-rockers">
-              <div className="rocker"><button onClick={() => volBy(0.1)} aria-label="Subir volumen"><Ico name="Plus" size={18} /></button><span>VOL</span><button onClick={() => volBy(-0.1)} aria-label="Bajar volumen"><Ico name="Minus" size={18} /></button></div>
+              <div className="rocker"><button onClick={() => volBy(0.01)} aria-label="Subir volumen"><Ico name="Plus" size={18} /></button><span>VOL</span><button onClick={() => volBy(-0.01)} aria-label="Bajar volumen"><Ico name="Minus" size={18} /></button></div>
               <div className={'rocker' + (zf ? ' con-fav' : '')} title={zf ? 'Zapping solo en favoritos' : undefined}><button onClick={() => paso(1)} aria-label="Canal siguiente"><Ico name="ChevronUp" size={20} /></button><span>{zf ? <Ico name="Heart" size={14} /> : 'CH'}</span><button onClick={() => paso(-1)} aria-label="Canal anterior"><Ico name="ChevronDown" size={20} /></button></div>
             </div>
             <span className="rm-logo">PATO</span>

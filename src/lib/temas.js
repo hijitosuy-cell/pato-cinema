@@ -19,10 +19,41 @@ const POR_BLOQUE = {
 
 const MUDO = /cine mudo|chaplin|charlot|buster keaton|harold lloyd/i;
 
+// Estilos propios de algunos programas: la mosca y la cortina llevan sus cosas (la tele hecha barril en el Chavo,
+// ruedas de locomotora con Keaton, el reloj de Harold Lloyd…). Se mira el nombre del canal y lo que está pasando ahora,
+// así en un canal de varias series cambia según la serie que toca.
+const PROGRAMAS = [
+  ['caquitos', /caquitos|ch[oó]mpiras|botija/i], ['chapatin', /chapat[ií]n/i], ['chapulin', /chapul[ií]n/i], ['chavo', /\bchavo\b/i],
+  ['malcolm', /\bmalcolm\b/i], ['casados', /casados con hijos|los argento|al bundy/i], ['breaking', /breaking bad/i], ['ninera', /la ni[ñn]era/i],
+  ['simuladores', /simuladores/i], ['floricienta', /floricienta/i],
+  ['chaplin', /chaplin|charlot/i], ['keaton', /\bkeaton\b/i], ['lloyd', /harold lloyd/i], ['monster', /familia monster|\bmunsters?\b/i],
+  ['alf', /\balf\b/i], ['house', /\bdr\.? ?house\b/i], ['addams', /\baddams\b/i],
+  // dibujos animados
+  ['picapiedra', /picapiedra|flintstones/i], ['pantera', /pantera rosa/i], ['popeye', /popeye/i], ['pajaroloco', /p[aá]jaro loco/i], ['dongato', /don gato/i],
+  ['supersonicos', /supers[oó]nicos|jetsons/i], ['heman', /he-?man/i], ['thundercats', /thundercats|felinos c[oó]smicos/i], ['mazinger', /mazinger/i],
+  ['garfield', /garfield/i], ['pitufos', /pitufos|smurfs/i], ['bobesponja', /bob esponja|spongebob/i], ['scooby', /scooby/i],
+  ['tomyjerry', /tom y jerry|tom (&|and) jerry/i], ['looney', /looney|bugs bunny|pato lucas|correcaminos/i], ['snoopy', /snoopy|charlie brown/i],
+  ['autoslocos', /autos locos|pierre nodoyuna/i],
+];
+// las camisetas: clubes, selecciones y sus ídolos (solo en los canales de fútbol)
+const CAMISETAS = [
+  ['futintermiami', /inter ?miami/i], ['futpenarol', /pe[ñn]arol|pacheco/i], ['futnacional', /\bnacional\b/i], ['futboca', /\bboca\b|palermo|riquelme/i],
+  ['futportugal', /cristiano|\bcr7\b|portugal/i], ['futbarca', /bar[cç]a|barcelona/i], ['futmadrid', /real ?madrid/i],
+  ['futbrasil', /brasil|pel[eé]\b|ronaldinho|\bronaldo\b|neymar/i], ['futfrancia', /francia|zidane/i], ['futespana', /espa[ñn]a|laliga|la liga/i],
+  ['futperu', /\bper[uú]\b/i], ['futuruguay', /uruguay|celeste|su[aá]rez|forl[aá]n|cavani/i], ['futargentina', /argentin|messi|maradona/i],
+];
+const NAVIDADES = ['navidad', 'navrenos', 'navnieve', 'navregalos', 'navarbol', 'navbastones'];
+const CHAVOS = ['chavo', 'chavoflores', 'chavopelota'];
+const hash = (t) => [...(t || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) >>> 0;
+// y por género, solo en los canales de películas y series (por el nombre del canal)
+const GENEROS = [['accion', /acci[oó]n/i], ['western', /\boeste\b|western/i], ['scifi', /ciencia ficci|sci-?fi/i], ['romance', /rom[aá]ntic|\bromance\b/i]];
+const DE_PELIS = /^(Películas|Películas por década|Series|Series por década|Cine)$/;
+const unoDe = (l, t) => l.find(([, re]) => re.test(t))?.[0] || '';
+
 export const esEpocaNavidad = (d = new Date()) => d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() <= 6;
 
 /** El estilo de un canal: { tema, navidad } — tema es uno de los bloques de arriba, 'mudo', 'navidad' o '' (el de siempre) */
-export function temaDe(ch, bloque) {
+export function temaDe(ch, bloque, titulo = '') {
   if (!ch) return { tema: '', navidad: false, logo: '' };
   const fiesta = !!ch.months || /navidad|navideñ/i.test(ch.name || '');
   let tema = MUDO.test(ch.name || '') || /mudo/.test(ch.key || '') ? 'mudo'
@@ -33,7 +64,16 @@ export function temaDe(ch, bloque) {
   // el toque navideño de la época va en todos, menos donde no pega (el cine mudo es en blanco y negro, el terror es terror)
   const navidad = tema === 'navidad' || esEpocaNavidad() && !['mudo', 'terror'].includes(tema);
   // el logo 3D y la cortina: los del bloque; en los canales comunes, en diciembre, los de Navidad
-  const logo = tema || (navidad ? 'navidad' : '');
+  // lo que está pasando manda; en un canal de una sola serie alcanza con el nombre. Los canales de varias (por década) solo por lo que pasa
+  const varios = /,| y más/.test(ch.name || '');
+  const prog = unoDe(PROGRAMAS, titulo || '') || (varios ? '' : unoDe(PROGRAMAS, ch.name || '')) || (/chespirito/i.test(ch.name || '') ? 'chavo' : '');
+  const gen = DE_PELIS.test(bloque || '') || /^(Cine|Series)/.test(ch.cat || '') ? unoDe(GENEROS, ch.name || '') : '';
+  const futbolero = tema === 'futbol' || /f[uú]tbol|clubes|deportes/i.test(ch.cat || '');
+  const cami = futbolero ? unoDe(CAMISETAS, (ch.name || '') + ' ' + (ch.key || '')) : '';
+  let logo = (tema === 'navidad' ? '' : prog || gen || cami) || tema || (navidad ? 'navidad' : '');
+  // el Chavo cambia de cosas según el capítulo; Navidad tiene seis versiones, una por canal
+  if (logo === 'chavo') logo = CHAVOS[hash(titulo || ch.key) % CHAVOS.length];
+  if (logo === 'navidad') logo = NAVIDADES[hash(ch.key) % NAVIDADES.length];
   return { tema, navidad, logo };
 }
 

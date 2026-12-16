@@ -3102,7 +3102,7 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .crt-pluto small { opacity: .7; font-size: clamp(9px, 1.1vw, 12px); }
 /* la mosca: una ventanita sobre la hoja de cuadros; la hoja se corre con transform (lo hace la placa de video) */
 .mosca-pato { position: relative; width: 100%; aspect-ratio: 400 / 210; overflow: hidden; }
-.mosca-pato img { position: absolute; left: 0; top: 0; width: 800%; height: 1200%; max-width: none; will-change: transform; }
+.mosca-pato img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* «Ver más tarde»: en el menú del control y la pantalla de mis guardados, con miniaturas como en YouTube */
 .fun-gd .fun-fav { display: flex; align-items: center; gap: 8px; text-align: left; } .fun-gd .fun-fav svg { flex: none; }
 .fun-gd .fun-fav + .fun-fav { margin-top: 6px; }
@@ -3149,8 +3149,6 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 /* nieve: tres capas de copos que bajan a distinto ritmo */
 
 /* --- CINE MUDO: blanco y negro, grano de película, rayas, parpadeo y carteles con marco --- */
-.crt-screen.tema-mudo .mosca { animation: mudo-salta .18s steps(2) infinite; }
-@keyframes mudo-salta { 50% { translate: 0 1px; opacity: .86; } }
 @keyframes mudo-parpadea { 50% { opacity: .82; } }
 .tv-sigue.tema-mudo, .tv-placa.tema-mudo .tv-placa-ya { font-family: 'Georgia', 'Times New Roman', serif; background: #0b0b0b; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 4px; box-shadow: 0 0 0 2px #0b0b0b, 0 0 0 3.5px #e9e2cf, 0 0 0 6px #0b0b0b, 0 0 0 7px rgba(233,226,207,.55), 0 8px 24px rgba(0,0,0,.6); color: #efe8d4; text-align: center; }
 .tv-sigue.tema-mudo img, .tv-placa.tema-mudo .tv-placa-ya img { filter: grayscale(1) sepia(.3) contrast(1.2); border-radius: 2px; }

@@ -57,8 +57,8 @@ export default function Mando({ id: id0, local, app }) {
   const apagarTodo = () => { m({ c: 'apagar' }); setPcOff(true); setTimeout(() => avisarPC(id, 'apagar'), 1200); };
   const m = (d) => { vibrar(); setLed(true); clearTimeout(ledT.current); ledT.current = setTimeout(() => setLed(false), 140); if (local) return local.mandar(d); if (!cx.current?.mandar(d)) setSt((s) => (s === 'listo' ? 'perdido' : s)); };
   // el volumen se repite mientras se mantiene apretado, como un control de verdad
-  const soltar = () => clearInterval(repT.current);
-  const rep = (d) => ({ onPointerDown: (e) => { e.preventDefault(); m(d); soltar(); repT.current = setInterval(() => m(d), 180); }, onPointerUp: soltar, onPointerLeave: soltar, onPointerCancel: soltar, onContextMenu: (e) => e.preventDefault() });
+  const soltar = () => { clearTimeout(repT.current); clearInterval(repT.current); };
+  const rep = (d) => ({ onPointerDown: (e) => { e.preventDefault(); m(d); soltar(); const r = d.c === 'vol'; repT.current = setTimeout(() => { repT.current = setInterval(() => m(d), r ? 70 : 180); }, r ? 350 : 180); }, onPointerUp: soltar, onPointerLeave: soltar, onPointerCancel: soltar, onContextMenu: (e) => e.preventDefault() });
   useEffect(() => soltar, []);
   const { num, marcar } = useNumero(tele.lista?.at(-1)?.[0], (n) => m({ c: 'num', n }));
   const tecla = (d) => { marcar(d); vibrar(); };
@@ -117,7 +117,7 @@ export default function Mando({ id: id0, local, app }) {
             : <button className="rojo" onClick={() => (tele.apagada ? m({ c: 'prender' }) : local ? m({ c: 'apagar' }) : apagarTodo())}><Ico name="Power" size={18} /><span>{tele.apagada ? 'Prender' : 'Apagar'}</span></button>}
         </div>
         <div className="mando-rockers">
-          <div className="mando-rocker"><button {...rep({ c: 'vol', d: 0.05 })} aria-label="Subir volumen"><Ico name="Plus" size={26} /></button><span>VOL{tele.vol != null && !tele.muted ? ` ${tele.vol}` : ''}</span><button {...rep({ c: 'vol', d: -0.05 })} aria-label="Bajar volumen"><Ico name="Minus" size={26} /></button></div>
+          <div className="mando-rocker"><button {...rep({ c: 'vol', d: 0.01 })} aria-label="Subir volumen"><Ico name="Plus" size={26} /></button><span>VOL{tele.vol != null && !tele.muted ? ` ${tele.vol}` : ''}</span><button {...rep({ c: 'vol', d: -0.01 })} aria-label="Bajar volumen"><Ico name="Minus" size={26} /></button></div>
           <div className="mando-centro">
             <button className={'mando-mute' + (tele.muted ? ' on' : '')} onClick={() => m({ c: 'mute' })} aria-label={tele.muted ? 'Activar sonido' : 'Silenciar'}><Ico name={tele.muted ? 'VolumeX' : 'Volume2'} size={26} /></button>
             <button className="mando-chico" onClick={() => m({ c: 'cc' })} aria-label="Subtítulos"><b>CC</b></button>
