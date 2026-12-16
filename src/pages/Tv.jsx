@@ -685,7 +685,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const [ccLang, setCcLang] = useState(() => { try { return localStorage.getItem('patotv:cclang') || 'es'; } catch { return 'es'; } });
   const ccRef = useRef(() => {}); const ytTracks = useRef([]); const ytStart = useRef(null);
   const [yt, setYt] = useState(null);  // programa de un canal oficial de YouTube
-  const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 }); const shifts = useRef({});
+  const finYt = useRef(null); /* cuándo tendría que terminar el video de YouTube que está en pantalla */ const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 }); const shifts = useRef({});
   // el navegador no dejó arrancar con sonido (si fue por un cambio rápido de canal, no es eso y no se calla nada)
   const callar = (v) => (e) => { if (e?.name !== 'NotAllowedError') return; autoMuted.current = true; v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); };
   // lo de estos días, uno atrás del otro: primero lo más nuevo que no se vio
@@ -723,8 +723,11 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
       // los celulares no dejan arrancar con sonido: arranca sin sonido y con un toque se activa
       if (!gestured()) setNeedTap(true);
       const s = setTimeout(() => setStatic(false), 9000); // la imagen aparece recién cuando el video arrancó de verdad
-      const end = setTimeout(() => { if (ytLiveOn.current && !a.it.cam) return; setProg((x) => x + 1); }, Math.max(1000, (a.it.dur - a.offset) * 1000 + 800));
-      return () => { clearTimeout(s); clearTimeout(end); };
+      // un capítulo nunca se corta: si cuando se cumple su hora todavía se está viendo (hubo publicidad o se trabó), se espera a que termine
+      // de verdad, y si terminó antes se pasa enseguida; la programación del canal se corre lo que haga falta
+      const ms = Math.max(1000, (a.it.dur - a.offset) * 1000 + 800); finYt.current = a.it.cam ? null : { t: Date.now() + ms, ck: ch.key, yk: prog0.k };
+      const end = setTimeout(() => { if (ytLiveOn.current && !a.it.cam) return; if (finYt.current && (ytState.current === 1 || ytState.current === 3)) { finYt.current.espera = Date.now(); return; } finYt.current = null; setProg((x) => x + 1); }, ms);
+      return () => { clearTimeout(s); clearTimeout(end); finYt.current = null; };
     }
     setYt(null);
     let hls = null;
@@ -813,6 +816,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
       if (d?.event === 'onReady' || d?.event === 'initialDelivery' || d?.event === 'infoDelivery') ytListo.current = true;
       const st = d?.info?.playerState ?? (d?.event === 'onStateChange' ? d.info : undefined);
       const antes = ytState.current; if (st !== undefined) ytState.current = st;
+      if (st === 0 && antes !== 0 && !yt.vivo && !yt.hoy && !yt.list && finYt.current?.yk === yt.k) { terminarYt(); return; }
       { const c = d?.info?.captions; if (c?.tracklist?.length) ytTracks.current = c.tracklist; else if (c?.track?.languageCode && !ytTracks.current.length) ytTracks.current = [c.track]; }
       if (st === 1) { if (anteDe.current !== yt.k) { anteDe.current = yt.k; setAnte(yt.k); } setYtOn(true); setYtWait(false); setStatic(false); if (ytNuevo.current && Date.now() - ytNuevo.current > 900) { ytNuevo.current = 0; ytStart.current?.(); } ytCmd('setPlaybackQuality', ['hd1080']); }
       if (typeof d?.info?.volume === 'number' && !bajada.current && Math.abs(d.info.volume - Math.round(volRef.current * 100)) > 2 && Date.now() - pidioVol.current > 1200) { pidioVol.current = Date.now(); ytCmd('setVolume', [Math.round(volRef.current * 100)]); }
@@ -846,7 +850,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     reintentosSonido.current = 0; pedidoSonido.current = 0; ytState.current = -1; ytLiveOn.current = !!yt.vivo; ytTracks.current = [];
     // arranque automático: si no empezó, se le vuelve a dar play (sin sonido, que los navegadores siempre permiten)
     const kick = setInterval(() => {
-      const st = ytState.current; if (st === 1 || st === 3) { tries = 0; return; }
+      const st = ytState.current; { const f = finYt.current; if (f?.espera && Date.now() - f.espera > 15 * 60000) { terminarYt(); return; } } if (st === 1 || st === 3) { tries = 0; return; }
       if (st === 0) { if (yt.vivo) finVivo(); else if (yt.hoy) { if (Date.now() - yt.k > 4000) otroDeHoy(); } else if (yt.list) ytCmd('nextVideo'); else if (yt.suelto && Date.now() - yt.k > 4000) { setStatic(true); setYt(listaDe(ch.items[0])); } return; } tries++;
       if (tries >= (sonando.current ? 6 : 2)) { ytCmd('mute'); setNeedTap(true); }
       ytCmd('playVideo');
@@ -857,6 +861,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     return () => { window.removeEventListener('message', onMsg); clearInterval(kick); };
   }, [yt]);
   const ytListen = () => { const w = ytRef.current?.contentWindow; if (!w) return; [0, 600, 1500].forEach((ms) => setTimeout(() => w.postMessage(JSON.stringify({ event: 'listening', id: 'ptv', channel: 'widget' }), '*'), ms)); };
+  const terminarYt = () => { const f = finYt.current; if (!f) return; finYt.current = null; const d = Date.now() - f.t; if (Math.abs(d) > 2500 && shift.current.ci === f.ck) shifts.current[f.ck] = shift.current.ms -= d; setProg((x) => x + 1); };
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   // silencio y volumen: al instante (antes esperaba 1,5 s); al cambiar de video se vuelve a aplicar cuando el reproductor ya cargó
   useEffect(() => { if (!yt || yt.tw) return; reintentosSonido.current = 0; ytCmd(muted || !gestured() ? 'mute' : 'unMute'); ytCmd('setVolume', [Math.round(vol * 100)]); }, [muted, vol]);
