@@ -59,7 +59,7 @@ export function EstasViendo({ air, titulo, canal, vivo, sinAviso, faltan, oculto
 const ESTILOS = ['azul', 'violeta', 'verde', 'dorada', 'turquesa', 'noche']; const listas = new Map();
 let turno = (() => { try { return (+localStorage.getItem('patotv:telon') || 0) % ESTILOS.length; } catch { return 0; } })();
 export const prepararCortina = () => { const m = ESTILOS[turno]; if (listas.has(m)) return; listas.set(m, null); fetch(`mascot/cortina-${m}.mp4`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => listas.set(m, URL.createObjectURL(b))).catch(() => listas.delete(m)); };
-const otraCortina = (logo) => { if (logo) return { m: logo, src: `mascot/cortina-${logo}.mp4` }; const m = ESTILOS[turno]; turno = (turno + 1) % ESTILOS.length; try { localStorage.setItem('patotv:telon', turno); } catch {} setTimeout(prepararCortina, 6000); return { m, src: listas.get(m) || `mascot/cortina-${m}.mp4` }; };
+const otraCortina = (logo) => { if (logo) { logo = logo.replace(/\d+$/, ''); return { m: logo, src: `mascot/cortina-${logo}.mp4` }; } const m = ESTILOS[turno]; turno = (turno + 1) % ESTILOS.length; try { localStorage.setItem('patotv:telon', turno); } catch {} setTimeout(prepararCortina, 6000); return { m, src: listas.get(m) || `mascot/cortina-${m}.mp4` }; };
 const arrancar = (v) => { if (v) { v.muted = true; v.play().catch(() => { v.poster = v.dataset.foto; }); } };
 // La cortina del canal. Tapa el paso de un programa a otro y también los primeros segundos de cada video de YouTube,
 // cuando su reproductor muestra el título y los botones. `abierta` la baja; al soltarla se cierra sola.

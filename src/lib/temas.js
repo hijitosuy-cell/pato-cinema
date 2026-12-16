@@ -36,11 +36,17 @@ const PROGRAMAS = [
   ['autoslocos', /autos locos|pierre nodoyuna/i],
 ];
 // las camisetas: clubes, selecciones y sus ídolos (solo en los canales de fútbol)
+// los ídolos: la camiseta con su número
+const JUGADORES = [
+  ['futuruguay9', /su[aá]rez/i], ['futuruguay10', /forl[aá]n/i], ['futuruguay21', /cavani/i], ['futargentina10', /messi|maradona/i],
+  ['futbrasil9', /fen[oó]meno|ronaldo: el|tv-id-ronaldo\b/i], ['futbrasil10', /pel[eé]\b|ronaldinho|neymar/i], ['futportugal7', /cristiano|\bcr7\b/i],
+  ['futfrancia10', /zidane/i], ['futboca9', /palermo/i], ['futboca10', /riquelme/i], ['futpenarol8', /pacheco/i],
+];
 const CAMISETAS = [
   ['futintermiami', /inter ?miami/i], ['futpenarol', /pe[ñn]arol|pacheco/i], ['futnacional', /\bnacional\b/i], ['futboca', /\bboca\b|palermo|riquelme/i],
   ['futportugal', /cristiano|\bcr7\b|portugal/i], ['futbarca', /bar[cç]a|barcelona/i], ['futmadrid', /real ?madrid/i],
   ['futbrasil', /brasil|pel[eé]\b|ronaldinho|\bronaldo\b|neymar/i], ['futfrancia', /francia|zidane/i], ['futespana', /espa[ñn]a|laliga|la liga/i],
-  ['futperu', /\bper[uú]\b/i], ['futuruguay', /uruguay|celeste|su[aá]rez|forl[aá]n|cavani/i], ['futargentina', /argentin|messi|maradona/i],
+  ['futperu', /\bper[uú](?![a-z])/i], ['futuruguay', /uruguay|celeste|su[aá]rez|forl[aá]n|cavani/i], ['futargentina', /argentin|messi|maradona/i],
 ];
 const NAVIDADES = ['navidad', 'navrenos', 'navnieve', 'navregalos', 'navarbol', 'navbastones'];
 const CHAVOS = ['chavo', 'chavoflores', 'chavopelota'];
@@ -69,7 +75,8 @@ export function temaDe(ch, bloque, titulo = '') {
   const prog = unoDe(PROGRAMAS, titulo || '') || (varios ? '' : unoDe(PROGRAMAS, ch.name || '')) || (/chespirito/i.test(ch.name || '') ? 'chavo' : '');
   const gen = DE_PELIS.test(bloque || '') || /^(Cine|Series)/.test(ch.cat || '') ? unoDe(GENEROS, ch.name || '') : '';
   const futbolero = tema === 'futbol' || /f[uú]tbol|clubes|deportes/i.test(ch.cat || '');
-  const cami = futbolero ? unoDe(CAMISETAS, (ch.name || '') + ' ' + (ch.key || '')) : '';
+  const quien = (ch.name || '') + ' ' + (ch.key || '');
+  const cami = futbolero ? (/^tv-id-/.test(ch.key || '') && unoDe(JUGADORES, quien)) || unoDe(CAMISETAS, quien) : '';
   let logo = (tema === 'navidad' ? '' : prog || gen || cami) || tema || (navidad ? 'navidad' : '');
   // el Chavo cambia de cosas según el capítulo; Navidad tiene seis versiones, una por canal
   if (logo === 'chavo') logo = CHAVOS[hash(titulo || ch.key) % CHAVOS.length];

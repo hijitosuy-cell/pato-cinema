@@ -96,6 +96,8 @@ const CAMIS = {
   futperu: { a: '#ffffff', b: '#d8102a', t: 'banda', l: '#ffffff', n: '#d8102a', p: '#c80a1e' },
   futintermiami: { a: '#f4a6c8', b: '#1a1a1a', t: 'liso', l: '#f4a6c8', n: '#1a1a1a', p: '#1a1a1a' },
 };
+for (const [k, base, num] of [['futuruguay9', 'futuruguay', '9'], ['futuruguay10', 'futuruguay', '10'], ['futuruguay21', 'futuruguay', '21'], ['futargentina10', 'futargentina', '10'], ['futbrasil10', 'futbrasil', '10'], ['futbrasil9', 'futbrasil', '9'], ['futportugal7', 'futportugal', '7'], ['futfrancia10', 'futfrancia', '10'], ['futboca9', 'futboca', '9'], ['futboca10', 'futboca', '10'], ['futpenarol8', 'futpenarol', '8']]) CAMIS[k] = { ...CAMIS[base], f: base, num };
+for (const k of Object.keys(CAMIS)) CAMIS[k].f ||= k;
 const FUT = TEMA === 'futbol' || !!CAMIS[TEMA];
 { const k = CAMIS[TEMA]; if (k) { const os = (h, f) => '#' + new THREE.Color(h).multiplyScalar(f).getHexString(); P0[TEMA] = { ...P0.futbol, cuerpo: 0xffffff, naranja: os(k.a, .6), noche: k.n, crema: k.b, oro: '#ffffff', pant: [os(k.a, 1.3), k.a, os(k.a, .5)], pant2: [k.p, os(k.p, .45)] }; } }
 const PAL = P0[TEMA];
@@ -430,7 +432,32 @@ navarbol: () => { tapiz((c, w, h) => { c.fillStyle = '#1a6a3c'; c.fillRect(0, 0,
     letras(c.l, c.n);
     const ma = mat({ color: c.a, roughness: .5, side: THREE.DoubleSide }), mb = mat({ color: c.b, roughness: .5, side: THREE.DoubleSide });
     puntas((g, i) => { add(g, ESF, mat({ color: 0xffffff }), [0, 0, 0], [.05, .05, .05]); const tr = new THREE.Shape(); tr.moveTo(0, 0); tr.lineTo(.32, -.09); tr.lineTo(0, -.2); tr.closePath(); const b = grupo(0, -.02, 0, g); const fl = add(b, new THREE.ShapeGeometry(tr, 1), i ? mb : ma, [0, 0, 0]); add(b, new THREE.ShapeGeometry(tr, 1), i ? ma : mb, [0, -.06, .002], [.5, .4, 1]); b.rotation.y = i ? Math.PI : 0; const y0 = b.rotation.y; A((f) => { b.rotation.y = y0 + ciclo(f, 4, i * .5) * .45; fl.scale.x = 1 + ciclo(f, 8, i * .3) * .08; }); });
-    const es = insignia('ai'); const sh = new THREE.Shape(); sh.moveTo(-.13, .13); sh.lineTo(.13, .13); sh.lineTo(.13, -.02); sh.quadraticCurveTo(.13, -.11, 0, -.17); sh.quadraticCurveTo(-.13, -.11, -.13, -.02); sh.closePath(); const g1 = ext(sh, .03); g1.center(); add(es, g1, mat({ color: c.n }), [0, 0, .03], [1.1, 1.1, 1]); add(es, g1, mat({ color: c.a }), [0, 0, .06], [.82, .82, 1]); add(es, new THREE.BoxGeometry(.07, .24, .02), mat({ color: c.b }), [0, -.01, .085], [1, .8, 1]); A((f) => { es.rotation.y = ciclo(f, 1) * .25; });
+    // el escudo: bandera del país o colores del club, y el número si es un jugador
+    const escudo = lienzo(260, 300, (x, w, h) => {
+      const bandas = (cols, vert) => cols.forEach((col, i) => { x.fillStyle = col; vert ? x.fillRect(i * w / cols.length, 0, w / cols.length + 1, h) : x.fillRect(0, i * h / cols.length, w, h / cols.length + 1); });
+      const sol = (cx, cy, r) => { x.fillStyle = '#f6b40e'; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; x.beginPath(); x.moveTo(cx + Math.cos(a - .12) * r, cy + Math.sin(a - .12) * r); x.lineTo(cx + Math.cos(a) * r * 1.9, cy + Math.sin(a) * r * 1.9); x.lineTo(cx + Math.cos(a + .12) * r, cy + Math.sin(a + .12) * r); x.fill(); } x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
+      const B = {
+        futuruguay: () => { bandas(['#fff', '#0038a8', '#fff', '#0038a8', '#fff', '#0038a8', '#fff', '#0038a8', '#fff']); x.fillStyle = '#fff'; x.fillRect(0, 0, w * .45, h * 5 / 9); sol(w * .22, h * .26, 24); },
+        futargentina: () => { bandas(['#74acdf', '#ffffff', '#74acdf']); sol(w / 2, h / 2, 22); },
+        futbrasil: () => { x.fillStyle = '#009c3b'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffdf00'; x.beginPath(); x.moveTo(w / 2, h * .12); x.lineTo(w * .95, h / 2); x.lineTo(w / 2, h * .88); x.lineTo(w * .05, h / 2); x.fill(); x.fillStyle = '#002776'; x.beginPath(); x.arc(w / 2, h / 2, w * .22, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; x.beginPath(); x.arc(w / 2, h * .62, w * .3, Math.PI * 1.2, Math.PI * 1.8); x.stroke(); },
+        futfrancia: () => bandas(['#002395', '#ffffff', '#ed2939'], true),
+        futportugal: () => { x.fillStyle = '#da291c'; x.fillRect(0, 0, w, h); x.fillStyle = '#046a38'; x.fillRect(0, 0, w * .4, h); x.fillStyle = '#ffe900'; x.beginPath(); x.arc(w * .4, h / 2, 34, 0, 7); x.fill(); x.fillStyle = '#da291c'; x.beginPath(); x.arc(w * .4, h / 2, 22, 0, 7); x.fill(); },
+        futespana: () => { bandas(['#aa151b', '#f1bf00', '#f1bf00', '#aa151b']); },
+        futperu: () => bandas(['#d91023', '#ffffff', '#d91023'], true),
+        futpenarol: () => bandas(['#111', '#ffd400', '#111', '#ffd400', '#111'], true),
+        futnacional: () => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a3a9a'; x.fillRect(0, h * .55, w, h * .45); x.fillStyle = '#d8102a'; x.fillRect(0, h * .47, w, h * .08); },
+        futboca: () => { x.fillStyle = '#0a2a8a'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd400'; x.fillRect(0, h * .4, w, h * .2); },
+        futmadrid: () => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d8b04a'; x.lineWidth = 14; x.strokeRect(14, 14, w - 28, h - 28); x.fillStyle = '#5a2a8a'; x.fillRect(w * .3, h * .3, w * .4, h * .12); },
+        futbarca: () => { bandas(['#a8102a', '#1a3a9a', '#a8102a', '#1a3a9a', '#a8102a'], true); x.fillStyle = '#ffd400'; x.fillRect(0, 0, w, h * .12); },
+        futintermiami: () => { x.fillStyle = '#f4a6c8'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1a1a'; x.beginPath(); x.moveTo(0, h * .7); x.lineTo(w, h * .3); x.lineTo(w, h * .45); x.lineTo(0, h * .85); x.fill(); },
+      };
+      (B[c.f] || (() => { x.fillStyle = c.a; x.fillRect(0, 0, w, h); }))();
+      if (c.num) { x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, 0, w, h); x.font = '900 ' + (c.num.length > 1 ? 170 : 200) + 'px Arial Black, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 22; x.strokeStyle = c.n; x.strokeText(c.num, w / 2, h * .5); x.fillStyle = '#ffffff'; x.fillText(c.num, w / 2, h * .5); }
+    });
+    escudo.repeat.set(1 / .26, 1 / .3); escudo.offset.set(.5, .17 / .3);
+    const es = grupo(-1.1, -.68, .78); es.scale.setScalar(2); const sh = new THREE.Shape(); sh.moveTo(-.13, .13); sh.lineTo(.13, .13); sh.lineTo(.13, -.02); sh.quadraticCurveTo(.13, -.11, 0, -.17); sh.quadraticCurveTo(-.13, -.11, -.13, -.02); sh.closePath();
+    const borde = ext(sh, .03); add(es, borde, mat({ color: 0xffd24a, metalness: .6, roughness: .25 }), [0, 0, -.02], [1.12, 1.1, 1]); add(es, new THREE.ShapeGeometry(sh, 24), M({ map: escudo, roughness: .45, clearcoat: .6 }), [0, 0, .075]);
+    A((f) => { es.rotation.y = ciclo(f, 1) * .22; });
     const n = c.e || 0; for (let k = 0; k < n; k++) { const s = add(tele, estrella(5, .06, .025, .02), brilla(0xffd24a, .7), [(k - (n - 1) / 2) * .17, 1.06, .53]); late(s, 3, .35, 1); }
     const pe = insignia('ad'); const tp = lienzo(256, 128, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = '#111111'; for (let k = 0; k < 12; k++) { const px = (k % 6) * w / 6 + (k > 5 ? w / 12 : 0), py = k > 5 ? h * .72 : h * .3; x.beginPath(); for (let j = 0; j < 5; j++) { const a = j / 5 * Math.PI * 2 - Math.PI / 2; x.lineTo(px + Math.cos(a) * 14, py + Math.sin(a) * 16); } x.fill(); } }); const pel = add(pe, ESF, M({ map: tp, roughness: .35, clearcoat: .6 }), [0, 0, .06], [.13, .13, .13]); A((f) => { pel.rotation.y = f / 96 * Math.PI * 4; pel.position.y = Math.abs(ciclo(f, 4)) * .03; });
   };
