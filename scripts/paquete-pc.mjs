@@ -5,8 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const raiz = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = path.join(os.tmpdir(), 'pato-paquete');
 const dest = path.join(tmp, 'Pato Cinema');
 const zip = path.join(os.homedir(), 'Desktop', 'Pato Cinema para otra PC.zip');
