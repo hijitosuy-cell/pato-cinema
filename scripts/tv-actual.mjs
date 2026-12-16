@@ -14,7 +14,7 @@ const ids = [...new Set(Object.values(fuentes).flatMap((f) => f.de.map((d) => d[
 async function leer(id) {
   const vivo = id.startsWith('LV');   for (let i = 0; i < 3; i++) {
     const r = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=UU${vivo ? 'LV' : 'LF'}${id.slice(2)}`, { signal: AbortSignal.timeout(15000) }).catch(() => null);
-    if (r?.ok) { const x = await r.text(); rss.set(id, x.split('<entry>').slice(1).map((e) => [(e.match(/<yt:videoId>([^<]+)/) || [])[1], ent((e.match(/<title>([^<]*)/) || [])[1] || ''), Date.parse((e.match(/<published>([^<]+)/) || [])[1]), +(e.match(/views="(\d+)/) || [])[1] || 0]).filter((v) => v[0] && v[2] && (!vivo || v[3] > 30)).map((v) => v.slice(0, 3))); return; }
+    if (r?.ok) { const x = await r.text(); rss.set(id, x.split('<entry>').slice(1).map((e) => [(e.match(/<yt:videoId>([^<]+)/) || [])[1], ent((e.match(/<title>([^<]*)/) || [])[1] || ''), Date.parse((e.match(/<published>([^<]+)/) || [])[1]), +(e.match(/views="(\d+)/) || [])[1] || 0]).filter((v) => v[0] && v[2] && (vivo ? v[3] > 30 : v[3] > 0)).map((v) => v.slice(0, 3))); return; } // sin vistas = estreno programado que todavía no salió (YouTube muestra «Se estrena…»)
     await espera(800 * (i + 1));
   }
   mal++;
