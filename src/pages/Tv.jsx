@@ -1037,6 +1037,8 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   // abierta con el Prender del control (?lleno=1): el canal arranca a pantalla completa, como una tele.
   // Con el botón Pantalla del control se va a la sala y se vuelve cuando se quiera
   useEffect(() => { if (!new URLSearchParams(location.search).has('lleno')) return; const q = new URLSearchParams(location.search); q.delete('lleno'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); const t1 = setTimeout(() => { if (!fs) fullDeLejos(); }, 1200); const t2 = setTimeout(() => { if (location.hostname === 'localhost' && innerHeight < screen.height - 4 && !f11.current) teclaF11().then((x) => { f11.current = x; }); }, 6000); return () => { clearTimeout(t1); clearTimeout(t2); }; }, []);
+  // en la app de la PC: mientras dura la pantalla completa, la ventana va por encima de la barra de tareas de Windows
+  useEffect(() => { if (location.hostname !== 'localhost') return; const si = fs ? 1 : 0; fetch('pantalla').then((r) => r.json()).then((x) => { if (x.portero >= 3) fetch('pantalla?arriba=' + si, { method: 'POST', headers: { 'x-pato': '1' } }); }).catch(() => {}); }, [!!fs]); // el servidor viejo no sabe hacerlo (apretaría F11)
   useEffect(() => { document.documentElement.classList.toggle('pf-on', pf || lleno); return () => document.documentElement.classList.remove('pf-on'); }, [pf, lleno]);
   const mutedRef = useRef(muted); mutedRef.current = muted; const unmuteRef = useRef(); const needTapRef = useRef(false); needTapRef.current = needTap;
   useEffect(() => { const f = () => { window.__ptvGesture = true; if (needTapRef.current) unmuteRef.current?.(); }; addEventListener('pointerdown', f, true); addEventListener('keydown', f, true);
