@@ -1351,5 +1351,33 @@
     "BBC News Mundo"
    ]
   ]
+ },
+ "tv-europa": {
+  "dias": 3,
+  "de": [
+   [
+    "UCFmMw7yTuLTCuMhpZD5dVsg",
+    "ESPN Fans",
+    0,
+    "resumen",
+    "nba|76ers|lakers|celtics|knicks|warriors|nfl|mlb|béisbol|beisbol|básquet|basquet"
+   ]
+  ]
+ },
+ "tv-intermiami": {
+  "dias": 3,
+  "de": [
+   [
+    "UCiI2VXTiJW0erXRuuuo2ahQ",
+    "MLS Español"
+   ],
+   [
+    "UC08mnbiC4FykqpHqbEWgFcg",
+    "ESPN Deportes",
+    0,
+    "messi|inter miami|\\bmls\\b",
+    ""
+   ]
+  ]
  }
 }

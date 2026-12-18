@@ -7,6 +7,10 @@ const fuentes = JSON.parse(fs.readFileSync('scripts/tv-actual-fuentes.json', 'ut
 const BAD = /#shorts?\b|sorteo|giveaway|onlyfans|\+18|sexy|\bsexo\b|sexual|porn|er[oó]tic|casino|desnud|hot tub|prostit|exclusivo (para )?miembros|solo (para )?miembros/i;
 const ent = (s) => s.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const DIA = 864e5, espera = (n) => new Promise((r) => setTimeout(r, n));
+// noticias y deportes tienen que ser de ahora: nada de estirar el plazo a semanas cuando suben poco. [días, hasta cuánto se puede estirar]
+const CAT = Object.fromEntries(JSON.parse(fs.readFileSync('public/seed/tv/channels.json', 'utf8')).map((c) => [c.key, c.cat]));
+const NOTICIAS = /^Noticias/, DEP_CAT = /^(Deportes|Más deportes|Programas de fútbol|Creadores de fútbol)$/;
+const plazo = (k, d) => (NOTICIAS.test(CAT[k] || '') || /^no-/.test(k) ? [Math.min(d, 2), 1.5] : DEP_CAT.test(CAT[k] || '') || k === 'tv-uydeportes' ? [Math.min(d, 3), 5 / 3] : [d, 4]);
 // hay cuentas que hacen todo en directo: de esas se leen también las grabaciones de los directos (los programados, sin vistas, no)
 const { PROGRAMAS: PRG } = await import('../src/lib/programas.js'); const CON_VIVOS = new Set([...PRG.map((p) => p[0]), 'UCWC7WU0c4fFKqOEMLCnYaKA', 'UCSlUxzqTuLnnvhicqMurTdg', 'UCA4VRT895OOPPHq-pc2V2CQ']);
 for (const f of Object.values(fuentes)) f.de = f.de.flatMap((d) => (CON_VIVOS.has(d[0]) ? [d, ['LV' + d[0].slice(2), ...d.slice(1)]] : [d]));
@@ -30,7 +34,7 @@ for (const [k, f] of antes ? [] : Object.entries(fuentes)) {
   const no = f.no && new RegExp(f.no, 'i'), re = f.re && new RegExp(f.re, 'i');
   const todo = f.de.map(([id, nombre, libre, reP, noP]) => (rss.get(id) || []).filter((v) => v[2] <= ya && !BAD.test(v[1]) && !no?.test(v[1]) && (!re || libre || re.test(v[1])) && (!reP || new RegExp(reP, 'i').test(v[1])) && !(noP && new RegExp(noP, 'i').test(v[1]))).map((v) => [...v, nombre]));
   // primero lo de estos días; si hay poco se estira, pero nunca más allá de cuatro veces el plazo
-  let l = []; for (const m of [1, 2, 4]) { l = todo.flatMap((x) => x.filter((v) => ya - v[2] < f.dias * m * DIA)); if (l.length >= 6) break; }
+  const [dias, tope] = plazo(k, f.dias); let l = []; for (const m of [1, 2, 4].map((m) => Math.min(m, tope))) { l = todo.flatMap((x) => x.filter((v) => ya - v[2] < dias * m * DIA)); if (l.length >= 6) break; }
   l.sort((a, b) => b[2] - a[2]); { const ya = new Set(); l = l.filter((v) => { const k = v[3] + '|' + v[1]; if (ya.has(k)) return false; ya.add(k); return true; }); } // transmisiones de todos los días con el mismo título: solo la última
   // que no salgan muchos seguidos de la misma fuente
   const out = []; while (l.length && out.length < 60) { const u = out.slice(-2).map((v) => v[3]); const i = u.length === 2 && u[0] === u[1] ? l.slice(0, 12).findIndex((v) => v[3] !== u[0]) : 0; out.push(l.splice(Math.max(0, i), 1)[0]); }
