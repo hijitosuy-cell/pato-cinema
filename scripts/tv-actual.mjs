@@ -65,5 +65,18 @@ for (const [id, dir, nombre] of [...PROGRAMAS, ...SENALES]) {
 // cámaras en vivo (animales, ciudades, trenes…): las que están transmitiendo ahora y se dejan ver en otras páginas
 const { camaras } = await import('./tv-camaras.mjs'); Object.assign(c, await camaras(pag, (k) => previas.map((x) => x.c[k]).find((x) => x?.length), BAD));
 if (sinResp > 40) p = previas[0]?.p || []; console.log(`en directo ahora: ${p.length} (${sinResp} sin respuesta)`); for (const x of p) console.log(`   ${[...PROGRAMAS, ...SENALES].find((y) => y[0] === x[0])[2]}: ${x[2]}`);
+// youtubers: los videos que suben se suman adelante de su canal (lo anterior queda). La duración se lee una sola vez por video
+{ const canales = JSON.parse(fs.readFileSync('public/seed/tv/channels.json', 'utf8')).filter((x) => x.ytcanal); const sabidas = new Map();
+  for (const x of previas) for (const [k, l] of Object.entries(x.c || {})) if (k.startsWith('n:')) for (const v of l) if (v[2]) sabidas.set(v[0], v[2]);
+  const dur = async (id) => { if (sabidas.has(id)) return sabidas.get(id); const h = await pag('https://www.youtube.com/watch?v=' + id); const s = +(h.match(/"lengthSeconds":"(\d+)"/) || [])[1] || 0; if (s) sabidas.set(id, s); return s; };
+  let nuevos = 0;
+  for (const ch of canales) {
+    const ya2 = new Set(ch.items.map((v) => v[0])), no = ch.ytno && new RegExp(ch.ytno, 'i'), l = [];
+    for (const cid of ch.ytcanal) { if (!rss.has(cid)) await leer(cid); for (const v of rss.get(cid) || []) if (!ya2.has(v[0]) && ya - v[2] < 45 * DIA && !BAD.test(v[1]) && !no?.test(v[1])) l.push(v); }
+    l.sort((a, b) => b[2] - a[2]); const out = [];
+    for (const v of l.slice(0, 15)) { const s = await dur(v[0]); if (s >= (ch.ytmin || 120) && s <= (ch.ytmax || 3 * 3600)) out.push([v[0], v[1].slice(0, 110), s]); }
+    if (out.length) { c['n:' + ch.key] = out; nuevos += out.length; } else { const vieja = previas.map((x) => x.c?.['n:' + ch.key]).find((x) => x?.length); if (vieja) c['n:' + ch.key] = vieja; }
+  }
+  console.log(`youtubers: ${nuevos} videos nuevos en ${canales.length} canales`); }
 fs.writeFileSync(OUT, JSON.stringify({ t: antes ? antes.t : ya, t2: ya, c, d, p }));
 for (const [k, l] of Object.entries(c)) if (!k.startsWith('cam-')) console.log(`${l.length >= 3 ? '✓' : '✗'} ${k}: ${l.length}${l[0] ? ` · lo último hace ${((ya - l[0][2] * 60000) / 36e5).toFixed(0)} h, lo más viejo ${((ya - Math.min(...l.map((v) => v[2])) * 60000) / DIA).toFixed(0)} días` : ''}`);

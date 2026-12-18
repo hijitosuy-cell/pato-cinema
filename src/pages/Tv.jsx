@@ -415,7 +415,7 @@ export default function Tv() {
   }, [vtLoc, pc]);
   const [on, setOn] = useState(null);
   const [hoy, setHoy] = useState(null); // lo de estos días, que se vuelve a pedir cada media hora
-  useEffect(() => { const t = setInterval(() => { if (!document.hidden) programacionDelDia().then((h) => h && setHoy(h)).catch(() => {}); }, 1800000); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => { if (!document.hidden) programacionDelDia().then((h) => h && setHoy(h)).catch(() => {}); }, 600000); return () => clearInterval(t); }, []);
   useEffect(() => { if (!cargado || cargado.hoy) return; programacionDelDia().then((h) => h && setHoy(h)).catch(() => {}); }, [cargado]); // no llegó a tiempo al prender la tele
   const [vivos, setVivos] = useState({}); // canales de YouTube que están transmitiendo ahora
   const [alAire, setAlAire] = useState(() => new Map()); const [juegos, setJuegos] = useState(() => new Map()); // partidos que se están jugando: cada uno es un canal

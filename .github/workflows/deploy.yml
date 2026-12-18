@@ -1,12 +1,12 @@
-# Publica Pato Cinema en GitHub Pages cada vez que se suben cambios a la rama main, y cada dos horas para tener la programación del día.
+# Publica Pato Cinema en GitHub Pages cada vez que se suben cambios a la rama main, y cada media hora para tener la programación del día.
 name: Publicar en GitHub Pages
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  # cada dos horas: trae las noticias, el deporte y los programas del día
+  # cada media hora: trae las noticias, el deporte, los programas del día y lo nuevo de los youtubers
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '7,37 * * * *'
 permissions:
   contents: read
   pages: write
