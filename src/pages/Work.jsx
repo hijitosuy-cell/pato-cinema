@@ -55,7 +55,8 @@ function WorkView({ w }) {
   const prog = entry.progress?.d ? entry.progress.t / entry.progress.d : 0;
   // la copia libre solo cuenta si se ve en español (hablada en español o con subtítulos en español)
   const esOk = useAsync(() => (w.free && w.iaId && w.lang !== 'es' ? spanishIndex().then((s) => s.has(w.iaId)) : Promise.resolve(true)), [w.id]);
-  const canPlay = (w.free && esOk.data) || sources.length > 0;
+  const enTv = useAsync(() => (w.type === 'tv' || w.free || w.watch ? Promise.resolve(null) : import('../lib/tvcine.js').then((m) => m.tvParaObra(w))), [w.id]);
+  const canPlay = (w.free && esOk.data) || sources.length > 0 || !!enTv.data || !!w.watch?.length;
   // tu copia: lo que subiste a Mi videoteca asociado a esta obra
   const [mine, setMine] = useState([]); const [vtPlay, setVtPlay] = useState(null);
   useEffect(() => { const f = () => videosForWork({ id: w.id, wdId: w.wdId || x.wdId }).then(setMine).catch(() => {}); f(); return onVideoteca(f); }, [w.id, x.wdId]);

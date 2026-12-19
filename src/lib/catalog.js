@@ -127,6 +127,12 @@ export async function getWork(id) {
     return { ...x, genres: x.ai ? ['Hecho con IA', 'Cortometraje'] : ['Cortometraje'], cast: [], directors: [], runtime: x.min || null,
       overview: x.ai ? `Cortometraje hecho con inteligencia artificial, publicado por ${w0.ch}.${w0.es ? ' En español.' : w0.subEs ? ' Con subtítulos en español.' : ' Sin subtítulos en español: puedes activar la traducción automática en el botón CC de YouTube.'}` : `Película de dominio público de la ${w0.ch}.` };
   }
+  if (src === 'pt') {
+    // película de Pato TV
+    const { tvPelis, obraTv } = await import('./tvcine.js'); const { pelis, chs } = await tvPelis();
+    const p = pelis.find((x) => x.id === rest.join('-')); if (!p) throw new Error('No encontrada');
+    return obraTv(p, chs);
+  }
   if (src === 'tm') {
     const [type, tid] = rest;
     const r = await TM.details(type, tid);
@@ -541,7 +547,9 @@ export async function watchFor(w) {
   // en español primero
   list.sort((a, b) => (b.es ? 1 : 0) - (a.es ? 1 : 0));
   const pd = list.find((x) => x.kind === 'commons' || x.kind === 'loc') || null;
-  const embed = list.find((x) => ['yt', 'vimeo', 'nfb', 'dm'].includes(x.kind)) || null;
+  let embed = list.find((x) => ['yt', 'vimeo', 'nfb', 'dm'].includes(x.kind)) || null;
+  // si no hay otra, la de Pato TV (misma película, en español)
+  if (!embed && !pd) embed = await import('./tvcine.js').then((m) => m.tvParaObra(w)).catch(() => null);
   return pd || embed ? { pd, embed } : null;
 }
 export const ytFor = async (w) => (await watchFor(w))?.embed || null;

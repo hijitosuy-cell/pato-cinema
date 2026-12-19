@@ -28,6 +28,8 @@ import { prepararMusica, sonarMusica, callarMusica } from '../lib/musiquita.js';
 import { temaDe } from '../lib/temas.js';
 import { probarVivo, cargando as avisarCarga } from '../lib/ytvivo.js';
 import Guardados from '../components/Guardados.jsx';
+import SugerenciasPato from '../components/SugerenciasPato.jsx';
+import { pensar as pensarCharla } from '../lib/charla.js';
 import SerieCompleta, { capDe, nombreSerie } from '../components/SerieCompleta.jsx';
 import { useGuardados, guardar as guardarPrograma, idGuardado, fotoGuardado } from '../lib/guardados.js';
 import { fetchSub, subLang, isAsr, toVtt, vttUrl, canTranslate, translateVtt, seedSpanish, twoLines } from '../lib/subs.js';
@@ -1055,7 +1057,28 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const pideCod = !!ch.items[0]?.enlazar && !esAgenda(ch.key) && ch.items[0].enlazar !== 'preparando', enLista = esAgenda(ch.key) && !!yt?.vivo;
   useEffect(() => { contarALosCelulares({ pideCod, enLista }); }, [pideCod, enLista]);
   const [mandoQR, setMandoQR] = useState(null); const [codPC, setCodPC] = useState(codigoGuardado); const [enviar, setEnviar] = useState(false); const antCanal = useRef(null);
+  // Pato, el que ayuda a elegir: le hablás desde el control (o escribís) y propone canales acá en la pantalla
+  const [sugPato, setSugPato] = useState(null); const charlaR = useRef({ hist: [], ctx: null, t: 0, n: 0 });
+  const charlaRef = useRef(); charlaRef.current = async (t, nueva) => {
+    const cr = charlaR.current; const id = ++cr.n;
+    if (nueva || Date.now() - cr.t > 15 * 60000) { cr.hist = []; cr.ctx = null; }
+    cr.t = Date.now();
+    const avisar = (x) => { const m = { ...x, id }; decirALosCelulares({ charla: m }); dispatchEvent(new CustomEvent('pato-charla', { detail: m })); };
+    const ahora = (c) => String(onAir(c)?.it?.title || '');
+    avisar({ pensando: true }); setSugPato((x) => (x ? { ...x, pensando: true } : { pensando: true, l: [] }));
+    let r = null, ia = false;
+    try { const { claveIA, pensarIA } = await import('../lib/charla-ia.js'); if (claveIA() && t) { r = await pensarIA(cr.hist, t, channels, ahora); ia = true; } }
+    catch (e) { r = null; if (e?.status === 401) toast('La clave de Claude no anda: revisala en Ajustes', 'Sparkles'); else if (e?.status === 429 || e?.status === 402) toast('Claude no tiene saldo o está saturado: por ahora te ayudo yo', 'Sparkles'); }
+    if (!r) { r = pensarCharla(t, cr.ctx, channels, ahora); cr.ctx = r.ctx; }
+    if (id !== cr.n) return; // mientras pensaba llegó otra cosa
+    const sug = r.sug.map((k) => channels.find((c) => c.key === k)).filter(Boolean).map((c) => ({ key: c.key, n: c.n, name: c.name, foto: thumb(onAir(c)?.it || c.items[0]) || c.logo || null, ahora: ahora(c).slice(0, 90) }));
+    if (r.ir) { const j = channels.findIndex((c) => c.key === r.ir); if (j >= 0 && j !== ci) tune(j); }
+    setSugPato(r.fin ? null : { dice: r.corto || r.dice, l: sug, ir: r.ir, t: Date.now() });
+    avisar({ dice: r.dice, corto: r.corto, sug: sug.map((c) => [c.key, c.n, c.name, c.foto, c.ahora]), ir: r.ir || null, fin: !!r.fin, ia, rapidas: !!r.rapidas });
+  };
+  useEffect(() => { if (!sugPato || sugPato.pensando) return; const x = setTimeout(() => setSugPato(null), sugPato.ir ? 9000 : 60000); return () => clearTimeout(x); }, [sugPato]);
   const cmdRef = useRef(); cmdRef.current = (d) => {
+    if (d?.c === 'charla') { charlaRef.current(String(d.t || '').slice(0, 600), d.nueva); return; } if (d?.c === 'charla-cerrar') { setSugPato(null); return; }
     if (d?.c === 'programas') { const l = paraCel(channels); for (let i = 0; i < l.length; i += 120) decirALosCelulares({ prog: l.slice(i, i + 120) }); return; }
     if (d?.c === 'ver') { agRef.current?.ver(d.id); return; } if (d?.c === 'lista') { setProg((x) => x + 1); return; } if (d?.c === 'codigopc') { guardarCodigoCasa(d.v); return; }
     if (d?.c === 'ch') paso(d.d > 0 ? 1 : -1); else if (d?.c === 'num') tuneNum(d.n); else if (d?.c === 'vol') volBy(d.d);
@@ -1259,6 +1282,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
           {enviar && <EnviarTele ch={ch} video={vref.current} yt={yt} seg={yt?.vivo || yt?.hoy || !air ? 0 : (Date.now() - air.startedAt) / 1000} cel={tel} toast={toast} onClose={() => setEnviar(false)} onControl={cel && (() => { setEnviar(false); setDock(false); setRemoteOpen(true); })}
             onListo={(x) => { setEnviar(false); setMuted(true); toast(`Ya se ve en ${x.n === 'Tele' ? 'la tele' : 'la PC'}. Acá quedó en silencio`, 'Tv'); if (cel) { try { localStorage.setItem('patotv:mando-tele', x.id); } catch {} location.hash = '#/mando'; } }} />}
           {mandoQR && <MandoQR key={String(fs)} id={mandoQR} onClose={() => setMandoQR(null)} />}
+          <SugerenciasPato s={sugPato} onClose={() => setSugPato(null)} onPick={(k) => { const j = channels.findIndex((c) => c.key === k); if (j >= 0) tune(j); setSugPato(null); }} />
           {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}
           {dock && !fs && cel && createPortal(<Canalera key={String(dock)} channels={channels} ci={ci} cat={typeof dock === 'string' ? dock : null} onPick={(i) => tune(i)} onClose={() => setDock(false)} />, document.body)}
           {dock && !fs && !cel && <Dock inline channels={channels} ci={ci} onTune={(i) => tune(i)} onPick={(i) => tune(i)} onClose={() => setDock(false)} />}

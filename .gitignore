@@ -14,3 +14,4 @@ scripts/canales/solo-pc-completas.json
 scripts/canales/solo-pc-pelis.json
 .mando-codigo
 scripts/canales/solo-pc-fotos.json
+public/seed/tv/solo-pc-pelis.json

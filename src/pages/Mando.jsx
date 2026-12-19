@@ -4,6 +4,8 @@ import { conectarCelular, avisarPC } from '../lib/mando.js';
 import { familia, olvidar } from '../lib/familia.js';
 import { useNumero } from '../lib/numero.js';
 import GuiaMando from '../components/GuiaMando.jsx';
+import CharlaPato from '../components/CharlaPato.jsx';
+import PATO_MINI from '../lib/pato-fab.js';
 import FuncionesTele from '../components/FuncionesTele.jsx';
 import { falta, STYLES, useReloj } from '../lib/funciones.js';
 
@@ -23,6 +25,7 @@ export default function Mando({ id: id0, local, app }) {
   const masProg = (l) => setProg((p) => ({ ...p, ...Object.fromEntries(l.map((x) => [x[0], x])) }));
   const pedirProg = () => { if (local) masProg(local.programas()); else cx.current?.mandar({ c: 'programas' }); };
   const [fam, setFam] = useState(familia);
+  const [charla, setCharla] = useState(false);
   useEffect(() => { const f = () => setFam(familia()); addEventListener('patotv:familia', f); return () => removeEventListener('patotv:familia', f); }, []);
   const ir = (x) => { if (x === id) return; setTele({}); setSt('conectando'); setId(x); };
   // si este aparato no está prendido y hay otro de casa que sí, se prueba con ese
@@ -107,6 +110,7 @@ export default function Mando({ id: id0, local, app }) {
           </>}
           {!estadoTxt && queElegir && <button className="mando-elegir" onClick={abrirOpc}><Ico name="ListChecks" size={17} /> {queElegir}</button>}
           {local && <button className="mando-cerrar" onClick={local.cerrar} aria-label="Cerrar el control"><Ico name="X" size={18} /></button>}
+          {(local || st === 'listo') && <button className={'mando-pato' + (local ? ' con-cerrar' : '')} onClick={() => { vibrar(); setCharla(true); }} aria-label="Hablar con Pato: te ayuda a elegir qué mirar"><img src={PATO_MINI} alt="" /><span>¿Qué miro?</span></button>}
         </div>
         <div className={'mando-fun' + (local ? '' : ' cinco')}>
           <button onClick={() => m({ c: 'atras' })} aria-label="Volver al último canal"><Ico name="Undo2" size={18} /><span>Volver</span></button>
@@ -144,6 +148,7 @@ export default function Mando({ id: id0, local, app }) {
           : tele.elegir?.length ? <ul>{tele.elegir.map(([v, t, c]) => <li key={v}><button onClick={() => { m({ c: 'ver', id: v }); setOpc(false); }}><img src={`https://i.ytimg.com/vi/${v}/mqdefault.jpg`} alt="" /><span><b>{t}</b><small>{c}</small></span></button></li>)}</ul>
             : <p>Buscando qué está en vivo…</p>}
       </div>}
+      {charla && <CharlaPato mandar={m} respuesta={tele.charla} onCerrar={() => setCharla(false)} />}
       {lista && <GuiaMando modo={lista} prog={prog} pedir={pedirProg} tele={tele} onPick={(k) => { m({ c: 'pick', key: k }); setLista(false); }} onClose={() => setLista(false)} />}
     </div>
   );

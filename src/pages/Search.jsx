@@ -91,6 +91,7 @@ function SearchMain({ q }) {
   useEffect(() => setText(q), [q]);
   useEffect(() => { const t = setTimeout(() => { if (text !== q) location.replace(`#/buscar?q=${encodeURIComponent(text)}`); }, 450); return () => clearTimeout(t); }, [text]);
   const res = useAsync(() => (q.trim().length > 1 ? search(q.trim()) : Promise.resolve(null)), [q]);
+  const tv = useAsync(() => (q.trim().length > 1 ? import('../lib/tvcine.js').then((m) => m.buscarEnTv(q.trim())) : Promise.resolve(null)), [q]);
   const works = (res.data || []).filter((r) => r.kind !== 'person');
   const people = (res.data || []).filter((r) => r.kind === 'person');
   const movies = works.filter((w) => w.type !== 'tv'), series = works.filter((w) => w.type === 'tv');
@@ -121,6 +122,10 @@ function SearchMain({ q }) {
           {rooms.length > 0 && <div className="nfx-rooms">{rooms.map(({ c, d }) => <a key={c.key + d.key} className="nfx-room" href={bx(c.key, d.key)}><Ico name={c.icon} size={16} /><span>{d.title || d.name}</span><small>{c.name}</small></a>)}</div>}
           {res.loading && <Loader text="Buscando en el archivo…" />}
           {type === 'all' && people.length > 0 && <section className="section"><h2 className="h2" style={{ marginBottom: 14 }}>Personas</h2><div className="people">{people.map((p) => <PersonCard key={p.id} p={{ ...p, role: p.dept === 'Directing' ? 'Dirección' : p.dept === 'Acting' ? 'Interpretación' : p.dept }} />)}</div></section>}
+          {(tv.data?.canales.length > 0 || tv.data?.pelis.length > 0) && type !== 'tv' && <section className="section"><h2 className="h2 sect-h"><Ico name="Tv" size={22} /> En Pato TV</h2>
+            {tv.data.canales.length > 0 && <div className="nfx-rooms">{tv.data.canales.map((c) => <a key={c.key} className="nfx-room" href="#/tv" onClick={(e) => { e.preventDefault(); import('../lib/tvcine.js').then((m) => m.irAlCanal(c.key)); }}><Ico name="Tv" size={16} /><span>{c.name}</span><small>{c.tipo === 'p' ? 'Canal de películas' : 'Canal de series'}</small></a>)}</div>}
+            {tv.data.pelis.length > 0 && <div className="grid-posters">{tv.data.pelis.map((w) => <Tape key={w.id} item={w} sub={[w.year, 'Pato TV'].filter(Boolean).join(' · ')} />)}</div>}
+          </section>}
           {show.map(([t, l]) => (l.length ? <section key={t} className="section"><h2 className="h2 sect-h"><Ico name={t === 'tv' ? 'Tv' : 'Film'} size={22} /> {t === 'tv' ? 'Series' : 'Películas'}</h2><div className="grid-posters">{l.map((w) => <Tape key={w.id} item={w} />)}</div></section> : null))}
           {res.data && !res.data.length && <div className="empty"><div className="big"><Ico name="Search" size={48} /></div><p>No encontré nada con «{q}». Prueba con el título original o mira las salas de abajo.</p></div>}
         </>

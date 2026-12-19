@@ -8,6 +8,7 @@ import { Icon, toast } from '../components/ui.jsx';
 import { jfTest } from '../lib/jellyfin.js';
 import { providerLogos } from '../lib/tmdb.js';
 import { clientId, cloudStatus, onCloud, signIn, signOut, syncNow } from '../lib/cloud.js';
+import { claveIA, guardarClaveIA, probarClaveIA } from '../lib/charla-ia.js';
 
 export default function Settings() {
   const st = useStore((s) => s.settings);
@@ -82,6 +83,8 @@ export default function Settings() {
         <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={st.tvMode} onChange={(e) => setSetting('tvMode', e.target.checked)} /> Abrir el reproductor en modo TV retro por defecto</label>
         <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={st.dvdMenus !== false} onChange={(e) => setSetting('dvdMenus', e.target.checked)} /> Mostrar el botón «Menú DVD» en series y sagas</label>
       </div>
+
+      <PatoIA />
 
       <div className="glass panel stack">
         <h2 className="h2" style={{ fontSize: 26 }}><Ico name="Download" size={20} className="inl" /> Tus datos</h2>
@@ -206,6 +209,22 @@ function CloudPanel() {
         <p className="faint" style={{ margin: 0, fontSize: 13.5 }}>Se activa cuando la app está publicada en internet con su permiso de Google configurado. Mientras tanto, puedes pasar tus datos a otro dispositivo con «Exportar» e «Importar» más abajo.</p>
       )}
       {st.error && <p className="faint" style={{ margin: 0, fontSize: 13, color: '#ff8fa3' }}>{st.error}</p>}
+    </div>
+  );
+}
+
+// Pato con inteligencia artificial: la clave de Claude de la propia persona, guardada solo en este aparato
+function PatoIA() {
+  const [hay, setHay] = useState(() => !!claveIA()); const [k, setK] = useState(''); const [estado, setEstado] = useState('');
+  const guardar = async () => { const v = k.trim(); if (!/^sk-ant-/.test(v)) { setEstado('Esa no parece una clave de Claude: empieza con «sk-ant-».'); return; } guardarClaveIA(v); setK(''); setEstado('Probando…'); const r = await probarClaveIA(); if (r === 'ok') { setHay(true); setEstado('¡Lista! Ahora Pato charla con inteligencia artificial.'); } else { guardarClaveIA(''); setHay(false); setEstado(r === 'mala' ? 'La clave no anda: revisá que esté completa.' : r === 'sin-permiso' ? 'La clave no tiene permiso para usar Claude.' : 'No se pudo comprobar: revisá la conexión.'); } };
+  return (
+    <div className="glass panel stack">
+      <h2 className="h2" style={{ fontSize: 26 }}><Ico name="Sparkles" size={20} className="inl" /> Pato con inteligencia artificial</h2>
+      <p className="muted" style={{ margin: 0 }}>Con una clave de Claude, a Pato le hablás de lo que quieras desde el control, como a una persona, y te ayuda a elegir qué mirar. Sin clave, Pato igual te ayuda, pero entiende menos cosas.</p>
+      <p className="muted" style={{ margin: 0 }}>La clave se pone en el aparato donde se ve la tele (esta PC o la tele) y queda guardada solo acá. Se consigue en <b>platform.claude.com</b>, en «API Keys»; Anthropic cobra lo que se usa: una charla cuesta unos pocos centavos de dólar.</p>
+      {hay ? <div className="row" style={{ gap: 10, alignItems: 'center' }}><span><Ico name="CheckCircle2" size={16} className="inl" /> Pato ya usa inteligencia artificial en este aparato.</span><button className="btn" onClick={() => { guardarClaveIA(''); setHay(false); setEstado('Clave borrada.'); }}>Borrar la clave</button></div>
+        : <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); guardar(); }}><input className="input" type="password" autoComplete="off" spellCheck={false} placeholder="Pegá tu clave de Claude (sk-ant-…)" value={k} onChange={(e) => setK(e.target.value)} style={{ flex: 1, minWidth: 0 }} /><button className="btn" type="submit">Guardar</button></form>}
+      {estado && <p className="faint" style={{ margin: 0 }} role="status">{estado}</p>}
     </div>
   );
 }
