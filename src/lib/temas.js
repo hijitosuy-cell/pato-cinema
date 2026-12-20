@@ -13,7 +13,7 @@ const POR_BLOQUE = {
   'Videojuegos y colecciones': 'coleccion',
   'Documentales y ciencia': 'docu', 'Viajes y aventura': 'docu', 'Animales': 'docu', 'Ciudades del mundo': 'docu', 'Cámaras en vivo': 'docu',
   'Épocas de la historia': 'docu', 'Cultura y pensamiento': 'docu', 'Oficios y profesiones': 'docu', 'Autos, motos y máquinas': 'docu', 'Cocina, hogar y salud': 'docu',
-  'Misterio y terror': 'terror', 'Conspiraciones y ovnis': 'terror',
+  'Misterio y terror': 'terror', 'Crímenes y casos reales': 'terror', 'Conspiraciones y ovnis': 'terror',
   'Cristianos': 'fe',
 };
 

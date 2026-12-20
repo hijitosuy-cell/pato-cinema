@@ -110,9 +110,9 @@ export default function Mando({ id: id0, local, app }) {
           </>}
           {!estadoTxt && queElegir && <button className="mando-elegir" onClick={abrirOpc}><Ico name="ListChecks" size={17} /> {queElegir}</button>}
           {local && <button className="mando-cerrar" onClick={local.cerrar} aria-label="Cerrar el control"><Ico name="X" size={18} /></button>}
-          {(local || st === 'listo') && <button className={'mando-pato' + (local ? ' con-cerrar' : '')} onClick={() => { vibrar(); setCharla(true); }} aria-label="Hablar con Pato: te ayuda a elegir qué mirar"><img src={PATO_MINI} alt="" /><span>¿Qué miro?</span></button>}
         </div>
-        <div className={'mando-fun' + (local ? '' : ' cinco')}>
+        <div className={'mando-fun' + (local ? ' cinco' : ' seis')}>
+          <button className="pato" disabled={!local && st !== 'listo'} onClick={() => { vibrar(); setCharla(true); }} aria-label="Pato te ayuda a elegir qué mirar: hablale o escribile"><img src={PATO_MINI} alt="" /><span>¿Qué veo?</span></button>
           <button onClick={() => m({ c: 'atras' })} aria-label="Volver al último canal"><Ico name="Undo2" size={18} /><span>Volver</span></button>
           <button onClick={() => { vibrar(); setFun('fav'); }} aria-label="Guardar para ver más tarde y mis canales favoritos"><Ico name="Bookmark" size={18} /><span>Guardar</span></button>
           <button className={tele.dormir ? 'on' : ''} onClick={() => { vibrar(); setFun('timer'); }} aria-label="Temporizador: apagar sola la tele"><Ico name="Timer" size={18} /><span>{tele.dormir ? falta(tele.dormir) : 'Dormir'}</span></button>

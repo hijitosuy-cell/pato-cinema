@@ -121,6 +121,7 @@ const CATS = [
   ['Juguetes y coleccionismo', (c) => c.cat === 'Juguetes y coleccionismo'],
   ['Clima y naturaleza', (c) => c.cat === 'Clima y naturaleza'],
   ['Misterio y terror', (c) => c.cat === 'Misterio y terror'],
+  ['Crímenes y casos reales', (c) => c.cat === 'Crímenes y casos reales'],
   ['Ciencia, historia y tecnología', (c) => c.cat === 'Ciencia e historia'],
   ['Videojuegos', (c) => c.cat === 'Videojuegos'],
   ['Exploración y aventura', (c) => c.cat === 'Exploración y aventura'],

@@ -3234,8 +3234,6 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 @media (max-width: 640px) { .pato-sug { padding: 10px; } .pato-sug ul { grid-template-columns: 1fr 1fr; gap: 6px; } .pato-sug-txt small { display: none; } }
 
 /* el botón de Pato en el control y la charla */
-.mando .mando-pato { flex: none; margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 8px; border-radius: 14px; background: #ffb21a; color: #2a1400; font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
-.mando .mando-pato img { width: 30px; height: 30px; object-fit: contain; }
 .mando-pantalla > span { min-width: 0; }
 .mando-pantalla > span strong, .mando-pantalla > span small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .charla-pato { gap: 8px; z-index: 5; }
@@ -3273,3 +3271,14 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .mando-lista.charla-pato { background: #0e0a1c; }
 .charla-sug button { width: 100%; min-width: 0; box-sizing: border-box; }
 .charla-sug .txt { flex: 1; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* el botón de Pato va en la fila del control, como uno más */
+.mando .mando-fun.mando-fun.seis { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; } .mando.mando .mando-fun.seis button { font-size: clamp(9.5px, 2.6vw, 11.5px); padding: 0 1px; }
+.mando.mando .mando-fun button.pato { background: #ffb21a; color: #2a1400; } .mando.mando .mando-fun button.pato:disabled { opacity: .45; }
+.mando .mando-fun button.pato img { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.charla-llamada > small { min-height: 16px; font-size: 13px; color: rgba(255,255,255,.7); }
+.charla-grabando { flex: none; display: flex; align-items: center; gap: 10px; padding: 2px 0 8px; }
+.charla-grabando button { flex: none; height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; }
+.charla-grabando .cancelar { width: 52px; background: #3c3c46; }
+.charla-grabando .enviar { padding: 0 20px; background: #1fa855; font-size: 16px; font-weight: 800; }
+.charla-grabando .tiempo { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 20px/1 inherit; font-variant-numeric: tabular-nums; color: #fff; }
+.charla-grabando .tiempo i { width: 12px; height: 12px; border-radius: 50%; background: #ff4d4d; animation: pato-late 1s infinite; }

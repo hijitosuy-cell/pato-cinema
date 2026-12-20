@@ -6,8 +6,10 @@ export const llano = (s) => String(s || '').toLowerCase().normalize('NFD').repla
 // [lo que dice la persona, cómo lo nombra Pato, grupos de canales, palabras en el nombre o la descripción del canal]
 const GANAS = [
   ['reir', /\b(rei(r|rme|rnos)|risa|gracios|divert|comedia|humor|chiste|boludez|pavada|me cague de risa|sketch)/, 'para reírte', ['Humor', 'Series'], /humor|comedia|chavo|sitcom|risa|parodia|sketch|stand ?up|casados con hijos|simpson|seinfeld|friends|sabados felices/],
-  ['intriga', /\b(intriga|suspenso|misterio|enganch|crimen|crimenes|asesin|policial|detective|investigacion|caso|resolver)/, 'con intriga', ['Misterio y terror', 'Conspiraciones y ovnis'], /crimen|misterio|investigaci|forense|caso|detective|policial|asesin|enigma|inexplicable|conspiraci/],
-  ['miedo', /\b(miedo|terror|susto|asust|horror|paranormal|fantasma|espant|zombi)/, 'para pasar miedo', ['Misterio y terror'], /terror|miedo|paranormal|fantasma|horror|leyenda|creepy|escalofri/],
+  ['intriga', /\b(intriga|suspenso|misterio|enganch|crimen|crimenes|asesin|policial|detective|investigacion|caso|resolver)/, 'con intriga', ['Crímenes y casos reales', 'Conspiraciones y ovnis'], /crimen|misterio|investigaci|forense|caso|detective|policial|asesin|enigma|inexplicable|conspiraci/],
+  ['miedo', /\b(miedo|terror|susto|asust|horror|paranormal|fantasma|espant|zombi)/, 'para pasar miedo', ['Misterio y terror'], /terror|miedo|paranormal|fantasma|horror|creepy|escalofri|embrujad|dross|leyendas? (de terror|urbana)/],
+  ['docu', /\b(documental|documentales|docu|docus|reportaje)/, 'de documentales', ['Documentales y ciencia', 'Épocas de la historia', 'Animales'], /document|reportaje|timeline|discovery|dw\b/],
+  ['historia', /\b(historia|historic|imperio|guerra|guerras|roma|romanos|egipto|antigu|edad media|vikingo|nazi|faraon|civilizacion)/, 'de historia', ['Épocas de la historia', 'Documentales y ciencia'], /histori|imperio|guerra|civiliz|epoca|antigu|egipto|roma|faraon|vikingo/],
   ['aprender', /\b(aprend|saber|curios|ensen|educativ|cultura|conocer|entender|explica|ciencia|historia|document)/, 'para aprender algo', ['Ciencia, historia y tecnología', 'Documentales', 'Documentales y ciencia', 'Épocas de la historia', 'Arte y pensamiento', 'Cultura', 'Oficios y profesiones'], /ciencia|historia|document|explica|aprend|curios|universo|cerebro|tecnolog|filosof|arte/],
   ['relajar', /\b(relaj|tranqui|calma|dormir|sueno|descans|paz|chill|desenchuf|estres|cansad|suave)/, 'para relajarte', ['Para relajarse', 'Cámaras en vivo', 'Clima y naturaleza', 'Animales', 'Viajes'], /relaj|naturaleza|lluvia|paisaje|lofi|calma|chimenea|acuario|playa|bosque|camara|animales/],
   ['comer', /\b(comiendo|comer|almorz|cenar|ceno|cenando|merend|desayun|picada|mientras como|con la comida)/, 'para mirar mientras comés', ['Humor', 'Series', 'Youtubers', 'Viajes', 'Cocina', 'Concursos y realities'], /humor|sitcom|viaj|cocina|youtuber|concurso|chavo|simpson/],
@@ -80,7 +82,7 @@ export function pensar(dicho, ctx0, channels, ahora = () => '') {
   const sueltas = t.split(' ').filter((w) => w.length >= 4 && !NO_DICE.has(w) && !GANAS.some(([, re]) => re.test(w)));
   let porNombre = [];
   if (sueltas.length && !otro) {
-    const res = sueltas.map((w) => new RegExp('\\b' + escapa(w.replace(/s$/, '')), 'i'));
+    const res = sueltas.map((w) => new RegExp('\\b' + escapa(w.replace(/(es|s)$/, '')) + '(s|es)?\\b', 'i'));
     porNombre = channels.map((c) => { const n = llano(c.name), d = texto(c, ahora(c)); let p = 0; for (const r of res) { if (r.test(n)) p += 10; else if (r.test(d)) p += 3; } return [c, p]; }).filter((x) => x[1] >= Math.max(6, res.length * 3)).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
   }
   if (nuevas.length) ctx.ganas = nuevas; else if (!otro && porNombre.length) ctx.ganas = [];
@@ -91,7 +93,7 @@ export function pensar(dicho, ctx0, channels, ahora = () => '') {
   if (!otro) ctx.ofrecidos = [];
   const visto = new Set([...ctx.ofrecidos]);
   const ganas = GANAS.filter((g) => ctx.ganas.includes(g[0]));
-  const ok = (c) => !visto.has(c.key) && c.g !== 'En inglés con subtítulos' && !c.flojo && c.items?.length && (ctx.chicos ? c.kids || /Infantil|Dibujos|Nick/.test(c.g || '') : !(c.kids && !ganas.some((g) => ['dibujos', 'chicos'].includes(g[0]))));
+  const ok = (c) => !visto.has(c.key) && c.g !== 'En inglés con subtítulos' && !c.flojo && (c.items?.length >= 3 || c.live || c.vivo) && (ctx.chicos ? c.kids || /Infantil|Dibujos|Nick/.test(c.g || '') : !(c.kids && !ganas.some((g) => ['dibujos', 'chicos'].includes(g[0]))));
   let elegidos;
   { 
     const puntos = channels.filter(ok).map((c) => {
@@ -105,7 +107,7 @@ export function pensar(dicho, ctx0, channels, ahora = () => '') {
     const porGrupo = {}; elegidos = [];
     for (const [c] of puntos) { if ((porGrupo[c.g] = (porGrupo[c.g] || 0) + 1) > 2) continue; elegidos.push(c); if (elegidos.length >= 12) break; }
     // lo que nombró va primero; si además dijo qué ganas tiene, se completa con eso
-    if (porNombre.length && !otro) { const pn = porNombre.filter(ok); elegidos = ganas.length ? [...new Set([...pn, ...elegidos])] : pn; }
+    if (porNombre.length && !otro) { let pn = porNombre.filter(ok); if (ganas.length) pn = pn.filter((c) => { const d = texto(c, ahora(c)); return ganas.some(([, , , grupos, pal]) => grupos.includes(c.g) || pal.test(d)); }); elegidos = ganas.length ? [...new Set([...pn, ...elegidos])] : pn; }
   }
   const sug = elegidos.slice(0, 4);
   if (!sug.length) { ctx.ofrecidos = []; return { dice: otro ? 'Ya te mostré todo lo que tengo de eso. ¿Probamos con otra cosa? ' + PREGUNTA : 'De eso no encontré nada en la tele. ' + PREGUNTA, sug: [], ctx, rapidas: true }; }
