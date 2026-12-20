@@ -29,6 +29,8 @@ import { temaDe } from '../lib/temas.js';
 import { probarVivo, cargando as avisarCarga } from '../lib/ytvivo.js';
 import Guardados from '../components/Guardados.jsx';
 import SugerenciasPato from '../components/SugerenciasPato.jsx';
+import CharlaPato from '../components/CharlaPato.jsx';
+import PATO_MINI from '../lib/pato-fab.js';
 import { pensar as pensarCharla } from '../lib/charla.js';
 import SerieCompleta, { capDe, nombreSerie } from '../components/SerieCompleta.jsx';
 import { useGuardados, guardar as guardarPrograma, idGuardado, fotoGuardado } from '../lib/guardados.js';
@@ -1060,6 +1062,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const [mandoQR, setMandoQR] = useState(null); const [codPC, setCodPC] = useState(codigoGuardado); const [enviar, setEnviar] = useState(false); const antCanal = useRef(null);
   // Pato, el que ayuda a elegir: le hablás desde el control (o escribís) y propone canales acá en la pantalla
   const [sugPato, setSugPato] = useState(null); const charlaR = useRef({ hist: [], ctx: null, t: 0, n: 0 });
+  const [charlaTv, setCharlaTv] = useState(false); const mandarCharla = (d) => { if (d?.c === 'charla') charlaRef.current(String(d.t || '').slice(0, 600), d.nueva); else if (d?.c === 'charla-cerrar') setSugPato(null); };
   const charlaRef = useRef(); charlaRef.current = async (t, nueva) => {
     const cr = charlaR.current; const id = ++cr.n;
     if (nueva || Date.now() - cr.t > 15 * 60000) { cr.hist = []; cr.ctx = null; }
@@ -1118,6 +1121,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const porApagar = hasta && hasta - Date.now() < 60000;
   useEffect(() => { contarALosCelulares({ ant: chAnt ? [chAnt.n, chAnt.name] : null, dormir: hasta, apagada: false, favs, suave, soloFav, look, fin: !!finProg }); }, [chAnt?.key, chAnt?.n, hasta, favs, suave, soloFav, look, !!finProg]);
   const extra = <>
+    <button className="rk pato" onClick={() => { setRemoteOpen(false); setCharlaTv(true); }} aria-label="Pato te ayuda a elegir qué mirar: hablale o escribile" title="¿Qué veo? Pato te ayuda a elegir"><img src={PATO_MINI} alt="" /><small>¿Qué veo?</small></button>
     <button className="rk" onClick={volver} disabled={!chAnt} aria-label={chAnt ? `Volver al canal ${chAnt.n}, ${chAnt.name}` : 'Volver al canal anterior'} title={chAnt ? `Volver al ${chAnt.n} · ${chAnt.name} (R)` : 'Volver al último canal (R)'}><Ico name="Undo2" size={17} /><small>Volver</small></button>
     <button className={'rk' + (esFav ? ' fav' : '')} onClick={favorito} aria-label={esFav ? 'Quitar de favoritos' : 'Agregar a favoritos'} title="Favorito"><Ico name="Heart" size={17} /><small>Favorito</small></button>
     <button className={'rk' + (hasta ? ' on' : '')} onClick={() => { setRemoteOpen(false); setFun(true); }} aria-label="Temporizador: apagar sola la tele, favoritos y más" title="Temporizador y más (S)"><Ico name="Timer" size={17} /><small>{hasta ? falta(hasta) : cel ? 'Dormir' : 'Temporizador'}</small></button>
@@ -1282,6 +1286,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
           </div>, document.body)}
           {enviar && <EnviarTele ch={ch} video={vref.current} yt={yt} seg={yt?.vivo || yt?.hoy || !air ? 0 : (Date.now() - air.startedAt) / 1000} cel={tel} toast={toast} onClose={() => setEnviar(false)} onControl={cel && (() => { setEnviar(false); setDock(false); setRemoteOpen(true); })}
             onListo={(x) => { setEnviar(false); setMuted(true); toast(`Ya se ve en ${x.n === 'Tele' ? 'la tele' : 'la PC'}. Acá quedó en silencio`, 'Tv'); if (cel) { try { localStorage.setItem('patotv:mando-tele', x.id); } catch {} location.hash = '#/mando'; } }} />}
+          {charlaTv && createPortal(<div className="charla-tv"><CharlaPato mandar={mandarCharla} onCerrar={() => setCharlaTv(false)} /></div>, (fs && document.fullscreenElement) || document.body)}
           {mandoQR && <MandoQR key={String(fs)} id={mandoQR} onClose={() => setMandoQR(null)} />}
           <SugerenciasPato s={sugPato} onClose={() => setSugPato(null)} onPick={(k) => { const j = channels.findIndex((c) => c.key === k); if (j >= 0) tune(j); setSugPato(null); }} />
           {/* la guía se abre debajo de la tele: los botones de canal, volumen, etc. siguen a mano; elegir un canal no la cierra */}

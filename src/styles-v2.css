@@ -3282,3 +3282,8 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .charla-grabando .enviar { padding: 0 20px; background: #1fa855; font-size: 16px; font-weight: 800; }
 .charla-grabando .tiempo { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 20px/1 inherit; font-variant-numeric: tabular-nums; color: #fff; }
 .charla-grabando .tiempo i { width: 12px; height: 12px; border-radius: 50%; background: #ff4d4d; animation: pato-late 1s infinite; }
+/* ¿Qué veo? en el control de la pantalla: un botón más, y la charla en un panel al costado */
+.remote .rm-extra .rk.pato { background: #ffb21a; color: #2a1400; } .remote .rm-extra .rk.pato img { width: 18px; height: 18px; object-fit: contain; flex: none; }
+.charla-tv { position: fixed; z-index: 2147483000; right: 16px; top: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); color: #fff; font-family: Inter, system-ui, sans-serif; }
+.charla-tv .mando-lista { padding: 14px 16px; }
+@media (max-width: 600px) { .charla-tv { inset: 0; width: auto; border-radius: 0; } }

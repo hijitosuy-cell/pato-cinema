@@ -28,9 +28,9 @@ export default function GuiaMando({ tele, prog: prog0, pedir, modo, onPick, onCl
   // la portada de una categoría: un canal suyo con foto, sin repetir
   const tapas = useMemo(() => { const u = new Set(), r = {}; for (const [k, l] of grupos) { const c = l.find((x) => !u.has(x[3]) && prog[x[3]]?.[1]?.[0] && !prog[x[3]][1][0].startsWith('l:')) || l[0]; if (c) { u.add(c[3]); r[k] = c; } } return r; }, [grupos, prog]);
   return (
-    <div className="mando-lista gm" role="dialog" aria-label={m === 'guia' ? 'Guía de programas' : 'Canales'}>
+    <div className="mando-lista gm" role="dialog" aria-label={m === 'guia' ? 'Canales' : 'Guía de programas'}>
       <header><button onClick={atras} aria-label="Volver"><Ico name="ArrowLeft" size={20} /></button><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Canal, número o programa" aria-label="Buscar" /></header>
-      <div className="gm-m" role="group" aria-label="Qué ver">{[['canales', 'Canales', 'Rows3'], ['guia', 'Guía', 'LayoutGrid']].map(([k, t, i]) => <button key={k} className={m === k ? 'on' : ''} aria-pressed={m === k} onClick={() => { setM(k); setCat(k === 'guia' ? cat || TODOS : null); setQ(''); }}><Ico name={i} size={17} /> {t}</button>)}</div>
+      <div className="gm-m" role="group" aria-label="Qué ver">{[['guia', 'Canales', 'Rows3'], ['canales', 'Guía', 'LayoutGrid']].map(([k, t, i]) => <button key={k} className={m === k ? 'on' : ''} aria-pressed={m === k} onClick={() => { setM(k); setCat(k === 'guia' ? cat || TODOS : null); setQ(''); }}><Ico name={i} size={17} /> {t}</button>)}</div>
       {dentro && !n && <nav ref={chips}>{grupos.map(([k, l]) => <button key={k} className={(cat || TODOS) === k ? 'on' : ''} onClick={() => setCat(k)}>{k === VIVO ? '● ' : ''}{k} · {l.length}</button>)}</nav>}
       <div className="gm-c" ref={cuerpo}>
         {!todos.length ? null : !dentro ? <div className="gm-g">{grupos.map(([k, l]) => <button key={k} className={k === VIVO ? 'vivo' : ''} onClick={() => setCat(k)}>{tapas[k] && <Tapa p={prog[tapas[k][3]]} nombre={k} />}<span><b>{k}</b><small>{l.length} {l.length === 1 ? 'canal' : 'canales'}</small></span></button>)}</div>
