@@ -47,8 +47,16 @@ const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const idDe = (it) => it.local || it.casa || it.yt || it.url;
 let va0 = null; const anclas = new Map();
 const reanclar = () => { va0 = null; anclas.clear(); };
-function ancla(ch, total) {
+function ancla(ch, total, cuando) {
   const g = anclas.get(ch.key); if (g?.items === ch.items) return g.ms;
+  // la lista cambió con la tele prendida (llegó lo nuevo del día): lo que está al aire sigue en el mismo minuto
+  if (g) {
+    const tot = g.items.reduce((a, b) => a + b.dur, 0); let t = (((cuando + g.ms - EPOCH) / 1000 + desfase(ch)) % tot + tot) % tot, k = 0;
+    while (k < g.items.length - 1 && t >= g.items[k].dur) t -= g.items[k++].dur;
+    const i = ch.items.findIndex((it) => idDe(it) === idDe(g.items[k])); let ms = g.ms;
+    if (i >= 0) { let p = t; for (let j = 0; j < i; j++) p += ch.items[j].dur; ms = (p - (((cuando - EPOCH) / 1000 + desfase(ch)) % total)) * 1000; }
+    anclas.set(ch.key, { items: ch.items, ms }); return ms;
+  }
   va0 ||= vaLeer(); const v = va0[ch.key], now = Date.now(); let ms = 0;
   if (v && !v.hoy && !ch.items[0]?.cam && now - v.ini < 12 * 36e5) {
     let p = (now - v.ini) / 1000; const i = ch.items.findIndex((it) => idDe(it) === v.id);
@@ -59,7 +67,7 @@ function ancla(ch, total) {
 function onAir(ch, now = Date.now()) {
   const total = ch.items.reduce((a, b) => a + b.dur, 0);
   if (!total) return null;
-  let t = (((now + ancla(ch, total) - EPOCH) / 1000 + desfase(ch)) % total + total) % total; // cada canal va desfasado
+  let t = (((now + ancla(ch, total, now) - EPOCH) / 1000 + desfase(ch)) % total + total) % total; // cada canal va desfasado
   for (let i = 0; i < ch.items.length; i++) {
     const it = ch.items[i];
     if (t < it.dur) {
@@ -690,7 +698,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const [ccLang, setCcLang] = useState(() => { try { return localStorage.getItem('patotv:cclang') || 'es'; } catch { return 'es'; } });
   const ccRef = useRef(() => {}); const ytTracks = useRef([]); const ytStart = useRef(null);
   const [yt, setYt] = useState(null);  // programa de un canal oficial de YouTube
-  const finYt = useRef(null); /* cuándo tendría que terminar el video de YouTube que está en pantalla */ const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 }); const shifts = useRef({});
+  const finYt = useRef(null); /* cuándo tendría que terminar el video de YouTube que está en pantalla */ const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const porDonde = useRef({}); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 }); const shifts = useRef({});
   // el navegador no dejó arrancar con sonido (si fue por un cambio rápido de canal, no es eso y no se calla nada)
   const callar = (v) => (e) => { if (e?.name !== 'NotAllowedError') return; autoMuted.current = true; v.muted = true; setMuted(true); v.play().catch(() => {}); setNeedTap(true); };
   // lo de estos días, uno atrás del otro: primero lo más nuevo que no se vio
@@ -731,7 +739,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
       // un capítulo nunca se corta: si cuando se cumple su hora todavía se está viendo (hubo publicidad o se trabó), se espera a que termine
       // de verdad, y si terminó antes se pasa enseguida; la programación del canal se corre lo que haga falta
       const ms = Math.max(1000, (a.it.dur - a.offset) * 1000 + 800); finYt.current = a.it.cam ? null : { t: Date.now() + ms, ck: ch.key, yk: prog0.k };
-      const end = setTimeout(() => { if (ytLiveOn.current && !a.it.cam) return; if (finYt.current && (ytState.current === 1 || ytState.current === 3)) { finYt.current.espera = Date.now(); return; } finYt.current = null; setProg((x) => x + 1); }, ms);
+      const end = setTimeout(() => { if (ytLiveOn.current && !a.it.cam) return; if (finYt.current && (ytState.current === 1 || ytState.current === 3 || aMedias(prog0.k))) { finYt.current.espera = Date.now(); return; } finYt.current = null; setProg((x) => x + 1); }, ms);
       return () => { clearTimeout(s); clearTimeout(end); finYt.current = null; };
     }
     setYt(null);
@@ -821,6 +829,9 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
       if (d?.event === 'onReady' || d?.event === 'initialDelivery' || d?.event === 'infoDelivery') ytListo.current = true;
       const st = d?.info?.playerState ?? (d?.event === 'onStateChange' ? d.info : undefined);
       const antes = ytState.current; if (st !== undefined) ytState.current = st;
+      // por dónde va de verdad el video: es lo que decide si un capítulo terminó, no el reloj
+      if (typeof d?.info?.currentTime === 'number' && !yt.vivo) { const x = porDonde.current, i = d.info; if (x.k !== yt.k) porDonde.current = { k: yt.k, t: 0, dur: 0, movio: 0, n: 0, ult: 0 }; const y = porDonde.current; if (!i.videoData?.video_id || !yt.id || i.videoData.video_id === yt.id) { if (i.duration > 0) y.dur = i.duration; if (i.currentTime > y.t + 0.2) { y.t = i.currentTime; y.movio = Date.now(); if (y.t - (y.desde || 0) > 60) { y.n = 0; y.desde = y.t; } } } }
+      if (st === 0 && antes !== 0 && aMedias(yt.k) && retomar()) return; // YouTube avisó «terminó» en el medio: se sigue desde ahí
       if (st === 0 && antes !== 0 && !yt.vivo && !yt.hoy && !yt.list && finYt.current?.yk === yt.k) { terminarYt(); return; }
       { const c = d?.info?.captions; if (c?.tracklist?.length) ytTracks.current = c.tracklist; else if (c?.track?.languageCode && !ytTracks.current.length) ytTracks.current = [c.track]; }
       if (st === 1) { if (anteDe.current !== yt.k) { anteDe.current = yt.k; setAnte(yt.k); } setYtOn(true); setYtWait(false); setStatic(false); if (ytNuevo.current && Date.now() - ytNuevo.current > 900) { ytNuevo.current = 0; ytStart.current?.(); } ytCmd('setPlaybackQuality', ['hd1080']); }
@@ -849,13 +860,14 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
       const malo = d?.event === 'onError' || (d?.info?.videoData?.errorCode && d.info.videoData.video_id === yt.id);
       // video que YouTube no deja ver (borrado, bloqueado en el país…): se pasa solo al programa siguiente
       if (malo && yt.hoy) { if (malVisto.current === yt.k) return; malVisto.current = yt.k; if (![2, 5].includes(d?.info)) marcarMalo(yt.id); otroDeHoy(true); return; }
+      if (malo && aMedias(yt.k) && (Date.now() - porDonde.current.ult < 8000 || retomar())) return; // se cortó la conexión en el medio: se retoma en el mismo minuto
       if (malo && malVisto.current !== yt.k) { malVisto.current = yt.k; setStatic(true); if (yt.id && ![2, 5].includes(d?.info)) marcarMalo(yt.id); const a = onAir(ch, now2()); shifts.current[ch.key] = shift.current.ms += Math.max(1, (a ? a.it.dur - a.offset : 60) + 1) * 1000; setProg((x) => x + 1); }
     };
     window.addEventListener('message', onMsg);
     reintentosSonido.current = 0; pedidoSonido.current = 0; ytState.current = -1; ytLiveOn.current = !!yt.vivo; ytTracks.current = [];
     // arranque automático: si no empezó, se le vuelve a dar play (sin sonido, que los navegadores siempre permiten)
     const kick = setInterval(() => {
-      const st = ytState.current; { const f = finYt.current; if (f?.espera && Date.now() - f.espera > 15 * 60000) { terminarYt(); return; } } if (st === 1 || st === 3) { tries = 0; return; }
+      const st = ytState.current; { const f = finYt.current; if (f?.espera && Date.now() - Math.max(f.espera, porDonde.current.k === f.yk ? porDonde.current.movio : 0) > 5 * 60000) { terminarYt(); return; } } if (st === 1 || st === 3) { tries = 0; return; }
       if (st === 0) { if (yt.vivo) finVivo(); else if (yt.hoy) { if (Date.now() - yt.k > 4000) otroDeHoy(); } else if (yt.list) ytCmd('nextVideo'); else if (yt.suelto && Date.now() - yt.k > 4000) { setStatic(true); setYt(listaDe(ch.items[0])); } return; } tries++;
       if (tries >= (sonando.current ? 6 : 2)) { ytCmd('mute'); setNeedTap(true); }
       ytCmd('playVideo');
@@ -865,6 +877,9 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
     }, 1500);
     return () => { window.removeEventListener('message', onMsg); clearInterval(kick); };
   }, [yt]);
+  // ¿el video de YouTube arrancó y todavía le falta? Entonces no se cambia de programa
+  const aMedias = (k) => { const p = porDonde.current; return p.k === k && p.movio > 0 && p.dur > 0 && p.t < p.dur - 12; };
+  const retomar = () => { const p = porDonde.current; if (!yt?.id || p.n >= 4) return false; p.n++; p.ult = Date.now(); setStatic(true); ytState.current = -1; ytCmd('loadVideoById', [yt.id, Math.max(0, Math.floor(p.t - 2))]); return true; };
   const ytListen = () => { const w = ytRef.current?.contentWindow; if (!w) return; [0, 600, 1500].forEach((ms) => setTimeout(() => w.postMessage(JSON.stringify({ event: 'listening', id: 'ptv', channel: 'widget' }), '*'), ms)); };
   const terminarYt = () => { const f = finYt.current; if (!f) return; finYt.current = null; const d = Date.now() - f.t; if (Math.abs(d) > 2500 && shift.current.ci === f.ck) shifts.current[f.ck] = shift.current.ms -= d; setProg((x) => x + 1); };
   const ytCmd = (func, args = []) => ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');

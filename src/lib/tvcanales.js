@@ -69,7 +69,7 @@ export const aplicarDelDia = (list, hoy) => {
     // cámaras en vivo: las que GitHub encontró transmitiendo en su última pasada
     if (c.items[0]?.cam) { const v = hoy[c.key]?.filter((x) => !mal.has(x[0])); return [v?.length ? { ...c, items: v.map(([yt, title]) => ({ yt, title, dur: c.items[0].dur, cam: true })) } : c]; }
     // youtubers: lo que subieron estos días va primero, y después todo lo de siempre
-    if (c.ytcanal) { const n = (hoy['n:' + c.key] || []).filter((v) => !mal.has(v[0]) && !c.items.some((x) => x[0] === v[0])); return [n.length ? { ...c, items: [...n, ...c.items] } : c]; }
+    if (c.ytcanal) { const n = (hoy['n:' + c.key] || []).filter((v) => !mal.has(v[0]) && !c.items.some((x) => (x.yt || x[0]) === v[0])).map((v) => (Array.isArray(v) ? { yt: v[0], title: v[1], dur: v[2], es: c.es } : v)).filter((v) => v.dur > 0); return [n.length ? { ...c, items: [...n, ...c.items] } : c]; }
     const it = c.items[0], l = it?.feed && hoy[c.key]?.filter((v) => !mal.has(v[0])); if (!l) return [c];
     // sin casi nada nuevo, el canal descansa (salvo que esté transmitiendo): mejor eso que repetir cosas viejas
     if (l.length < 3) return [{ ...c, flojo: true }];
