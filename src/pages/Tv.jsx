@@ -21,7 +21,8 @@ import { actual, permitidos } from '../lib/perfiles.js';
 import { alternarAviso, avisado, useAvisos } from '../lib/avisos.js';
 import FuncionesTele from '../components/FuncionesTele.jsx';
 import { useNumero } from '../lib/numero.js';
-import { mudarCanales, useFavoritos, useLuzBaja, useReloj, falta, favoritos, useSoloFav, pasoFav, STYLES } from '../lib/funciones.js';
+import { IMAGEN, useEncuadre } from '../lib/encuadre.js';
+import { useImagen, mudarCanales, useFavoritos, useLuzBaja, useReloj, falta, favoritos, useSoloFav, pasoFav, STYLES } from '../lib/funciones.js';
 import { numerar, tandaDe, descOf, marcarVisto, marcarMalo, sinRepetir, directos, programacionDelDia, agendaDeportes, delServidor, aplicarDelDia, siguienteDeHoy, marcarHoy, cuando, grabadosDe, boton, ES_TV, MUNDO, ESPANA, ORDEN_GUIA, desfase } from '../lib/tvcanales.js';
 import { guardarCodigoCasa } from '../lib/casa.js';
 import { prepararMusica, sonarMusica, callarMusica } from '../lib/musiquita.js';
@@ -307,8 +308,10 @@ function ChLogo({ c, air }) {
 }
 function Epg({ channels, ci, now, onPick }) {
   const start = Math.floor(now / 1800000) * 1800000; // desde la media hora en punto
-  const W = (SPAN / 60000) * PX;
-  const x = (t) => ((t - start) / 60000) * PX;
+  const [an, setAn] = useState([0, 236, 76]); // ancho de la grilla, de la columna de canales y alto de fila: las dos horas ocupan todo el ancho que haya
+  const px = Math.max(PX, (an[0] - an[1]) / (SPAN / 60000));
+  const W = Math.floor((SPAN / 60000) * px);
+  const x = (t) => ((t - start) / 60000) * px;
   const groups = useMemo(() => {
     const m = new Map();
     channels.forEach((c, k) => { const g = tandaDe(c) || catOf(c); if (!m.has(g)) m.set(g, []); m.get(g).push([c, k]); });
@@ -316,12 +319,15 @@ function Epg({ channels, ci, now, onPick }) {
   }, [channels]);
   const [cat, setCat] = useState(groups[0]?.[0]);
   const scroller = useRef(); const secs = useRef({});
+  // solo se dibujan las secciones que están cerca de lo que se ve: con más de mil canales, la guía entera era pesada
+  const [tope, setTope] = useState(0); const altos = useMemo(() => { let y = 40; return groups.map(([, l]) => { const a = y; y += 38 + l.length * an[2]; return [a, y]; }); }, [groups, an[2]]);
+  useEffect(() => { const sc = scroller.current; if (!sc) return; const m = () => { const cs = getComputedStyle(sc.querySelector('.epg-grid')), f = sc.querySelector('.epg-row'); setAn([sc.clientWidth, parseFloat(cs.getPropertyValue('--chw')) || 236, f?.offsetHeight || 76]); }; const o = new ResizeObserver(m); o.observe(sc); return () => o.disconnect(); }, []);
   const nav = useRef();
   // la categoría activa siempre queda a la vista en la barra (en el celular es horizontal)
   useEffect(() => { const n = nav.current, b = n?.querySelector('.epg-cat.on'); if (n && b && n.scrollWidth > n.clientWidth) n.scrollTo({ left: b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); }, [cat]);
   const salto = useRef(0);
   const jump = (n) => { salto.current = Date.now(); setCat(n); const el = secs.current[n], sc = scroller.current; if (el && sc) sc.scrollTo({ top: el.offsetTop - 40, behavior: 'smooth' }); };
-  const onScroll = () => { const sc = scroller.current; if (!sc || Date.now() - salto.current < 900) return; let cur = groups[0]?.[0]; for (const n of [...groups.map(([g]) => g), 'Pluto']) { const el = secs.current[n]; if (el && el.offsetTop - 60 <= sc.scrollTop) cur = n; } if (cur !== cat) setCat(cur); };
+  const onScroll = () => { const sc = scroller.current; if (sc) { const q = Math.floor(sc.scrollTop / 400) * 400; if (q !== tope) setTope(q); } if (!sc || Date.now() - salto.current < 900) return; let cur = groups[0]?.[0]; for (const n of [...groups.map(([g]) => g), 'Pluto']) { const el = secs.current[n]; if (el && el.offsetTop - 60 <= sc.scrollTop) cur = n; } if (cur !== cat) setCat(cur); };
   const blocks = (c) => {
     if (c.items[0]?.enlazar) return [{ t: c.items[0].title, a: start, b: start + SPAN, nota: c.key === CANAL_DEPORTES ? 'En directo y próximos' : c.key === CANAL_PROGRAMAS ? 'Los que están al aire ahora' : 'Entrá y seguí los pasos' }];
     if (c.items[0]?.hoy) return [{ t: c.items[0].title, a: start, b: start + SPAN, hoy: cuando(c.items[0].hoy[0][2]) }];
@@ -346,20 +352,21 @@ function Epg({ channels, ci, now, onPick }) {
         </nav>
         <div className="epg-scroll" ref={scroller} onScroll={onScroll}>
           <div className="epg-grid" style={{ '--w': `${W}px` }}>
-            <div className="epg-ruler"><span className="epg-corner"><b>Hoy</b> {hm(new Date(now))}</span><div className="epg-times">{[0, 1, 2, 3].map((h) => <span key={h} style={{ left: h * 30 * PX }}>{hm(new Date(start + h * 1800000))}</span>)}</div></div>
-            {groups.map(([n, l]) => (
+            <div className="epg-ruler"><span className="epg-corner"><b>Hoy</b> {hm(new Date(now))}</span><div className="epg-times">{[0, 1, 2, 3].map((h) => <span key={h} style={{ left: h * 30 * px }}>{hm(new Date(start + h * 1800000))}</span>)}</div></div>
+            {groups.map(([n, l], gi) => (
               <React.Fragment key={n}>
                 <div className="epg-sec" ref={(el) => { secs.current[n] = el; }}><span>{n}</span></div>
-                {l.map(([c, k]) => (
+                {altos[gi][1] < tope - 1200 || altos[gi][0] > tope + 2600 ? <div style={{ height: l.length * an[2] }} /> : l.map(([c, k]) => (
                   <div key={c.key} className={'epg-row' + (k === ci ? ' on' : '')}>
                     <button className="epg-ch" onClick={() => onPick(k)} title={descOf(c)} aria-label={`Canal ${c.n}: ${c.name}. ${descOf(c)}`}><b>{c.n}</b><ChLogo c={c} air={c.live ? null : onAir(c, now)} /></button>
                     <div className="epg-line">
                       {blocks(c).map((bk, j) => {
                         const l0 = Math.max(0, x(bk.a)), r = Math.min(W, x(bk.b)); if (r - l0 < 2) return null;
                         const nowOn = bk.a <= now && now < bk.b, luego = bk.a > now + 60000, si = luego && avisado(avs, idAv(c, bk));
+                        const an0 = r - l0, mini = an0 < 74, corto = an0 < 150;
                         return (
-                          <button key={j} className={'epg-prog' + (nowOn ? ' now' : '') + (bk.live ? ' live' : '')} style={{ left: l0, width: r - l0 - 2 }} onClick={() => (luego ? avisar(c, bk) : onPick(k))} title={luego ? `${bk.t} · ${si ? 'quitar el aviso' : 'avisame cuando empiece'}` : bk.t}>
-                            <b>{luego && r - l0 > 90 && <Ico name="BellRing" size={13} className={'epg-av' + (si ? ' on' : '')} />}{bk.t}</b><small>{bk.nota ? bk.nota : bk.hoy ? `Lo más nuevo · ${bk.hoy}` : bk.live ? '● En vivo · señal oficial' : nowOn ? `Ahora · ${left(bk)}` : `${hm(new Date(bk.a))} – ${hm(new Date(bk.b))}${bk.y ? ` · ${bk.y}` : ''}`}</small>
+                          <button key={j} aria-label={bk.t} className={'epg-prog' + (mini ? ' mini' : '') + (nowOn ? ' now' : '') + (bk.live ? ' live' : '')} style={{ left: l0, width: r - l0 - 2 }} onClick={() => (luego ? avisar(c, bk) : onPick(k))} title={luego ? `${bk.t} · ${si ? 'quitar el aviso' : 'avisame cuando empiece'}` : bk.t}>
+                            <b>{luego && r - l0 > 170 && <Ico name="BellRing" size={13} className={'epg-av' + (si ? ' on' : '')} />}{bk.t}</b><small>{bk.nota ? bk.nota : bk.hoy ? `Lo más nuevo · ${bk.hoy}` : bk.live ? '● En vivo · señal oficial' : nowOn ? (corto ? left(bk) : `Ahora · ${left(bk)}`) : corto ? hm(new Date(bk.a)) : `${hm(new Date(bk.a))} – ${hm(new Date(bk.b))}${bk.y ? ` · ${bk.y}` : ''}`}</small>
                             {nowOn && !bk.live && !bk.hoy && !bk.nota ? <i style={{ width: `${((now - bk.a) / (bk.b - bk.a)) * 100}%` }} /> : null}
                           </button>
                         );
@@ -696,7 +703,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   // subtítulos de los programas de YouTube: apagados salvo que se pidan; el idioma se elige (español de entrada)
   const [ytCc, setYtCc] = useState(() => { try { const v = localStorage.getItem('patotv:ytcc'); return v === null ? null : v === '1'; } catch { return null; } });
   const [ccLang, setCcLang] = useState(() => { try { return localStorage.getItem('patotv:cclang') || 'es'; } catch { return 'es'; } });
-  const ccRef = useRef(() => {}); const ytTracks = useRef([]); const ytStart = useRef(null);
+  const ccRef = useRef(() => {}); const imagenRef = useRef(); const ytTracks = useRef([]); const ytStart = useRef(null);
   const [yt, setYt] = useState(null);  // programa de un canal oficial de YouTube
   const finYt = useRef(null); /* cuándo tendría que terminar el video de YouTube que está en pantalla */ const liveNo = useRef({}); const ytLiveOn = useRef(false); const ytRef = useRef(); const ytState = useRef(-1); const porDonde = useRef({}); const ytMuted = useRef(true); const skipRef = useRef(0); const shift = useRef({ ci: -1, ms: 0 }); const shifts = useRef({});
   // el navegador no dejó arrancar con sonido (si fue por un cambio rápido de canal, no es eso y no se calla nada)
@@ -993,6 +1000,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
       else if (b === 'arriba' || b === 'abajo') { e.preventDefault(); tune(ci + (b === 'arriba' ? 1 : -1)); }
       else if (b === 'izq' || b === 'der') { e.preventDefault(); tune(ci + (b === 'der' ? 1 : -1)); }
       else if (b === 'anterior' || e.key === 'r') { e.preventDefault(); volverRef.current(); }
+      else if (e.key === 'z') { e.preventDefault(); imagenRef.current?.(); }
       else if (b === 'funciones' || e.key === 's') { e.preventDefault(); setFun((x) => !x); }
       else if (b === 'celular' || e.key === 'q') { e.preventDefault(); abrirMandoRef.current?.(true); }
       else if (b === 'ok') { e.preventDefault(); if (hayNum()) irNum(); else if (needTapRef.current) unmuteRef.current?.(); else if (ES_TV && !fs) full('screen'); else setDock(true); }
@@ -1128,6 +1136,12 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const volverRef = useRef(); volverRef.current = volver;
   // favoritos, luz baja y apagado programado
   const [fun, setFun] = useState(false); const [favs, setFavs] = useFavoritos(); const [suave, setSuave] = useLuzBaja(); const [soloFav, setSoloFav] = useSoloFav(); const zf = soloFav && favs.length > 1; /* zapping entre favoritos: se avisa con un corazón al lado del canal */ const alternarSolo = () => { toast(soloFav ? 'Zapping por todos los canales' : 'Zapping solo en tus favoritos', 'Heart'); setSoloFav(!soloFav); };
+  // la imagen: se agranda sola cuando el video trae franjas negras pegadas
+  const [imagen, setImagen] = useImagen(); const zoomYt = useEncuadre(yt && !yt.tw && !yt.vivo && !yt.cam ? yt.hoy?.[0] || yt.id : null, imagen, screenRef);
+  const cambiarImagen = (m) => { const k = m || IMAGEN[(IMAGEN.findIndex((x) => x[0] === imagen) + 1) % IMAGEN.length][0]; setImagen(k); toast(`Imagen: ${IMAGEN.find((x) => x[0] === k)[1].toLowerCase()}`, 'Maximize'); }; imagenRef.current = cambiarImagen;
+  // «se ve o se escucha mal»: ese video no vuelve a salir en este aparato y la tele sigue con el próximo
+  const malaCopia = air && !air.it.live && !air.it.enlazar && !air.it.cam && !air.it.local && !yt?.tw && !yt?.vivo && (yt?.hoy?.[0] || yt?.id || air.it.iaId) || null;
+  const quitarCopia = () => { if (!malaCopia) return; marcarMalo(malaCopia); setFun(false); toast('Listo: ese video no sale más', 'Check'); if (yt?.hoy) { otroDeHoy(true); return; } setStatic(true); shifts.current[ch.key] = shift.current.ms += Math.max(1, air.it.dur - air.offset + 1) * 1000; setProg((x) => x + 1); };
   const esFav = favs.includes(ch.key); const favorito = () => { setFavs(esFav ? favs.filter((k) => k !== ch.key) : [...favs, ch.key]); toast(esFav ? `${ch.name} ya no está en favoritos` : `${ch.name} quedó en favoritos`, 'Heart'); };
   const [hasta, setHasta] = useState(null); useReloj(hasta); const apagarRef = useRef(); apagarRef.current = onApagar;
   const finProg = air && !air.it.live && !air.it.enlazar && !yt?.vivo && !yt?.hoy && air.endsAt > Date.now() ? +new Date(air.endsAt) : null;
@@ -1136,10 +1150,10 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   const porApagar = hasta && hasta - Date.now() < 60000;
   useEffect(() => { contarALosCelulares({ ant: chAnt ? [chAnt.n, chAnt.name] : null, dormir: hasta, apagada: false, favs, suave, soloFav, look, fin: !!finProg }); }, [chAnt?.key, chAnt?.n, hasta, favs, suave, soloFav, look, !!finProg]);
   const extra = <>
-    <button className="rk pato" onClick={() => { setRemoteOpen(false); setCharlaTv(true); }} aria-label="Pato te ayuda a elegir qué mirar: hablale o escribile" title="¿Qué veo? Pato te ayuda a elegir"><img src={PATO_MINI} alt="" /><small>¿Qué veo?</small></button>
+    <button className="rk pato" onClick={() => { setRemoteOpen(false); setCharlaTv(true); }} aria-label="Pato te ayuda a elegir qué mirar: hablale o escribile" title="¿Qué veo? Pato te ayuda a elegir"><img src={PATO_MINI} alt="" /><small>Elegir</small></button>
     <button className="rk" onClick={volver} disabled={!chAnt} aria-label={chAnt ? `Volver al canal ${chAnt.n}, ${chAnt.name}` : 'Volver al canal anterior'} title={chAnt ? `Volver al ${chAnt.n} · ${chAnt.name} (R)` : 'Volver al último canal (R)'}><Ico name="Undo2" size={17} /><small>Volver</small></button>
     <button className={'rk' + (esFav ? ' fav' : '')} onClick={favorito} aria-label={esFav ? 'Quitar de favoritos' : 'Agregar a favoritos'} title="Favorito"><Ico name="Heart" size={17} /><small>Favorito</small></button>
-    <button className={'rk' + (hasta ? ' on' : '')} onClick={() => { setRemoteOpen(false); setFun(true); }} aria-label="Temporizador: apagar sola la tele, favoritos y más" title="Temporizador y más (S)"><Ico name="Timer" size={17} /><small>{hasta ? falta(hasta) : cel ? 'Dormir' : 'Temporizador'}</small></button>
+    <button className={'rk' + (hasta ? ' on' : '')} onClick={() => { setRemoteOpen(false); setFun(true); }} aria-label="Temporizador: apagar sola la tele, favoritos y más" title="Temporizador y más (S)"><Ico name="Timer" size={17} /><small>{hasta ? falta(hasta) : 'Más'}</small></button>
     {cel && <button className={'rk' + (salas ? ' on' : '')} onClick={() => { setRemoteOpen(false); setDock(false); if (!salas) window.scrollTo({ top: 0, behavior: 'smooth' }); setSalas(!salas); }} aria-label="Cambiar el estilo de la sala" aria-expanded={salas}><Ico name="Palette" size={17} /><small>Sala</small></button>}
   </>;
   const [perf, setPerf] = useState(false);
@@ -1169,7 +1183,7 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
   useEffect(() => { contarALosCelulares({ gd: { puede: !!progG, ya: yaG, titulo: tituloCorto(progG?.title || ''), n: gdL.length, abierto: gdOpen, lista: gdL.slice(0, 40).map((g) => [idGuardado(g), tituloCorto(g.title), fotoGuardado(g)]) } }); }, [progG && idGuardado(progG), yaG, gdL, gdOpen]);
   const guardadosPanel = gdOpen && <Guardados dentro={dentro} abrir={gdAbrir} onAbierto={() => setGdAbrir(null)} onClose={() => setGdOpen(false)} />;
   const seriePanel = scOpen && esSerie && <SerieCompleta ch={ch} dentro={dentro} abrir={scAbrir} onAbierto={() => setScAbrir(null)} onClose={() => setScOpen(false)} />;
-  const funciones = fun && <FuncionesTele serie={serieProps} guardar={guardarProps} onPerfiles={() => { setFun(false); setPerf(true); }} yo={yo.n} {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
+  const funciones = fun && <FuncionesTele serie={serieProps} guardar={guardarProps} onPerfiles={() => { setFun(false); setPerf(true); }} yo={yo.n} imagen={imagen} onImagen={cambiarImagen} onMala={malaCopia ? quitarCopia : null} {...{ ch, channels, hasta, finProg, favs, suave, soloFav }} onSoloFav={alternarSolo} ant={chAnt} onDormir={dormir} onFav={favorito} onSuave={() => setSuave(!suave)} onIr={(n) => { tuneNum(n); setFun(false); showOsd(); }} onApagar={onApagar} onClose={() => setFun(false)} />;
   useEffect(() => { contarALosCelulares({ n: ch.n, name: ch.name, key: ch.key, title: air?.it.title || '', muted: muted || needTap }); }, [ch.key, air?.it.title, muted, needTap]);
   const [volVe, setVolVe] = useState(false); const volT = useRef();
   const avisoKick = useRef(0);
@@ -1209,8 +1223,8 @@ function TvSet({ channels, onVivo, onApagar, yo, onPerfil }) {
                   else if (fs && !IOS && Math.abs(o) > 40 && Math.abs(o) > Math.abs(d) * 1.5) { const sube = parado ? o > 0 : o < 0; volBy((sube ? 1 : -1) * Math.min(.5, Math.abs(o) / 300)); } }}
                 onClick={() => { if (needTap) unmute(); else showOsd(); }} onDoubleClick={() => full('screen')}>
                 {yt?.pluto ? <div className="crt-pluto">{ch.logo && <img src={ch.logo} alt="" referrerPolicy="no-referrer" />}<b>{ch.name.replace(' · Pluto TV', '')}</b><button onClick={() => abrirPluto(yt.tw)}>Ver en Pluto TV</button><small>Se abre en su propia ventana, encima de la tele; al cambiar de canal se cierra sola</small></div> : yt?.tw && <iframe ref={twRef} key={yt.k + (muted || (needTap && !IOS) ? 'm' : '')} className="crt-yt tw" title={air?.it.title || 'Directo'} allow="autoplay; fullscreen; encrypted-media" src={yt.pluto ? `https://pluto.tv/latam/live-tv/${yt.tw}/` : yt.kick ? `https://player.kick.com/${yt.tw}?autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}` : `https://player.twitch.tv/?channel=${yt.tw}${IOS ? '' : '&controls=false'}&parent=${location.hostname}&autoplay=${!IOS || muted}&muted=${muted || (needTap && !IOS)}`} />}
-                {frame && <iframe key={frame.k} ref={ytRef} className="crt-yt" style={yt && !yt.tw ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen} src={frame.src} />}
-                <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
+                {frame && <iframe key={frame.k} ref={ytRef} className="crt-yt" style={yt && !yt.tw ? (zoomYt > 1 && !ytWait ? { transform: `scale(${zoomYt.toFixed(3)})` } : undefined) : { visibility: 'hidden', pointerEvents: 'none' }} title={air?.it.title || 'Pato TV'} allow="autoplay; encrypted-media; picture-in-picture" onLoad={ytListen} src={frame.src} />}
+                <video ref={vref} playsInline preload="auto" style={yt ? { visibility: 'hidden' } : imagen === 'llenar' ? { objectFit: 'cover' } : undefined}>{sub && <track key={sub.url} kind="subtitles" src={sub.url} srcLang="es" label={sub.label} default />}</video>
                 {air?.it.radio && !yt && <Radio ch={ch} it={air.it} />}
                 <canvas ref={noiseRef} width={160} height={120} className={'crt-noise' + (staticOn ? ' on' : '')} />
                 <Cortina abierta={telon} promo={placa ? promo : null} cargando={!placa} air={yt?.hoy ? { it: { yt: yt.hoy[0] } } : yt?.vivo ? { it: { yt: yt.vivo } } : air} titulo={yt?.vivo ? yt.t || ch.vivo?.title || ch.name : yt?.hoy ? yt.hoy[1] : air?.it.title} vivo={!!yt?.vivo} callado={osd} quieta={ES_TV} tema={estilo.tema} logo={estilo.logo} />

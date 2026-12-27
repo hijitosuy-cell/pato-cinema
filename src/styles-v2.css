@@ -3287,3 +3287,46 @@ html:not(.pf-on) .ptv.con-3d .crt:not(:fullscreen) > :is(.crt-antenna, .crt-feet
 .charla-tv { position: fixed; z-index: 2147483000; right: 16px; top: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); color: #fff; font-family: Inter, system-ui, sans-serif; }
 .charla-tv .mando-lista { padding: 14px 16px; }
 @media (max-width: 600px) { .charla-tv { inset: 0; width: auto; border-radius: 0; } }
+
+/* —— Pulido de Pato TV (diciembre 2026) —— */
+/* guía: ocupa todo el ancho, los programas muy cortos no muestran letras sueltas y la línea de la hora no tapa los títulos */
+.epg .epg-prog { padding: 8px 14px; }
+.epg .epg-prog b, .epg .epg-prog small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.epg .epg-prog b svg { display: inline-block; vertical-align: -2px; margin-right: 5px; }
+.epg .epg-prog.mini { padding: 0; background: #14141f; } .epg .epg-prog.mini b, .epg .epg-prog.mini small { display: none; }
+.epg .epg-prog.mini::after { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(255,255,255,.28); }
+.epg .epg-prog.mini.now { background: #262640; } .epg .epg-prog.mini.now::after { background: #ffd25a; }
+.epg .epg-now { z-index: 0; opacity: .55; box-shadow: none; } .epg-line { z-index: 1; }
+.epg .epg-row { transition: background .15s; } .epg .epg-row:hover { background: rgba(255,255,255,.025); }
+.epg .epg-scroll { scrollbar-width: none; overscroll-behavior: contain; }
+.ptv-guide .epg .ptv-gh { padding: 2px 22px 4px; }
+/* control: los cuatro botones de funciones, iguales y con el nombre entero */
+.remote.remote .rm-extra .rk, .remote.remote .rm-extra .rk:first-child, .remote.remote .rm-extra .rk:last-child { flex: 1 1 0; }
+.remote.remote .rm-extra { gap: 4px; } .remote.remote .rm-extra small { font-size: 9px; letter-spacing: -.1px !important; overflow: visible; opacity: .95; }
+@media (min-width: 1021px) { .ptv-side > .remote.remote { width: 214px; padding-inline: 12px; } }
+/* sin barra de desplazamiento a la vista */
+html:has(.crt) { scrollbar-width: none !important; } html:has(.crt)::-webkit-scrollbar { width: 0 !important; display: none !important; }
+/* opciones de imagen */
+.fun .fun-otro { margin-top: 14px; } .fun .fun-mala { margin-top: 8px; white-space: normal; text-align: left; }
+.crt-yt { transition: transform .35s ease; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: reduce) { .crt-yt { transition: none; } }
+
+/* Ajustes: dos columnas en pantallas anchas, sin media pantalla vacía */
+.tmdb-mark { padding: 1px 6px; border-radius: 5px; font-size: 11px; letter-spacing: .06em; color: #04222b; background: linear-gradient(90deg, #90cea1, #01b4e4); }
+.ajustes { max-width: 900px; margin-inline: auto; }
+@media (min-width: 1150px) {
+  .ajustes { display: block; max-width: 1360px; columns: 2; column-gap: 16px; }
+  .ajustes > .h1 { column-span: all; margin-bottom: 14px; }
+  .ajustes > .panel, .ajustes > details { break-inside: avoid; margin-bottom: 16px; }
+}
+/* Pato elige: el globo sale al lado de la cara de Pato, debajo del cartel */
+@media (min-width: 900px) { .pe-stage.pe3d .pe3d-bubble { position: fixed; left: 28.5vw; right: auto; top: 42.5vh; width: min(19vw, 260px); } }
+/* Explorar: 21 salas en filas completas */
+@media (min-width: 1150px) { .ex-cats { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; } }
+/* Mi Casa: las 9 secciones llenan las dos filas (5 arriba, 4 abajo) */
+.phx-panel .club-nav { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+.phx-panel .club-nav > * { grid-column: span 4; }
+.phx-panel .club-nav > :nth-child(n + 6) { grid-column: span 5; }
+/* Botón «Elegir» en el celular: el dibujo de Pato del mismo tamaño que los demás íconos */
+.rk.pato img { width: 20px; height: 20px; object-fit: contain; flex: none; }
+@media (max-width: 640px) { .ptv-quick.ptv-quick.ptv-quick > .ptv-extra { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .ptv-quick.ptv-quick.ptv-quick .ptv-extra .rk small { font-size: 11px; } }

@@ -82,5 +82,7 @@ if (sinResp > 40) p = previas[0]?.p || []; console.log(`en directo ahora: ${p.le
     if (out.length) { c['n:' + ch.key] = out; nuevos += out.length; } else { const vieja = previas.map((x) => x.c?.['n:' + ch.key]).find((x) => x?.length); if (vieja) c['n:' + ch.key] = vieja; }
   }
   console.log(`youtubers: ${nuevos} videos nuevos en ${canales.length} canales`); }
+// títulos sin emojis, etiquetas ni GRITOS
+const { prolijo } = await import('./limpia-titulos.mjs'); for (const l of Object.values(c)) for (const v of l) if (typeof v[1] === 'string') v[1] = prolijo(v[1]); for (const e of d) e[1] = prolijo(e[1]); for (const x of p) x[2] = prolijo(x[2]);
 fs.writeFileSync(OUT, JSON.stringify({ t: antes ? antes.t : ya, t2: ya, c, d, p }));
 for (const [k, l] of Object.entries(c)) if (!k.startsWith('cam-')) console.log(`${l.length >= 3 ? '✓' : '✗'} ${k}: ${l.length}${l[0] ? ` · lo último hace ${((ya - l[0][2] * 60000) / 36e5).toFixed(0)} h, lo más viejo ${((ya - Math.min(...l.map((v) => v[2])) * 60000) / DIA).toFixed(0)} días` : ''}`);

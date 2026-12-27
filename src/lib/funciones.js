@@ -17,6 +17,7 @@ function useGuardado(k, v0) {
 }
 export const useFavoritos = () => useGuardado('patotv:fav', []);
 export const useLuzBaja = () => useGuardado('patotv:luzbaja', false);
+export const useImagen = () => useGuardado('patotv:imagen', 'auto');
 export const useSoloFav = () => useGuardado('patotv:solofav', false);
 // el canal siguiente o anterior entre los favoritos, en orden de número; null si no hay adónde ir
 export const pasoFav = (channels, favs, ci, d) => { const l = channels.map((c, i) => (favs.includes(c.key) ? i : -1)).filter((i) => i >= 0 && i !== ci); if (!l.length) return null; return d > 0 ? l.find((i) => i > ci) ?? l[0] : l.findLast?.((i) => i < ci) ?? l[l.length - 1]; };

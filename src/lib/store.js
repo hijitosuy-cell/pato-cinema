@@ -11,7 +11,7 @@ function guessRegion() {
 const DEFAULT = {
   settings: {
     tmdbKey: '',
-    lang: 'es-ES',
+    lang: guessRegion() === 'ES' ? 'es-ES' : 'es-MX',
     region: guessRegion(),
     platforms: [],
     quality: 'auto', // auto | high | low | 2d

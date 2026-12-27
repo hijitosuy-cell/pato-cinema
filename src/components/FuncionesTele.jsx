@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { Ico } from './icons.jsx';
 import { boton } from '../lib/tvcanales.js';
+import { IMAGEN } from '../lib/encuadre.js';
 import { MINUTOS, falta, useReloj } from '../lib/funciones.js';
 
 // Las funciones de la tele, todas juntas: apagado programado, favoritos, luz baja y apagar
-export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose, solo, onPerfiles, yo, guardar, serie }) {
+export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs, suave, soloFav, onSoloFav, onDormir, onFav, onSuave, onIr, onApagar, onClose, solo, onPerfiles, yo, imagen, onImagen, onMala, guardar, serie }) {
   const caja = useRef(); useReloj(hasta);
   useEffect(() => {
     caja.current?.querySelector('button.on, button')?.focus({ preventScroll: true });
@@ -31,6 +32,9 @@ export default function FuncionesTele({ ch, channels, ant, hasta, finProg, favs,
             {finProg && <button onClick={() => onDormir('fin')}>Cuando termine este programa</button>}
             {hasta && <button className="on" onClick={() => onDormir(0)}>No apagar</button>}
           </div>
+          {onImagen && <><h4 className="fun-otro"><Ico name="Maximize" size={17} /> Imagen</h4>
+            <div className="fun-min">{IMAGEN.map(([k, n]) => <button key={k} className={imagen === k ? 'on' : ''} aria-pressed={imagen === k} onClick={() => onImagen(k)}>{n}</button>)}</div>
+            {onMala && <button className="fun-fav fun-mala" onClick={onMala}><Ico name="AlertTriangle" size={16} /> Se ve o se escucha mal: pasar al próximo y no mostrarlo más</button>}</>}
         </section>}
         {solo !== 'timer' && serie && <section className="fun-gd">
           <h4><Ico name="Tv" size={17} /> {serie.nombre}: la serie completa</h4>

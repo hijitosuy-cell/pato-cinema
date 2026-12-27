@@ -27,7 +27,7 @@ export default function Settings() {
     setTesting(false);
   };
   return (
-    <div className="fade-in stack" style={{ maxWidth: 900 }}>
+    <div className="fade-in stack ajustes">
       <h1 className="h1" style={{ marginTop: 10 }}>Ajustes</h1>
 
       <div className="glass panel stack">
@@ -44,7 +44,7 @@ export default function Settings() {
           {st.tmdbKey && <button className="btn" onClick={() => { setSetting('tmdbKey', ''); setKey(''); clearCache(); toast('Usando solo el catálogo abierto', 'Library'); }}>Quitar</button>}
         </div>
         <div className="faint" style={{ fontSize: 13 }}>Estado: {st.tmdbKey ? 'TMDB activo' : 'Catálogo abierto (Wikidata)'} · La clave se guarda solo en este dispositivo.</div>
-        <div className="tmdb-attr"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" height="14" /> Esta app usa datos y carteles de TMDB, pero no está avalada ni certificada por TMDB.</div>
+        <div className="tmdb-attr"><b className="tmdb-mark">TMDB</b> Esta app usa datos y carteles de TMDB, pero no está avalada ni certificada por TMDB.</div>
         <div className="row">
           <label className="grow" style={{ minWidth: 200 }}><div className="faint" style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>IDIOMA DE LAS FICHAS</div>
             <select className="input" value={st.lang} onChange={(e) => { setSetting('lang', e.target.value); clearCache(); }}>

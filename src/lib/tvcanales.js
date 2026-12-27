@@ -84,7 +84,7 @@ export const cuando = (min) => { const d = new Date(min * 60000), n = new Date()
 const malos = () => { try { return JSON.parse(localStorage.getItem(MALOS) || '[]'); } catch { return []; } };
 export function marcarMalo(id) { const l = malos(); if (!id || l.includes(id) || !navigator.onLine) return; try { localStorage.setItem(MALOS, JSON.stringify([...l, id].slice(-1500))); } catch {} }
 export function sinRepetir(list) {
-  const mal = new Set(malos()); if (mal.size) list = list.map((c) => { if (c.live || c.mine) return c; const items = c.items.filter((i) => !mal.has(i.yt)); return items.length && items.length < c.items.length ? { ...c, items } : c; });
+  const mal = new Set(malos()); if (mal.size) list = list.map((c) => { if (c.live || c.mine) return c; const items = c.items.filter((i) => !mal.has(i.yt || i.iaId)); return items.length && items.length < c.items.length ? { ...c, items } : c; });
   const m = read(), dia = hoyEs(), min = dia - 60; let dirty = false;
   for (const k in m) if (m[k] < min) { delete m[k]; dirty = true; } if (dirty) try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch {}
   // lo que quedó por la mitad no se saca: el canal tiene que seguir desde ahí
