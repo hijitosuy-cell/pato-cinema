@@ -28,3 +28,6 @@ export const falta = (hasta, ahora = Date.now()) => { const s = Math.max(0, Math
 export function useReloj(activo) { const [, set] = useState(0); useEffect(() => { if (!activo) return; const i = setInterval(() => set((x) => x + 1), 1000); return () => clearInterval(i); }, [!!activo]); }
 // las épocas de la tele y la sala
 export const STYLES = [['consola50', 'Años 50'], ['t60', 'Años 60'], ['retro', 'Años 70'], ['t80', 'Años 80'], ['t90', 'Años 90'], ['plasma', 'Años 2000'], ['moderna', 'Años 2010'], ['oled', 'Actual'], ['cine', 'Sala de cine']];
+// la sala automática: sigue la época del canal, y para las películas pone la sala de cine
+const EPOCAS = [['consola50', /a[nñ]os (20|50)|de los (30|40|50)\b|mudo|chaplin|keaton|lloyd|en blanco y negro/i], ['t60', /los 60\b/i], ['retro', /los 70\b/i], ['t80', /los 80\b/i], ['t90', /los 90\b/i], ['plasma', /los 2000\b/i], ['moderna', /los 2010\b/i], ['oled', /los 2020\b|2020 para/i]];
+export const epocaDe = (c) => EPOCAS.find(([, r]) => r.test(c?.name || ''))?.[0] || (c?.g === 'Películas' ? 'cine' : null);

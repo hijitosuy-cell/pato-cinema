@@ -9,7 +9,7 @@ const POR_BLOQUE = {
   'Fútbol': 'futbol', 'Ídolos del fútbol': 'futbol', 'Deportes': 'futbol',
   'Música y relax': 'musica', 'Radios en vivo': 'musica', 'Música por década': 'musica',
   'Noticias del mundo': 'noticias', 'Uruguay': 'noticias', 'Canales de América y España': 'noticias', 'Política y geopolítica': 'noticias',
-  'Streamers y youtubers': 'streamer', 'Humor y concursos': 'streamer', 'Podcasts y charlas': 'streamer', 'Tribus urbanas y modas': 'streamer',
+  'Streamers y youtubers': 'streamer', 'Humor y comedia': 'streamer', 'Realities y concursos': 'streamer', 'Homenajes': 'series', 'Tecnología e inteligencia artificial': 'docu', 'Negocios y dinero': 'docu', 'Podcasts y charlas': 'streamer', 'Tribus urbanas y modas': 'streamer',
   'Videojuegos y colecciones': 'coleccion',
   'Documentales y ciencia': 'docu', 'Viajes y aventura': 'docu', 'Animales': 'docu', 'Ciudades del mundo': 'docu', 'Cámaras en vivo': 'docu',
   'Épocas de la historia': 'docu', 'Cultura y pensamiento': 'docu', 'Oficios y profesiones': 'docu', 'Autos, motos y máquinas': 'docu', 'Cocina, hogar y salud': 'docu',

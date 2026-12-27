@@ -12,18 +12,19 @@ const medidas = () => {
   return { w: n(o.width), h: n(o.height), angosta, cuerpo: { x0: n(c.left - o.left), x1: n(c.right - o.left), y0: n(c.top - o.top), y1: n(c.bottom - o.top) }, tele: { y1: n(t.bottom - o.top) }, rack: { x0: n(Math.max(4, m - ancho)), x1: n(Math.min(o.width - 4, m + ancho)), y1: n(r.bottom - o.top + (angosta ? 22 : 16)) } };
 };
 
-export default function SalaTele({ look, onLista }) {
-  const caja = useRef(null), sala = useRef(null), actual = useRef(look); const [lista, setLista] = useState(false);
-  actual.current = look;
+export default function SalaTele({ look, luz, onLista }) {
+  const caja = useRef(null), sala = useRef(null), actual = useRef(look), laLuz = useRef(luz); const [lista, setLista] = useState(false);
+  actual.current = look; laLuz.current = luz;
   useEffect(() => {
     let fuera = false; const ver = window.ResizeObserver && new ResizeObserver(() => sala.current?.medir()); const c = document.createElement('canvas');
     const sin = () => { if (fuera) return; onLista?.(false); c.remove(); }; c.addEventListener('webglcontextlost', sin); const tarde = setTimeout(() => !sala.current && onLista?.(false), 6000);
     const t = setTimeout(() => import('../three/Sala3D.js').then((m) => {
-      if (fuera) return; caja.current?.append(c); sala.current = m.crearSala(c, actual.current, medidas, ES_TELE); ver?.observe(document.querySelector('.ptv-set')); requestAnimationFrame(() => !fuera && (setLista(true), onLista?.(true)));
+      if (fuera) return; caja.current?.append(c); sala.current = m.crearSala(c, actual.current, medidas, ES_TELE, laLuz.current); if (import.meta.env.DEV || /^4330$/.test(location.port)) window.__sala = sala.current; ver?.observe(document.querySelector('.ptv-set')); requestAnimationFrame(() => !fuera && (setLista(true), onLista?.(true)));
     }).catch(sin), 0);
     return () => { fuera = true; clearTimeout(t); clearTimeout(tarde); c.removeEventListener('webglcontextlost', sin); ver?.disconnect(); sala.current?.fin(); sala.current = null; c.remove(); };
   }, []); // eslint-disable-line
   useEffect(() => { try { sala.current?.poner(look); } catch {} }, [look]);
+  useEffect(() => { try { sala.current?.luz(luz); } catch {} }, [luz]);
   useEffect(() => { const t = setTimeout(() => sala.current?.medir(), lista ? 60 : 0); return () => clearTimeout(t); }, [lista]);
   return (
     <div className="ptv-room" aria-hidden="true">

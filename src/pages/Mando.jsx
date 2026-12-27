@@ -139,7 +139,7 @@ export default function Mando({ id: id0, local, app }) {
       {sala && <div className="fun-fondo" onClick={(e) => { if (e.target === e.currentTarget) setSala(false); }}>
         <div className="fun" role="dialog" aria-label="Estilo de la tele y la sala">
           <header><b>Estilo de la tele y la sala</b><button className="fun-x" onClick={() => setSala(false)} aria-label="Cerrar"><Ico name="X" size={20} /></button></header>
-          <section><div className="mando-looks">{STYLES.map(([k, n]) => <button key={k} className={tele.look === k ? 'on' : ''} aria-pressed={tele.look === k} onClick={() => { m({ c: 'look', k }); setTele((t) => ({ ...t, look: k })); }}>{n}</button>)}</div></section>
+          <section><div className="mando-looks">{STYLES.map(([k, n]) => <button key={k} className={tele.look === k ? 'on' : ''} aria-pressed={tele.look === k} onClick={() => { m({ c: 'look', k }); setTele((t) => ({ ...t, look: k })); }}><img src={`mascot/sala-${k}.webp`} alt="" /><span>{n}</span></button>)}</div></section>
         </div>
       </div>}
       {opc && (tele.pideCod || !tele.enLista || tele.elegir) && <div className="mando-lista mando-opc">

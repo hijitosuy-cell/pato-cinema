@@ -3330,3 +3330,43 @@ html:has(.crt) { scrollbar-width: none !important; } html:has(.crt)::-webkit-scr
 /* Botón «Elegir» en el celular: el dibujo de Pato del mismo tamaño que los demás íconos */
 .rk.pato img { width: 20px; height: 20px; object-fit: contain; flex: none; }
 @media (max-width: 640px) { .ptv-quick.ptv-quick.ptv-quick > .ptv-extra { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .ptv-quick.ptv-quick.ptv-quick .ptv-extra .rk small { font-size: 11px; } }
+
+/* ---- Galería de salas ---- */
+.salas .salas-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.salas .salas-g button { height: auto; padding: 0; display: block; overflow: hidden; border-radius: 12px; background: #26262e; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); transition: transform .18s; }
+.salas-g button > img, .salas-auto { display: block; width: 100%; aspect-ratio: 16/11; object-fit: cover; } .salas-auto { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; } .salas-auto img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+.salas-g button b { display: block; padding: 6px 2px 7px; font: 700 11px/1.1 Figtree, system-ui, sans-serif; text-align: center; white-space: nowrap; letter-spacing: -.2px; }
+.salas .salas-g button.on { background: #ffb81c; color: #1a0f00; box-shadow: 0 0 0 2px #ffb81c; }
+.salas .salas-luz { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 6px; margin-top: 12px; padding: 4px; border-radius: 14px; background: #101015; }
+.salas .salas-luz button { height: 38px; padding: 0 4px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 11px; background: none; color: rgba(255,255,255,.75); font: 700 13px/1 Figtree, system-ui, sans-serif; white-space: nowrap; } .salas .salas-luz button.on { background: #3a3a46; color: #fff; }
+@media (min-width: 1021px) {
+  .salas { max-width: 820px; left: 110px; right: 330px; bottom: 22px; padding: 16px 18px 18px; animation: dockUp .28s ease; }
+  .salas .salas-g { gap: 12px; } .salas-g button b { font-size: 13.5px; padding: 8px 4px 9px; } .salas-g button:hover { transform: translateY(-3px); }
+}
+.rm-sala { width: 100%; height: 42px; padding: 0 10px 0 5px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 12px; color: #fff; background: #2b2b33; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); cursor: pointer; text-align: left; transition: background .15s; }
+.rm-sala:hover, .rm-sala.on { background: #3a3a45; } .rm-sala img { width: 46px; height: 32px; border-radius: 8px; object-fit: cover; flex: none; } .rm-sala span { flex: 1; min-width: 0; font: 700 13px/1.15 Figtree, system-ui, sans-serif; white-space: nowrap; } .rm-sala small { display: block; font-size: 10px; font-weight: 600; color: rgba(255,255,255,.6); } .rm-sala svg { flex: none; opacity: .6; }
+
+/* ---- Canalera de la compu ---- */
+.dock.inline .dock-sheet { background: #15151b; border: 0; border-radius: 22px; padding: 14px 0 16px; box-shadow: 0 24px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.08); }
+.dock-head > b { font: 800 18px/1 Figtree, system-ui, sans-serif; }
+.dock-cats button { padding: 8px 14px; background: #26262f; font-size: 13.5px; } .dock-cats button:hover { background: #34343f; } .dock-cats button.on { background: #ffc53a; }
+.dock-partes { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 0 14px 10px; } .dock-partes::-webkit-scrollbar { display: none; }
+.dock-strip.small .dock-partes { width: 100%; } .dock-strip.small:has(.dock-partes) > .dock-arr { width: 26px; height: 26px; margin-top: -10px; box-shadow: 0 0 10px 8px #15151b; }
+.dock-partes button { flex: none; padding: 7px 11px; border-radius: 9px; color: rgba(255,255,255,.65); font: 700 13px/1 Figtree, system-ui, sans-serif; white-space: nowrap; } .dock-partes button small { margin-left: 5px; font-size: 11px; opacity: .6; } .dock-partes button:hover { color: #fff; } .dock-partes button.on { color: #ffd25a; background: rgba(255,210,90,.12); }
+@media (min-width: 1021px) {
+  .dock.inline .dock-card { width: 214px; gap: 9px; } .dock.inline .dock-row { gap: 14px; padding: 5px 16px 2px; }
+  .dock-card .dock-img { border-radius: 12px; box-shadow: 0 6px 16px rgba(0,0,0,.4); transition: box-shadow .2s; } .dock-card:hover .dock-img { box-shadow: 0 0 0 2px rgba(255,255,255,.75), 0 10px 24px rgba(0,0,0,.5); } .dock-card.on .dock-img { box-shadow: 0 0 0 3px #ffc53a, 0 10px 24px rgba(0,0,0,.5); }
+}
+.dock-card .dock-img::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(0,0,0,.82)); pointer-events: none; }
+.dock-card .dock-img em { z-index: 2; left: 8px; top: 8px; }
+.dc-n, .dc-q { position: absolute; z-index: 2; bottom: 9px; } .dc-n { left: 10px; font: 800 19px/1 Figtree, system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px #000; } .dc-q { right: 9px; font: 700 11.5px/1 Figtree, system-ui, sans-serif; color: rgba(255,255,255,.9); text-shadow: 0 1px 3px #000; } .dc-q.viendo { padding: 4px 7px; border-radius: 6px; background: #ffc53a; color: #1a0f00; text-shadow: none; bottom: 8px; }
+.dock-card .dc-b { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 3px; padding: 0; background: rgba(255,255,255,.25); } .dc-b u { display: block; height: 100%; background: #ffc53a; }
+.dc-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-family: Figtree, system-ui, sans-serif; } .dc-t > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dc-t strong { font-size: 14.5px; font-weight: 800; } .dc-t em { font-style: normal; font-size: 12.5px; font-weight: 600; color: #ffd98a; } .dc-t small { font-size: 12px; color: rgba(255,255,255,.55); }
+
+/* ---- Canalera del celular y guía ---- */
+.can-p { margin: 14px 4px 6px; font: 800 13px/1 Figtree, system-ui, sans-serif; color: #ffd25a; } .can-l > .can-p:first-child { margin-top: 4px; }
+.epg-parte { display: block; width: 100%; padding: 7px 14px 7px 32px; text-align: left; font: 600 13px/1.2 Figtree, system-ui, sans-serif; color: rgba(255,255,255,.6); } .epg-parte:hover { color: #ffd25a; }
+@media (max-width: 1020px) { .epg-parte { display: none; } }
+.fun .mando-looks button { padding: 0; overflow: hidden; display: block; } .fun .mando-looks button img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; } .fun .mando-looks button span { display: block; padding: 6px 2px 7px; font-size: 12.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; } .mando.embebido.lado .fun .mando-looks button { padding: 0; } .mando.embebido.lado .fun .mando-looks button span { font-size: 11px; }
+@media (max-width: 640px) { .salas .salas-g { gap: 6px; } .salas-g button b { font-size: 10.2px; letter-spacing: -.35px; padding: 6px 0 7px; } }
+.crt-screen .dock:not(.inline) .dock-sheet { background: #15151b; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: 0 24px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.08); }
